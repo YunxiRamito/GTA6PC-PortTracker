@@ -400,6 +400,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(14px, 1.65vw, 24px);
 }
+@media (min-width: 861px) {
+  #dashboard .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #dashboard .cards-grid > .card-revealing {
   animation: card-reveal 480ms var(--tracker-ease, cubic-bezier(.22,1,.36,1)) both;
   animation-delay: calc(var(--i, 0) * 70ms);
@@ -410,6 +413,8 @@
 
 #dashboard .card {
   display: flex;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
   min-inline-size: 0;
   flex-direction: column;
   padding: clamp(16px, 1.95vw, 27px);

@@ -7,7 +7,7 @@
   const poster = document.getElementById('posterShot');
   const groups = [...document.querySelectorAll('[data-reveal]')];
   const root = document.documentElement;
-  let observer, lenis;
+  let observer;
   let frame = 0;
   let posterHeight = 0;
   let lastProgress = -1;
@@ -44,24 +44,6 @@
     queuePaint();
   }
 
-  function syncWheel() {
-    if (!motion.matches || !wheel.matches) {
-      lenis?.destroy();
-      lenis = undefined;
-      return;
-    }
-    if (lenis || typeof window.Lenis !== 'function') return;
-    lenis = new window.Lenis({
-      autoRaf: true,
-      smoothWheel: true,
-      syncTouch: false,
-      lerp: .075,
-      wheelMultiplier: 1.08,
-      // navigation.js owns hash history, focus, and fixed-header offsets.
-      anchors: false,
-    });
-    if (paused || root.classList.contains('menu-open')) lenis.stop();
-  }
 
   function start() {
     if (window.IntersectionObserver) {
@@ -76,7 +58,7 @@
       window.addEventListener('resize', measure, { passive: true });
       measure();
     }
-    syncWheel();
+
   }
 
   function clearPosterPaint() {
@@ -93,27 +75,21 @@
     window.removeEventListener('scroll', queuePaint);
     window.removeEventListener('resize', measure);
     syncPoster();
-    syncWheel();
+
   }
 
   const navHeight = () => (document.querySelector('.site-nav')?.offsetHeight || 43) + 10;
   function scrollTo(target) {
     if (paused || root.classList.contains('menu-open')) return;
     const offset = target.id === 'top' ? 0 : -navHeight();
-    if (lenis) lenis.scrollTo(target, { offset });
-    else window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY + offset, behavior: 'instant' });
+    window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY + offset, behavior: 'instant' });
   }
   window.PortMotion = {
     scrollTo,
-    pause() {
-      paused = true;
-      lenis?.stop();
-    },
+    pause() { paused = true; },
     resume() {
       if (root.classList.contains('menu-open')) return;
       paused = false;
-      lenis?.start();
-      lenis?.resize();
     },
   };
 
@@ -122,7 +98,7 @@
     if (group) reveal(group);
   });
   motion.addEventListener('change', ({ matches }) => matches ? start() : stop());
-  wheel.addEventListener('change', () => { syncPoster(); syncWheel(); });
+  wheel.addEventListener('change', syncPoster);
   desktopPoster.addEventListener('change', syncPoster);
   if (motion.matches) {
     start();
