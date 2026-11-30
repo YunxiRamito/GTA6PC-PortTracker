@@ -51,6 +51,12 @@
     'home.archive.failed': ['Could not load projects', 'プロジェクトを読み込めませんでした'],
     'home.archive.failedSummary': ['Could not load projects.', 'プロジェクトを読み込めませんでした。'],
     'home.archive.retry': ['Retrying automatically shortly.', 'まもなく自動で再試行します。'],
+    'home.archive.filterType': ['Project type', 'プロジェクト種別'],
+    'home.archive.filterAll': ['All projects', 'すべてのプロジェクト'],
+    'home.archive.filterRunner': ['Runner projects', '実行プロジェクト'],
+    'home.archive.filterTool': ['Tools', 'ツール'],
+    'home.archive.filterResource': ['Resources', '資料'],
+    'home.archive.filterReset': ['Clear filter', '絞り込みを解除'],
     'home.archive.empty': ['No projects yet', 'プロジェクトはまだありません'],
     'home.archive.emptyNote': ['No projects have been added to the archive.', 'アーカイブにはまだプロジェクトが登録されていません。'],
 

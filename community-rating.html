@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10111f" />
+<meta name="description" data-i18n-content="pages.communityRating.description" content="用虚构仓库体验独立的社区评分表单。" />
+<title data-i18n="pages.communityRating.title">社区评分演示 · Port Tracker</title>
+<link rel="preload" href="/assets/ui/barlow-condensed-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/assets/dashboard.css" />
+<link rel="stylesheet" href="/assets/progress-motion.css" />
+<link rel="stylesheet" href="/assets/chapters.css" />
+<link rel="stylesheet" href="/assets/site-widgets.css" />
+<link rel="stylesheet" href="/assets/hero-opening.css" />
+<link rel="stylesheet" href="/assets/community-ratings.css" />
+<link rel="stylesheet" href="/assets/site-topbar.css" />
+<link rel="stylesheet" href="/assets/i18n.css" />
+<script defer src="/assets/i18n.js"></script>
+<script defer src="/assets/i18n-pages.js"></script>
+<script defer src="/assets/i18n-widgets.js"></script>
+<script defer src="/assets/community-ratings.js"></script>
+<script defer src="/assets/vendor/lenis.min.js"></script>
+<script defer src="/assets/navigation.js"></script>
+<link rel="stylesheet" href="/assets/demo.css" />
+
+<link rel="stylesheet" href="/assets/feedback.css" />
+<link rel="stylesheet" href="/assets/danmaku.css" />
+<script defer src="/assets/feedback.js"></script>
+<script defer src="/assets/danmaku-mount.js"></script>
+<script defer src="/assets/danmaku.js"></script>
+<script defer src="/assets/danmaku-translate.js"></script>
+<script defer src="/assets/traffic.js"></script>
+</head>
+<body data-octicons="/assets/ui/octicons.svg">
+<!-- Primer Octicons graph-16, e6626e159c4ba786d512e252182b62617014c752. MIT; see assets/ui/Octicons-LICENSE.txt. -->
+<a class="skip-link" href="#communityRatingPage" data-i18n="pages.shared.skip">跳到主要内容</a>
+<header class="site-topbar" data-site-topbar>
+  <aside class="feedback-site-notice" id="siteNoticeStrip" data-i18n-aria-label="pages.shared.siteNotice" aria-label="网站通知" aria-live="polite" aria-atomic="true" hidden>
+    <div class="feedback-site-notice-inner"><p id="siteNoticeText"></p><button class="feedback-site-notice-close" id="siteNoticeClose" type="button" data-i18n-aria-label="pages.shared.dismissNotice" aria-label="关闭网站通知"><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button></div>
+  </aside>
+  <div class="site-nav">
+    <a class="site-brand" href="/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页">
+      <span class="brand-mark demo-brand-mark" aria-hidden="true">VI</span>
+      <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
+    </a>
+    <nav class="site-primary-nav" data-i18n-aria-label="pages.shared.primaryNav" aria-label="网站主导航">
+      <span class="site-launcher-link" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.launcherDisabled" aria-label="启动目前正在内测，暂不可用"><span data-i18n="pages.shared.launcher">启动</span><small data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></span>
+      <a href="/" data-i18n="pages.shared.home">主页</a>
+      <a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+      <a href="/about/" data-i18n="pages.shared.about">关于</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-action site-account" id="siteAccount" rel="noopener noreferrer" hidden>
+        <svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#person" /></svg>
+        <span id="siteAccountLabel" data-i18n="pages.shared.login">登录</span>
+        <img class="site-account-avatar" id="siteAccountAvatar" width="36" height="36" crossorigin="use-credentials" alt="" hidden />
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" data-i18n-aria-label="pages.shared.openMenu" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="siteMenu" aria-expanded="false">
+        <span class="menu-glyph" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<dialog class="chapter-menu" id="siteMenu" aria-labelledby="menuTitle">
+  <div class="menu-backdrop-brand" aria-hidden="true"><span class="brand-mark demo-brand-mark" aria-hidden="true">VI</span></div>
+  <div class="menu-panel" data-lenis-prevent>
+    <div class="menu-head">
+      <div><p class="micro" data-i18n="pages.shared.community">GTA VI COMMUNITY</p><h2 id="menuTitle">PORT TRACKER</h2></div>
+      <button class="menu-close menu-toggle" id="menuClose" type="button" data-i18n-aria-label="pages.shared.closeMenu" aria-label="关闭网站菜单" autofocus><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button>
+    </div>
+    <nav class="menu-primary" data-i18n-aria-label="pages.shared.menuLinks" aria-label="网站菜单链接">
+      <span class="site-launcher-link" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.launcherDisabled" aria-label="启动目前正在内测，暂不可用"><span data-i18n="pages.shared.launcher">启动</span><small data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></span>
+      <a href="/" data-i18n="pages.shared.home">主页</a>
+      <a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+      <a href="/about/" data-i18n="pages.shared.about">关于</a>
+    </nav>
+    <nav class="menu-chapters" data-i18n-aria-label="pages.home.sections" aria-label="页面分区">
+      <a href="/community-rating/" aria-current="page"><span class="micro">01</span><strong data-i18n="pages.communityRating.heading">社区评分演示</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
+      <a href="/#community-self-rating"><span class="micro">02</span><strong data-i18n="pages.communityRating.board">示例评分榜</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
+    </nav>
+    <div class="menu-footer"><a class="text-link" href="/feedback/" data-i18n-own="pages.shared.feedback">反馈说明 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></div>
+  </div>
+</dialog>
+<main class="community-rating-page content-width" id="communityRatingPage" tabindex="-1" aria-labelledby="communityRatingPageTitle">
+  <header class="community-rating-page-heading">
+    <p class="community-rating-page-kicker micro">COMMUNITY SELF-RATING / DEMO</p>
+    <h1 id="communityRatingPageTitle" data-i18n="pages.communityRating.heading">社区评分演示</h1>
+    <p class="community-rating-page-intro" data-i18n="pages.communityRating.rule">为虚构仓库练习评分。评分只保留在当前浏览器，不会提交到服务器，也不影响首页榜单或移植进度。</p>
+  </header>
+  <section class="community-rating-page-card" aria-labelledby="communityRatingFormTitle">
+    <h2 class="community-rating-form-title" id="communityRatingFormTitle" data-i18n="pages.communityRating.form">体验评分表单</h2>
+    <form class="community-rating-form is-entering" id="communityRatingForm" hidden inert method="post">
+      <label class="community-rating-project-label" for="communityRatingProject" data-i18n="pages.communityRating.project">选择虚构仓库</label>
+      <select class="community-rating-project" id="communityRatingProject" required></select>
+      <div class="community-rating-dimensions">
+        <fieldset class="community-rating-dimension">
+          <legend data-i18n="pages.communityRating.visuals">画面</legend>
+          <div class="community-rating-range-row"><span aria-hidden="true">1</span><input id="communityRatingVisuals" type="range" min="1" max="10" step="1" value="5" data-i18n-aria-label="pages.communityRating.visuals" aria-label="画面" /><output for="communityRatingVisuals">5</output><span aria-hidden="true">10</span></div>
+        </fieldset>
+        <fieldset class="community-rating-dimension">
+          <legend data-i18n="pages.communityRating.framerate">帧率</legend>
+          <div class="community-rating-range-row"><span aria-hidden="true">1</span><input id="communityRatingFramerate" type="range" min="1" max="10" step="1" value="5" data-i18n-aria-label="pages.communityRating.framerate" aria-label="帧率" /><output for="communityRatingFramerate">5</output><span aria-hidden="true">10</span></div>
+        </fieldset>
+        <fieldset class="community-rating-dimension">
+          <legend data-i18n="pages.communityRating.stability">稳定性</legend>
+          <div class="community-rating-range-row"><span aria-hidden="true">1</span><input id="communityRatingStability" type="range" min="1" max="10" step="1" value="5" data-i18n-aria-label="pages.communityRating.stability" aria-label="稳定性" /><output for="communityRatingStability">5</output><span aria-hidden="true">10</span></div>
+        </fieldset>
+      </div>
+      <div class="community-rating-actions">
+        <button class="community-rating-submit" type="submit" data-i18n="pages.communityRating.save">保存到本地</button>
+        <p class="community-rating-save-status" id="communityRatingSaveStatus" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
+  <a class="community-rating-back-link" href="/#community-self-rating" data-i18n="pages.communityRating.back">返回首页评分榜</a>
+</main>
+<footer class="footer">
+  <div class="footer-inner content-width" data-reveal>
+    <a class="site-brand" href="#communityRatingPage" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 首页">
+      <span class="brand-mark demo-brand-mark" aria-hidden="true">VI</span><span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
+    </a>
+    <section class="footer-text" id="about" tabindex="-1" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle" data-i18n="pages.about.heading">关于本站</h2>
+      <p data-i18n="pages.shared.independentTracker">本站是独立社区观测站的源码演示，项目、进度、新闻和统计均为虚构样例。</p>
+      <p data-i18n="pages.shared.noAffiliation">本站与 Rockstar Games 无关联。</p>
+      <p class="footer-links"><a class="text-link footer-feedback" href="/feedback/" data-i18n-own="pages.shared.feedback">反馈说明 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a><a class="text-link" href="/thanks/" data-i18n-own="pages.thanks.eyebrow">社区鸣谢 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></p>
+    </section>
+    <a class="text-link footer-top" href="#top" data-i18n-own="pages.home.backToTop">返回顶部 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+  </div>
+</footer>
+<div data-danmaku-mount></div>
+</body>
+</html>

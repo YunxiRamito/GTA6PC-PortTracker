@@ -14,12 +14,14 @@
 <link rel="stylesheet" href="/assets/chapters.css" />
 <link rel="stylesheet" href="/assets/site-widgets.css" />
 <link rel="stylesheet" href="/assets/hero-opening.css" />
+<link rel="stylesheet" href="/assets/community-ratings.css" />
 <link rel="stylesheet" href="/assets/site-topbar.css" />
 <link rel="stylesheet" href="/assets/i18n.css" />
 <script defer src="/assets/i18n.js"></script>
 <script defer src="/assets/i18n-pages.js"></script>
 <script defer src="/assets/i18n-home.js"></script>
 <script defer src="/assets/i18n-widgets.js"></script>
+<script defer src="/assets/community-ratings.js"></script>
 <script defer src="/assets/port-score.js"></script>
 <script defer src="/assets/site-content.js"></script>
 <script defer src="/assets/project-progress.js"></script>
@@ -51,6 +53,7 @@
       <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
     </a>
     <nav class="site-primary-nav" data-i18n-aria-label="pages.shared.primaryNav" aria-label="网站主导航">
+      <span class="site-launcher-link" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.launcherDisabled" aria-label="启动目前正在内测，暂不可用"><span data-i18n="pages.shared.launcher">启动</span><small data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></span>
       <a href="/" data-i18n="pages.shared.home" aria-current="page">主页</a>
       <a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
       <a href="/about/" data-i18n="pages.shared.about">关于</a>
@@ -75,11 +78,13 @@
       <button class="menu-close menu-toggle" id="menuClose" type="button" data-i18n-aria-label="pages.shared.closeMenu" aria-label="关闭网站菜单" autofocus><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button>
     </div>
     <nav class="menu-primary" data-i18n-aria-label="pages.shared.menuLinks" aria-label="网站菜单链接">
+      <span class="site-launcher-link" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.launcherDisabled" aria-label="启动目前正在内测，暂不可用"><span data-i18n="pages.shared.launcher">启动</span><small data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></span>
       <a href="/" data-i18n="pages.shared.home" aria-current="page">主页</a>
       <a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
       <a href="/about/" data-i18n="pages.shared.about">关于</a>
     </nav>
     <nav class="menu-chapters" data-i18n-aria-label="pages.home.sections" aria-label="页面分区">
+      <a href="#community-self-rating"><span class="micro">01</span><strong data-i18n="pages.communityRating.board">示例评分榜</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
       <a href="#community-event"><span class="micro">02</span><strong data-i18n="pages.home.countdownAndProgress">倒计时与移植进度</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
       <a href="#timeline"><span class="micro">03</span><strong data-i18n="pages.home.timeline">新闻时间线</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
       <a href="#announcements"><span class="micro">04</span><strong data-i18n="pages.home.announcements">站公告</strong><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
@@ -110,9 +115,11 @@
           </div>
           <p class="hero-opening-progress-leader" id="homeProgressLeader" data-i18n-own="pages.home.leader" hidden>领先项目：<a class="text-link" id="homeProgressProject" href="#dashboard"></a></p>
         </div>
-        <div class="poster-caption">
-          <p class="poster-news" id="homeNewsSummary" tabindex="-1"><span class="poster-news-label" data-i18n="pages.home.latestNews">最新动态：</span><span id="homeLatestUpdate" data-i18n="pages.shared.loading">正在读取…</span></p>
-        </div>
+        <section class="poster-caption community-rating-board" id="community-self-rating" tabindex="-1" aria-labelledby="communityRatingBoardTitle">
+          <h2 class="community-rating-board-title" id="communityRatingBoardTitle"><a class="community-rating-board-join" href="/community-rating/" title="试用评分" data-i18n-title="pages.communityRating.join"><span data-i18n="pages.communityRating.board">示例评分榜</span><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></h2>
+          <ol class="community-rating-leaderboard" id="communityRatingLeaderboard" aria-labelledby="communityRatingBoardTitle"></ol>
+          <p class="community-rating-board-status" data-i18n="pages.communityRating.demo">榜单使用虚构评分，不受本地练习影响。</p>
+        </section>
       </div>
       <section id="port-progress" tabindex="-1" aria-labelledby="routePlayabilityLabel" aria-describedby="routePlayabilitySummary">
         <div class="route-playability" id="routePlayability" data-status="neutral">
@@ -120,9 +127,6 @@
             <p class="route-playability-label" id="routePlayabilityLabel" data-i18n="pages.home.playability">现在能玩吗？</p>
             <p class="route-playability-summary" id="routePlayabilitySummary" data-i18n="pages.shared.loading">正在读取…</p>
           </div>
-          <a class="route-playability-source" id="routePlayabilitySource" data-i18n-own="pages.home.viewEvidence" target="_blank" rel="noopener noreferrer" hidden>
-            查看依据 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg>
-          </a>
           <div class="route-playability-hardware">
             <a href="/can-i-run/" data-i18n-own="pages.shared.hardwareCheck">电脑配置预估 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-right" /></svg></a>
             <span data-i18n="pages.home.hardwareCheckDemo">示例数据</span>
@@ -221,6 +225,7 @@
     </div>
   </div>
   <div class="timeline-wrap" id="timelineWrap">
+    <p class="timeline-recent-summary poster-news" id="homeNewsSummary" tabindex="-1"><span class="poster-news-label" data-i18n="pages.home.latestNews">最新动态：</span><span id="homeLatestUpdate" data-i18n="pages.shared.loading">正在读取…</span></p>
     <div class="timeline collapsed" id="timelineList">
       <div class="timeline-item skeleton"><div class="sk-line w40"></div></div>
     </div>
@@ -255,6 +260,17 @@
       <p class="section-kicker" data-i18n="pages.home.archiveKicker">04 / 社区项目</p>
       <h2 class="section-title" id="dashboardTitle" data-i18n-own="pages.home.archiveTitleStart">工程<span class="accent" data-i18n="pages.home.archiveTitleAccent">档案</span></h2>
     </div>
+  </div>
+
+  <div class="archive-demo-filters">
+    <label for="archiveType" data-i18n="home.archive.filterType">项目类型</label>
+    <select class="select" id="archiveType">
+      <option value="" data-i18n="home.archive.filterAll">全部项目</option>
+      <option value="runner" data-i18n="home.archive.filterRunner">运行项目</option>
+      <option value="tool" data-i18n="home.archive.filterTool">工具</option>
+      <option value="resource" data-i18n="home.archive.filterResource">资料</option>
+    </select>
+    <button class="archive-filter-reset" id="archiveFilterReset" type="button" data-i18n="home.archive.filterReset" disabled>清除筛选</button>
   </div>
 
   <!-- Project cards -->

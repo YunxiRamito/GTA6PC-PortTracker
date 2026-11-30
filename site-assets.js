@@ -2,6 +2,7 @@
 
 const PUBLIC_ASSETS = new Set([
   '/app.js', '/styles.css', '/thanks.css', '/thanks.js',
+  '/assets/community-ratings.css', '/assets/community-ratings.js',
   '/assets/about.css', '/assets/chapters.css', '/assets/dashboard.css',
   '/assets/danmaku-mount.js', '/assets/danmaku-translate.js', '/assets/danmaku.css', '/assets/danmaku.js',
   '/assets/demo.css', '/assets/demo.js', '/assets/feedback.css', '/assets/feedback.js',
@@ -16,6 +17,7 @@ const PUBLIC_ASSETS = new Set([
 ]);
 const PUBLIC_PAGES = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
+  ['/community-rating', 'community-rating.html'], ['/community-rating/', 'community-rating.html'], ['/community-rating.html', 'community-rating.html'],
   ['/can-i-run', 'hardware-check.html'], ['/can-i-run/', 'hardware-check.html'],
   ['/about', 'about.html'], ['/about/', 'about.html'], ['/about.html', 'about.html'],
   ['/thanks', 'thanks.html'], ['/thanks/', 'thanks.html'], ['/thanks.html', 'thanks.html'],

@@ -8,7 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const manifest = 'release-manifest.json';
 const allowlist = [
-  '.gitattributes', '.gitignore', 'README.md', 'about.html', 'app.js', 'feedback.html',
+  '.gitattributes', '.gitignore', 'README.md', 'about.html', 'app.js', 'community-rating.html', 'feedback.html',
   'hardware-check.html', 'index.html', 'package.json', 'preview.js', 'server.js', 'site-assets.js',
   'styles.css', 'thanks.css', 'thanks.html', 'thanks.js',
   'docs/localization.md', 'docs/sync.md',
@@ -23,6 +23,7 @@ const allowlist = [
   'api/_progress-history.js', 'api/_rss.js', 'api/_sponsors.js', 'api/_traffic-events.js',
   'api/_traffic-history.js', 'api/dashboard.js', 'api/preview-dashboard.js', 'api/traffic.js',
   'assets/danmaku-mount.js', 'assets/danmaku-translate.js', 'assets/danmaku.css', 'assets/danmaku.js', 'assets/feedback.css', 'assets/feedback.js',
+  'assets/community-ratings.css', 'assets/community-ratings.js',
   'assets/about.css', 'assets/chapters.css', 'assets/dashboard.css', 'assets/demo.css', 'assets/demo.js',
   'api/hardware-check.js',
   'assets/hardware-check.css', 'assets/hardware-check.js', 'assets/i18n-hardware-check.js',
@@ -35,7 +36,7 @@ const allowlist = [
   'assets/ui/barlow-condensed-700-latin.woff2', 'assets/ui/barlow-condensed-900-latin.woff2',
   'assets/ui/fluent.svg', 'assets/ui/octicons.svg', 'assets/vendor/Lenis-LICENSE.txt', 'assets/vendor/lenis.min.js',
   'docs/demo-screenshot.png', 'docs/provenance.md', 'fixtures/demo.js', 'fixtures/hardware-demo.js',
-  'scripts/bootstrap-account-owner.js', 'test/hardware-check.test.js', 'test/i18n.test.js', 'test/port-score.test.js', 'test/server.test.js', 'tools/check-release.js', 'tools/sync-core.cjs', 'tools/sync-from-site.cjs',
+  'scripts/bootstrap-account-owner.js', 'test/archive-scroll.test.js', 'test/community-rating-demo.test.js', 'test/hardware-check.test.js', 'test/i18n.test.js', 'test/port-score.test.js', 'test/server.test.js', 'tools/check-release.js', 'tools/sync-core.cjs', 'tools/sync-from-site.cjs',
 ].sort();
 const permitted = new Set([...allowlist, manifest]);
 const directories = new Set();

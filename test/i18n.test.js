@@ -21,7 +21,7 @@ test('public templates load their dictionaries and optional history translator i
   for (const file of ['i18n-pages.js', 'i18n-home.js', 'i18n-hardware-check.js', 'i18n-widgets.js']) {
     runInNewContext(source('assets/' + file), { window: { SiteI18n: { register, apply() {} } } });
   }
-  for (const page of ['index.html', 'about.html', 'feedback.html', 'thanks.html', 'hardware-check.html']) {
+  for (const page of ['index.html', 'community-rating.html', 'about.html', 'feedback.html', 'thanks.html', 'hardware-check.html']) {
     const html = source(page);
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, href]) => href);
     const hardware = page === 'hardware-check.html';

@@ -400,6 +400,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(14px, 1.65vw, 24px);
 }
+@media (min-width: 861px) {
+  #dashboard .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #dashboard .cards-grid > .card-revealing {
   animation: card-reveal 480ms var(--tracker-ease, cubic-bezier(.22,1,.36,1)) both;
   animation-delay: calc(var(--i, 0) * 70ms);
@@ -410,6 +413,8 @@
 
 #dashboard .card {
   display: flex;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
   min-inline-size: 0;
   flex-direction: column;
   padding: clamp(16px, 1.95vw, 27px);
@@ -1286,4 +1291,42 @@
   #dashboard .card-external-source,
   #dashboard .card-external-source .ui-icon { transition: none; }
   #dashboard .card-external-source:hover .ui-icon { transform: none; }
+}
+
+#timeline .timeline-recent-summary {
+  margin: .25rem 0 .85rem;
+  color: var(--tracker-muted);
+  font-size: .85rem;
+}
+#timeline .timeline-recent-summary .poster-news-label { display: inline; }
+#timeline .timeline-rss { inline-size: 36px; block-size: 36px; }
+#timeline .timeline-toggle:not([hidden]),
+#dashboard .card-link,
+#dashboard .archive-demo-filters :is(.select, button) {
+  min-block-size: 36px;
+  padding-block: .3rem;
+}
+#timeline :is(.timeline-rss, .timeline-toggle),
+#dashboard :is(.card-link, .archive-demo-filters .select, .archive-filter-reset) { border-radius: 99px; }
+#dashboard .archive-demo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+  margin-block: .25rem .85rem;
+  color: var(--tracker-muted);
+  font-size: .84rem;
+}
+#dashboard .archive-filter-reset {
+  padding-inline: .8rem;
+  border: 1px solid var(--tracker-control-line);
+  color: var(--tracker-accent);
+  background: var(--tracker-raised);
+  cursor: pointer;
+  transition: color 180ms var(--tracker-ease), border-color 180ms var(--tracker-ease), opacity 180ms var(--tracker-ease);
+}
+#dashboard .archive-filter-reset:disabled { opacity: .56; cursor: not-allowed; }
+#dashboard .archive-filter-reset:enabled:is(:hover, :focus-visible) { border-color: var(--tracker-accent); }
+@media (prefers-reduced-motion: reduce) {
+  #dashboard .archive-filter-reset { transition: none; }
 }

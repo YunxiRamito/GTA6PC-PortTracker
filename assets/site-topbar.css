@@ -338,3 +338,23 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   background: transparent;
   color: var(--accent);
 }
+
+:is(.site-primary-nav, .menu-primary) > .site-launcher-link {
+  display: inline-flex;
+  min-inline-size: 0;
+  align-items: center;
+  justify-content: start;
+  gap: .35rem;
+  padding: .3rem .55rem;
+  color: #c1b5cf;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: not-allowed;
+}
+.site-launcher-link small {
+  border: 1px solid #797082;
+  border-radius: 99px;
+  padding: .12rem .28rem;
+  font-size: .67rem;
+  overflow-wrap: anywhere;
+}

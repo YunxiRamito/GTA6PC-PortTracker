@@ -13,7 +13,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var state = {
     data: null,
-    projectsExpanded: false,
+    projectsShownCount: 3,
+    archiveType: '',
+    projectMatchCount: 0,
     timelineExpanded: false,
     loading: false,
   };
@@ -60,6 +62,7 @@
   var statusLabels = { progress: '活跃开发中', early: '早期或停滞', tool: '不运行游戏的工具', reference: '仅供参考' };
 
   var PROJECT_PREVIEW_LIMIT = 3;
+  var PROJECT_EXPAND_STEP = 10;
   var EXTERNAL_PROGRESS_KEY = Symbol('external-progress');
   var LEGACY_EXTERNAL_KEY = Symbol('legacy-external-progress');
   var renderedCards = null;
@@ -129,11 +132,13 @@
 
   function syncProjectsToggle(toggle, canExpand, matchCount) {
     toggle.hidden = !canExpand;
-    toggle.setAttribute('aria-expanded', canExpand && state.projectsExpanded ? 'true' : 'false');
+    var shownCount = Math.min(state.projectsShownCount, matchCount);
+    toggle.setAttribute('aria-expanded', canExpand && shownCount > PROJECT_PREVIEW_LIMIT ? 'true' : 'false');
     if (!canExpand) return;
     var label = controlLabel(toggle, '#projectsToggleLabel');
-    var text = state.projectsExpanded ? t('home.archive.collapse', '收起项目') :
-      t('home.archive.expand', '再看 {count} 个项目', { count: Math.max(0, matchCount - PROJECT_PREVIEW_LIMIT) });
+    var allShown = shownCount >= matchCount;
+    var text = allShown ? t('home.archive.collapse', '收起项目') :
+      t('home.archive.expand', '再看 {count} 个项目', { count: Math.min(PROJECT_EXPAND_STEP, matchCount - shownCount) });
     if (label.textContent !== text) label.textContent = text;
   }
 
@@ -187,16 +192,18 @@
   function focusProjectArchive(repo) {
     if (!state.data || typeof repo !== 'string') return false;
     var id = projectAnchorId(repo);
-    if (!state.projectsExpanded && !document.getElementById(id)) {
-      state.projectsExpanded = true;
+    if (!document.getElementById(id)) {
+      clearArchiveType();
+      state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
     return scrollToProjectCard(repo, true);
   }
 
   function focusCommunityBuild() {
-    if (state.data && !state.projectsExpanded && !document.getElementById('community-build')) {
-      state.projectsExpanded = true;
+    if (state.data && !document.getElementById('community-build')) {
+      clearArchiveType();
+      state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
     return scrollToArchiveAnchor('community-build', true);
@@ -205,8 +212,9 @@
   function focusPrivateRepository(item) {
     var id = privateRepositoryAnchor(item);
     if (!id) return false;
-    if (state.data && !state.projectsExpanded && !document.getElementById(id)) {
-      state.projectsExpanded = true;
+    if (state.data && !document.getElementById(id)) {
+      clearArchiveType();
+      state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
     return scrollToArchiveAnchor(id, true);
@@ -287,12 +295,15 @@
     var external = readExternalProgress(d.externalProgress);
     if (external) list.unshift({ key: LEGACY_EXTERNAL_KEY, external: Object.assign({}, external, { legacyExternal: true }), score: -Infinity, order: -1 });
 
+    if (state.archiveType) list = list.filter(function (entry) { return entry.project?.type === state.archiveType; });
     var info = $('resultsInfo');
     var grid = $('cardsGrid');
     var empty = $('emptyState');
     var toggle = $('projectsToggle');
     var canExpand = Boolean(toggle) && list.length > PROJECT_PREVIEW_LIMIT;
-    var shown = canExpand && !state.projectsExpanded ? list.slice(0, PROJECT_PREVIEW_LIMIT) : list;
+    state.projectMatchCount = list.length;
+    var shownCount = Math.min(state.projectsShownCount, list.length);
+    var shown = canExpand ? list.slice(0, shownCount) : list;
     var summary = t('home.archive.count', '显示 {shown} / {total} 个项目', { shown: shown.length, total: list.length });
     if (info.textContent !== summary) info.textContent = summary;
 
@@ -344,7 +355,7 @@
           if (previous) previous.replaceWith(card);
           else if (shouldAnimate && (interactive || key === EXTERNAL_PROGRESS_KEY)) {
             card.classList.add('card-revealing');
-            card.style.setProperty('--i', String(revealIndex++));
+            card.style.setProperty('--i', String(Math.min(revealIndex++, 4)));
           }
         }
         nextCards.set(key, card);
@@ -973,11 +984,14 @@
     var info = $('resultsInfo');
     toggle.addEventListener('click', function () {
       if (toggle.hidden || !state.data) return;
-      state.projectsExpanded = !state.projectsExpanded;
+      var previousShownCount = Math.min(state.projectsShownCount, state.projectMatchCount);
+      var collapsing = previousShownCount >= state.projectMatchCount;
+      state.projectsShownCount = collapsing ? PROJECT_PREVIEW_LIMIT
+        : Math.min(state.projectMatchCount, previousShownCount + PROJECT_EXPAND_STEP);
       renderCards(true);
-      if (state.projectsExpanded) {
-        // The button moves beneath the new cards. Continue at the first one revealed.
-        var card = $('cardsGrid').children[PROJECT_PREVIEW_LIMIT];
+      if (!collapsing) {
+        // The button moves beneath the new batch. Continue at its first card.
+        var card = $('cardsGrid').children[previousShownCount];
         var link = card && card.querySelector('.card-repo');
         if (link) {
           link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -990,7 +1004,31 @@
     });
   }
 
+  function clearArchiveType() {
+    state.archiveType = '';
+    $('archiveType').value = '';
+    $('archiveFilterReset').disabled = true;
+  }
+
+  function bindArchiveFilter() {
+    var type = $('archiveType');
+    var reset = $('archiveFilterReset');
+    type.addEventListener('change', function () {
+      state.archiveType = type.value;
+      reset.disabled = !state.archiveType;
+      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
+      renderCards(true);
+    });
+    reset.addEventListener('click', function () {
+      clearArchiveType();
+      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
+      renderCards(true);
+      type.focus({ preventScroll: true });
+    });
+  }
+
   function bindEvents() {
+    bindArchiveFilter();
     var grid = $('cardsGrid');
     grid.addEventListener('animationstart', function (e) {
       if (e.animationName === 'progress-motion-shimmer') appearedFills.add(e.target);
@@ -1011,7 +1049,8 @@
       var link = event.target.closest && event.target.closest('.port-progress-leader-link');
       if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var href = link.getAttribute('href') || '';
-      var handled = href === '#community-build'
+      var repo = (state.data?.projects || []).find(function (item) { return '#' + projectAnchorId(item.repo) === href; })?.repo;
+      var handled = repo ? focusProjectArchive(repo) : href === '#community-build'
         ? focusCommunityBuild()
         : href.indexOf('#private-repo-') === 0
           ? focusPrivateRepository(href.slice(1))

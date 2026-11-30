@@ -6,6 +6,8 @@
 
 PortWatch VI 只作为进度评分方法和数据结构的参考。`assets/port-score.js` 是独立重写的实现，没有复制 PortWatch 源码；由于固定上游修订未声明可复用许可证，公开仓库不将其代码或未授权素材打包进来。
 
+本批评分榜样式与公共首页布局选自维护站通用界面；评分榜条目为公版虚构示例。评分表单是公版独立的本地存储演示，不使用维护站接口、账号、会话、评分记录或任何新增素材。封面与图标沿用既有公版资源。
+
 ## Portwatch VI 评分方法
 
 核对的上游修订为 `98f78dde8ed87ccb9bb67588e160d1aab7ca814d`。该修订的根目录与仓库元数据均未列出复用许可。维护站现有实现采用相同的阶梯、权重和类似的控制结构。公开仓库以新的 JavaScript 实现同一评分方法，并沿用本站的接口与回归用例。[上游仓库](https://github.com/4lwayz/portwatch-vi) · [固定修订](https://github.com/4lwayz/portwatch-vi/tree/98f78dde8ed87ccb9bb67588e160d1aab7ca814d) · [评分方法](https://github.com/4lwayz/portwatch-vi/blob/98f78dde8ed87ccb9bb67588e160d1aab7ca814d/assets/js/scoring.js)

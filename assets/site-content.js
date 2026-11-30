@@ -599,17 +599,10 @@ if (typeof module === 'object' && module.exports) {
     const summary = typeof playability?.summary === 'string' ? playability.summary.trim() : '';
     // The saved summary is the verdict. The status sets the indicator and supplies a fallback.
     const answer = summary || label;
-    const url = playability?.sourceUrl;
-    const safeSource = answer && typeof url === 'string' && url.length <= 2048 &&
-      /^https:\/\//i.test(url) && !/[\u0000-\u0020\u007f\\]/.test(url) ? url : undefined;
     const copy = $('routePlayabilitySummary');
-    const source = $('routePlayabilitySource');
-    if (!copy || !source) return;
-    const hadFocus = document.activeElement === source;
+    if (!copy) return;
     $('routePlayability')?.setAttribute('data-status', label ? playability.status : 'neutral');
     if (copy.textContent !== (answer || fallback)) copy.textContent = answer || fallback;
-    source.hidden = !link(source, safeSource);
-    if (hadFocus && source.hidden) $('port-progress')?.focus({ preventScroll: true });
   }
 
   function alignInitialPlayabilityAnchor() {
@@ -856,7 +849,8 @@ if (typeof module === 'object' && module.exports) {
     return keys;
   }
 
-  function renderHomeProgress(progress, score) {
+  function renderHomeProgress(dashboardData, score) {
+    const progress = dashboardData?.progress;
     const number = $('homeProgressScore');
     const meter = $('homeProgressMeter');
     const fill = $('homeProgressFill');
@@ -871,7 +865,8 @@ if (typeof module === 'object' && module.exports) {
     meter.hidden = score === null;
     empty.hidden = score !== null;
 
-    const projectName = score !== null && typeof progress?.leaderName === 'string' ? progress.leaderName.trim() : '';
+    const repo = (dashboardData?.projects || []).find(item => item?.id === progress?.leaderId)?.repo;
+    const projectName = score !== null && typeof repo === 'string' ? repo.trim() : '';
     if (score !== null) {
       const basis = projectName ? t('home.port.basisNamed', '总进度取自领先项目 {project} 的移植评分', { project: projectName })
         : t('home.port.basis', '总进度取自领先项目的移植评分');
@@ -884,7 +879,7 @@ if (typeof module === 'object' && module.exports) {
     const hadFocus = document.activeElement === project;
     if (project.textContent !== projectName) project.textContent = projectName;
     leader.hidden = !projectName;
-    if (hadFocus && leader.hidden) $('homeNewsSummary')?.focus({ preventScroll: true });
+    if (hadFocus && leader.hidden) $('community-self-rating')?.focus({ preventScroll: true });
   }
 
   function renderPortProgress(dashboardData) {
@@ -893,7 +888,7 @@ if (typeof module === 'object' && module.exports) {
     const score = ranked.length && Number.isFinite(progress.score) && progress.score >= 0 && progress.score <= 100
       ? progress.score : null;
     const hasData = score !== null;
-    renderHomeProgress(progress, score);
+    renderHomeProgress(dashboardData, score);
 
     const ppSection = $('gameplay-progress');
     const ppEmpty = $('portProgressEmpty');
