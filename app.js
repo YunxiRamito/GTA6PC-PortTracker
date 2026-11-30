@@ -10,10 +10,11 @@
   const localizedUrl = url => window.SiteI18n?.url?.(url) ?? url;
   const locale = window.SiteI18n?.locale || 'zh-CN';
 
+  var PROJECT_PREVIEW_LIMIT = 4;
   var $ = function (id) { return document.getElementById(id); };
   var state = {
     data: null,
-    projectsShownCount: 3,
+    projectsShownCount: PROJECT_PREVIEW_LIMIT,
     archiveType: '',
     projectMatchCount: 0,
     timelineExpanded: false,
@@ -61,7 +62,6 @@
   var typeLabels = { runner: '运行器与兼容层', tool: '工具', resource: '配套资源', adjacent: '其他平台参考' };
   var statusLabels = { progress: '活跃开发中', early: '早期或停滞', tool: '不运行游戏的工具', reference: '仅供参考' };
 
-  var PROJECT_PREVIEW_LIMIT = 3;
   var PROJECT_EXPAND_STEP = 10;
   var EXTERNAL_PROGRESS_KEY = Symbol('external-progress');
   var LEGACY_EXTERNAL_KEY = Symbol('legacy-external-progress');

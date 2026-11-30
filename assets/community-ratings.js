@@ -61,49 +61,109 @@
 
   const form = byId('Form');
   if (!form) return;
+
+  // Use the same fictional repositories as the demo archive, with two zero-vote examples.
+  const seedVotes = new Map(examples.map(({ repo, voters }) => [repo, voters]));
+  seedVotes.set('demo-workshop/input-garden', 0);
+  seedVotes.set('demo-workshop/archive-atlas', 0);
+  const participation = byId('Participation');
+  const unrated = byId('Unrated');
+  const selectedRepo = byId('SelectedRepo');
   const project = byId('Project');
   const inputs = ['Visuals', 'Framerate', 'Stability'].map(byId);
   const status = byId('SaveStatus');
-  const key = repo => `port-tracker:rating-demo:${repo}`;
+  const key = repo => 'port-tracker:rating-demo:' + repo;
   const validScores = scores => Array.isArray(scores) && scores.length === 3 && scores.every(value => Number.isInteger(value) && value >= 1 && value <= 10);
-  const repos = new Set(examples.map(entry => entry.repo));
-  for (const { repo } of examples) {
-    const option = element('option', '', repo);
-    option.value = repo;
-    project.append(option);
+
+  function readLocalRating(repo) {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(key(repo)));
+      if (validScores(stored)) return stored;
+    } catch { /* Storage may be unavailable. */ }
+    return null;
   }
-  const selected = new URL(location.href).searchParams.get('projectId');
-  project.value = repos.has(selected) ? selected : examples[0].repo;
+
+  // Count a browser's valid ballot once, regardless of how often it is edited.
+  const countFor = repo => seedVotes.get(repo) + Number(readLocalRating(repo) !== null);
 
   function syncOutputs() {
-    inputs.forEach(input => { form.querySelector(`output[for="${input.id}"]`).value = input.value; });
+    inputs.forEach(input => { form.querySelector('output[for="' + input.id + '"]').value = input.value; });
   }
 
-  function loadLocalRating() {
-    let stored;
-    try { stored = JSON.parse(window.localStorage.getItem(key(project.value))); } catch { /* Storage may be unavailable. */ }
-    const scores = validScores(stored) ? stored : [5, 5, 5];
+  function syncSelection() {
+    for (const button of participation.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.repo === project.value));
+    }
+    unrated.value = countFor(project.value) === 0 ? project.value : '';
+  }
+
+  function chooseProject(repo, moveFocus = false) {
+    if (!seedVotes.has(repo) || repo === project.value) return;
+    project.value = repo;
+    selectedRepo.textContent = t('selected', '当前仓库：{repo}', { repo });
+    const scores = readLocalRating(repo) ?? [5, 5, 5];
     inputs.forEach((input, index) => { input.value = String(scores[index]); });
     syncOutputs();
     status.textContent = '';
     status.dataset.state = '';
+    form.hidden = form.inert = false;
+    syncSelection();
+    if (moveFocus) selectedRepo.focus();
+  }
+
+  function renderDirectory() {
+    const byRepo = (a, b) => a.repo.localeCompare(b.repo, 'en');
+    const rows = [...seedVotes.keys()].map(repo => ({ repo, voters: countFor(repo) }));
+    const rated = rows.filter(({ voters }) => voters > 0).sort((a, b) => b.voters - a.voters || byRepo(a, b));
+    const withoutVotes = rows.filter(({ voters }) => voters === 0).sort(byRepo);
+    participation.replaceChildren(...rated.map(({ repo, voters }) => {
+      const row = element('li');
+      const button = element('button', 'community-rating-choice');
+      button.type = 'button';
+      button.dataset.repo = repo;
+      button.append(element('span', 'community-rating-choice-repo', repo),
+        element('span', 'community-rating-voter-count', t(voters === 1 ? 'oneVoter' : 'voters', '{count}人', { count: voters })));
+      button.addEventListener('click', () => chooseProject(repo, true));
+      row.append(button);
+      return row;
+    }));
+    const placeholder = element('option', '', withoutVotes.length
+      ? t('unratedPlaceholder', '选择尚未评分的示例仓库…') : t('unratedEmpty', '没有尚未评分的示例仓库。'));
+    placeholder.value = '';
+    unrated.replaceChildren(placeholder, ...withoutVotes.map(({ repo }) => {
+      const option = element('option', '', repo);
+      option.value = repo;
+      return option;
+    }));
+    unrated.disabled = !withoutVotes.length;
+    syncSelection();
+    return rated[0]?.repo;
   }
 
   inputs.forEach(input => input.addEventListener('input', syncOutputs));
-  project.addEventListener('change', loadLocalRating);
+  unrated.addEventListener('change', () => {
+    if (countFor(unrated.value) === 0) chooseProject(unrated.value, true);
+    else syncSelection();
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const repo = project.value;
     const scores = inputs.map(input => Number(input.value));
-    if (!repos.has(project.value) || !validScores(scores)) return;
+    if (!seedVotes.has(repo) || !validScores(scores)) return;
+    const firstLocalRating = readLocalRating(repo) === null;
     try {
-      window.localStorage.setItem(key(project.value), JSON.stringify(scores));
-      status.textContent = t('saved', '已保存到当前浏览器。');
-      status.dataset.state = 'success';
+      window.localStorage.setItem(key(repo), JSON.stringify(scores));
     } catch {
       status.textContent = t('unavailable', '当前浏览器无法保存此评分。');
       status.dataset.state = 'error';
+      return;
     }
+    if (firstLocalRating) renderDirectory();
+    status.textContent = t('saved', '已保存到当前浏览器。');
+    status.dataset.state = 'success';
   });
-  loadLocalRating();
-  form.hidden = form.inert = false;
+
+  const requested = new URL(location.href).searchParams.get('projectId');
+  const first = renderDirectory();
+  chooseProject(seedVotes.has(requested) ? requested : first);
 })();

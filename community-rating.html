@@ -88,11 +88,15 @@
     <h1 id="communityRatingPageTitle" data-i18n="pages.communityRating.heading">社区评分演示</h1>
     <p class="community-rating-page-intro" data-i18n="pages.communityRating.rule">为虚构仓库练习评分。评分只保留在当前浏览器，不会提交到服务器，也不影响首页榜单或移植进度。</p>
   </header>
+  <section class="community-rating-picker" aria-labelledby="communityRatingParticipationTitle">
+    <h2 class="community-rating-form-title" id="communityRatingParticipationTitle" data-i18n="pages.communityRating.participation">示例仓库 · 按评分人数排序</h2>
+    <ol class="community-rating-directory" id="communityRatingParticipation"></ol>
+  </section>
   <section class="community-rating-page-card" aria-labelledby="communityRatingFormTitle">
     <h2 class="community-rating-form-title" id="communityRatingFormTitle" data-i18n="pages.communityRating.form">体验评分表单</h2>
+    <p class="community-rating-selected" id="communityRatingSelectedRepo" tabindex="-1"></p>
     <form class="community-rating-form is-entering" id="communityRatingForm" hidden inert method="post">
-      <label class="community-rating-project-label" for="communityRatingProject" data-i18n="pages.communityRating.project">选择虚构仓库</label>
-      <select class="community-rating-project" id="communityRatingProject" required></select>
+      <input id="communityRatingProject" type="hidden" />
       <div class="community-rating-dimensions">
         <fieldset class="community-rating-dimension">
           <legend data-i18n="pages.communityRating.visuals">画面</legend>
@@ -112,6 +116,13 @@
         <p class="community-rating-save-status" id="communityRatingSaveStatus" role="status" aria-live="polite"></p>
       </div>
     </form>
+  </section>
+  <section class="community-rating-picker" aria-labelledby="communityRatingUnratedLabel">
+    <label class="community-rating-form-title" id="communityRatingUnratedLabel" for="communityRatingUnrated" data-i18n="pages.communityRating.unratedTitle">选择尚未评分的示例仓库</label>
+    <select class="community-rating-project" id="communityRatingUnrated" disabled>
+      <option value="" data-i18n="pages.communityRating.unratedPlaceholder">选择尚未评分的示例仓库…</option>
+    </select>
+    <p class="community-rating-picker-note" data-i18n="pages.communityRating.localCount">首次保存后，人数只在此浏览器的演示列表中增加。改分不会重复计数。</p>
   </section>
   <a class="community-rating-back-link" href="/#community-self-rating" data-i18n="pages.communityRating.back">返回首页评分榜</a>
 </main>

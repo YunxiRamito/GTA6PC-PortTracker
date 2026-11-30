@@ -8,9 +8,14 @@ const { test } = require('node:test');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const app = read('app.js');
 const css = read('assets/dashboard.css');
+const home = read('index.html');
 
-test('archive reveals ten more projects per click and returns to its preview', () => {
-  assert.match(app, /projectsShownCount: 3/);
+test('archive previews four projects, reveals ten more per click and collapses back to four', () => {
+  assert.match(app, /PROJECT_PREVIEW_LIMIT = 4/);
+  assert.match(app, /projectsShownCount: PROJECT_PREVIEW_LIMIT/);
+  assert.match(app, /collapsing \? PROJECT_PREVIEW_LIMIT/);
+  const grid = home.match(/id="cardsGrid"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.equal([...grid.matchAll(/class="card skeleton"/g)].length, 4);
   assert.match(app, /PROJECT_EXPAND_STEP = 10/);
   assert.match(app, /state\.projectMatchCount = list\.length/);
   assert.match(app, /Math\.min\(state\.projectMatchCount, previousShownCount \+ PROJECT_EXPAND_STEP\)/);
