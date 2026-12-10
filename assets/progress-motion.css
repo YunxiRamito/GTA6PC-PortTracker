@@ -1,0 +1,79 @@
+/* Let the component set its own positioning over this fallback. */
+:where(.progress-motion-fill) { position: relative; }
+
+.progress-motion-fill {
+  overflow: hidden;
+  will-change: width;
+  transition: width 900ms cubic-bezier(.22,1,.36,1);
+}
+
+/* Override the component width only for the starting style. */
+@starting-style {
+  /* Dynamically-rendered archive bars must keep their --w width. Chromium can
+     retain this starting-style !important rule after innerHTML insertion. */
+  .progress-motion-fill:not(.card-port-fill):not(.card-port-gw-fill) { width: var(--progress-from, 0%) !important; }
+}
+
+.progress-motion-fill:not(.progress-motion-static)::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.progress-motion-fill:not(.progress-motion-static, .hero-opening-progress-fill, .port-progress-fill)::after {
+  content: '';
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.48) 50%, transparent 70%);
+  animation: progress-motion-shimmer 900ms cubic-bezier(.22,1,.36,1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* aria-valuenow arrives with the score; a zero-width fill needs no sweep. */
+  :is(.hero-opening-progress-meter, .port-progress-track)[aria-valuenow]:not([aria-valuenow="0"])
+    > .progress-motion-fill:not(.progress-motion-static)::after {
+    content: '';
+    background: linear-gradient(105deg, transparent 31%, #ffdcee59 43%, #fff9e5c7 50%, #ffdc9b80 57%, transparent 69%);
+    animation: progress-motion-home-sweep 5.6s cubic-bezier(.4,0,.2,1) infinite;
+  }
+}
+
+@keyframes progress-motion-home-sweep {
+  from { transform: translateX(-100%); }
+  32%, to { transform: translateX(100%); }
+}
+
+@keyframes progress-motion-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-motion-fill { transition: none; }
+  .progress-motion-fill:not(.progress-motion-static)::after { content: none; animation: none; }
+}
+
+/* Reveal the existing segment pattern without resizing it. */
+@keyframes progress-motion-stage-in {
+  from { clip-path: inset(var(--stage-reveal-inset, 0 100% 0 0)); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes progress-motion-stage-shimmer {
+  from { transform: translate(calc(-1 * var(--stage-shimmer-x, 100%)), calc(-1 * var(--stage-shimmer-y, 0%))); }
+  to { transform: translate(var(--stage-shimmer-x, 100%), var(--stage-shimmer-y, 0%)); }
+}
+
+/* Archive card bars: reveal their real --w value with a clip animation rather
+   than the generic starting-style width override. */
+#dashboard :is(.card-port-fill, .card-port-gw-fill).progress-motion-fill:not(.progress-motion-static) {
+  animation: progress-motion-card-fill-in 900ms cubic-bezier(.22,1,.36,1) both;
+}
+/* A direct important width wins over stale @starting-style implementations in
+   browsers that retain the old generic width rule for dynamically inserted cards. */
+#dashboard :is(.card-port-fill, .card-port-gw-fill).progress-motion-fill {
+  width: calc(attr(data-progress-width type(<number>)) * 1%) !important;
+}
+
+@keyframes progress-motion-card-fill-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}

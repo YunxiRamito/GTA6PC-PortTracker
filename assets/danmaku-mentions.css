@@ -1,0 +1,179 @@
+:where(.danmaku-mentions-anchor) { position: relative; }
+
+.danmaku-mentions {
+  --mentions-ease: var(--ease, cubic-bezier(.2, .65, .25, 1));
+  position: absolute;
+  z-index: 5;
+  inset-inline: auto 0;
+  inset-block-end: calc(100% + .45rem);
+  inline-size: max(100%, min(14rem, var(--danmaku-popover-width, 100%)));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: .25rem;
+  border: 1px solid rgba(222, 219, 255, .25);
+  border-radius: 8px;
+  background: #211a2c;
+  color: var(--paper, #fff1e3);
+  box-shadow: 0 6px 18px rgba(6, 3, 12, .24);
+  font: 500 .82rem/1.35 var(--body, system-ui, sans-serif);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(5px) scale(.985);
+  transform-origin: center bottom;
+  transition: opacity 150ms var(--mentions-ease), transform 170ms var(--mentions-ease), visibility 170ms;
+}
+
+.danmaku-mentions[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.danmaku-mentions-list {
+  position: relative;
+  max-block-size: min(14rem, max(2rem, calc(var(--danmaku-visual-height, 100dvh) - var(--widget-height, 40px) - var(--widget-bottom, 8px) - 1.5rem - env(safe-area-inset-top, 0px))));
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+
+.danmaku-mentions-group {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .25rem .5rem .16rem;
+  color: var(--muted, #cfc3e9);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  animation: danmaku-mention-appear 170ms var(--mentions-ease) backwards;
+}
+
+.danmaku-mentions-group-label { min-inline-size: 0; }
+
+.danmaku-mentions-loading {
+  max-inline-size: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--muted, #a9a2b7);
+  font-size: .66rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(2px);
+  transition: max-inline-size 150ms var(--mentions-ease), opacity 130ms var(--mentions-ease),
+    transform 150ms var(--mentions-ease), visibility 0s linear 150ms;
+}
+
+.danmaku-mentions-loading[data-visible="true"] {
+  max-inline-size: 8rem;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+  animation: danmaku-mention-appear 150ms var(--mentions-ease) backwards;
+}
+
+.danmaku-mentions-option {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .4rem;
+  min-block-size: 2.5rem;
+  padding: .35rem .5rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  touch-action: pan-y;
+  transition: background-color 140ms var(--mentions-ease), border-color 140ms var(--mentions-ease), color 140ms var(--mentions-ease);
+  animation: danmaku-mention-appear 170ms var(--mentions-ease) backwards;
+}
+
+.danmaku-mentions-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.55rem;
+  block-size: 1.55rem;
+  overflow: hidden;
+  border: 1px solid rgba(222, 219, 255, .2);
+  border-radius: 50%;
+  background: #332943;
+  color: #e6d9f7;
+  font-size: .72rem;
+  font-weight: 750;
+}
+.danmaku-mentions-avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+
+.danmaku-mentions-option[aria-selected="true"] {
+  background-color: #40263e;
+  border-color: #e0a7c7;
+}
+
+@media (hover: hover) {
+  .danmaku-mentions-option:hover:not([aria-selected="true"]) { background-color: #32263e; }
+}
+
+.danmaku-mentions-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.danmaku-mentions-option[data-type="bot"] .danmaku-mentions-name { color: #bde4ff; }
+.danmaku-mentions-option[data-online="false"] { opacity: .68; }
+.danmaku-mentions-option[data-stale="true"] { opacity: .46; cursor: wait; }
+
+.danmaku-mentions-bot {
+  max-inline-size: 8rem;
+  border-radius: 4px;
+  padding: .14em .38em;
+  background: #203e5a;
+  color: #c9eaff;
+  font-size: .71rem;
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.danmaku-mentions-state {
+  margin: 0;
+  padding: .6rem .5rem;
+  color: var(--muted, #d3c7ea);
+  overflow-wrap: anywhere;
+  animation: danmaku-mention-appear 170ms var(--mentions-ease) backwards;
+}
+.danmaku-mentions-state[hidden] { display: none; }
+
+.danmaku-mentions-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes danmaku-mention-appear {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-mentions, .danmaku-mentions-group, .danmaku-mentions-option, .danmaku-mentions-state,
+  .danmaku-mentions-loading { transition: none; animation: none; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .danmaku-mentions { border-color: CanvasText; }
+  .danmaku-mentions-option[aria-selected="true"] { border-color: Highlight; }
+}

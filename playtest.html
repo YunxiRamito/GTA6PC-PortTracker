@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10111f" />
+<meta name="port-page-csp" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://p.qlogo.cn https://*.music.126.net; font-src 'self'; media-src 'self' https://music.163.com https://*.music.126.net; connect-src 'self' https://api.mymemory.translated.net; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" />
+<meta name="description" data-i18n-content="pages.playtest.description" content="GTA VI · PC 移植观测站的配置统计与仓库自测反馈填写说明。" />
+<title data-i18n="pages.playtest.title">GTA VI 观测站收集图表 · PC 移植观测站</title>
+<link rel="icon" href="/GTA6PC-PortTracker/assets/ui/vi-favicon.png" type="image/png" />
+<link rel="preload" href="/GTA6PC-PortTracker/assets/ui/barlow-condensed-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/styles.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/playtest.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/site-topbar.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/i18n.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/public-navigation.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/site-widgets.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/danmaku.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/danmaku-quote.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/danmaku-mentions.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/danmaku-activity.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/player.css" />
+<link rel="stylesheet" href="/GTA6PC-PortTracker/assets/feedback.css" />
+<script defer src="/GTA6PC-PortTracker/assets/vendor/opencc-cn2t-1.4.2.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/i18n.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/i18n-widgets.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/i18n-pages.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/public-navigation.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/site-scrollbars.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/traffic.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/traffic-history.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/navigation.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/player-state.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/player.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/feedback.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-mount.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-quote.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-mentions-input-guards.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-mentions.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-renderer.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-activity.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-activity-view.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-answer-links.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku.js"></script>
+<script defer src="/GTA6PC-PortTracker/assets/danmaku-translate.js"></script>
+</head>
+<body class="playtest-page-body">
+<a class="skip-link" href="#playtestMain" data-i18n="pages.shared.skip">跳到主要内容</a>
+<header class="site-topbar" data-site-topbar="overlay">
+  <aside class="feedback-site-notice" id="siteNoticeStrip" data-i18n-aria-label="pages.shared.siteNotice" aria-label="网站通知" aria-live="polite" aria-atomic="true" hidden>
+    <div class="feedback-site-notice-inner"><p id="siteNoticeText"></p><button class="feedback-site-notice-close" id="siteNoticeClose" type="button" data-i18n-aria-label="pages.shared.dismissNotice" aria-label="关闭网站通知"><svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#dismiss" /></svg></button></div>
+  </aside>
+  <div class="site-nav">
+    <a class="site-brand" href="/GTA6PC-PortTracker/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页">
+      <img class="brand-mark" src="/GTA6PC-PortTracker/assets/ui/vi-mark.webp" alt="" width="520" height="380" />
+      <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
+    </a>
+    <nav class="site-primary-nav" data-i18n-aria-label="pages.shared.primaryNav" aria-label="网站主导航">
+      <a href="/GTA6PC-PortTracker/" data-i18n="pages.shared.home">主页</a>
+      <a class="site-launcher-link" href="/GTA6PC-PortTracker/launcher/"><span data-i18n="pages.shared.launcher">启动</span><small class="site-nav-new" data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></a>
+      <a class="site-playtest-link" href="/GTA6PC-PortTracker/playtest/" data-i18n="pages.shared.playtest" aria-current="page">众测</a>
+      <a href="/GTA6PC-PortTracker/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+      <a href="/GTA6PC-PortTracker/about/" data-i18n="pages.shared.about">关于</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="nav-action music-toggle" id="musicToggle" type="button" data-i18n-aria-label="pages.shared.musicPlayer" aria-label="音乐播放器" aria-expanded="false" aria-controls="musicPanel">
+        <svg class="ui-icon music-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#music-note" /></svg>
+      </button>
+      <section class="music-panel" id="musicPanel" data-i18n-aria-label="pages.shared.musicPlayer" aria-label="音乐播放器" data-lenis-prevent hidden>
+        <div class="music-now">
+          <span class="music-art" aria-hidden="true"><svg class="ui-icon"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#music-note" /></svg><img class="music-cover" id="musicCover" width="52" height="52" alt="" referrerpolicy="no-referrer" decoding="async" hidden /></span>
+          <div class="music-meta">
+            <p class="music-title" id="musicTitle">LOADING</p>
+            <p class="music-artist" id="musicArtist" data-i18n="pages.shared.siteAudio">本站音频</p>
+          </div>
+        </div>
+        <div class="music-slider" id="musicProgress" role="slider" tabindex="0" data-i18n-aria-label="pages.shared.playbackProgress" aria-label="播放进度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 / 0:00"><span class="music-slider-track"><span class="music-slider-fill" id="musicProgressFill"></span></span></div>
+        <div class="music-times" aria-hidden="true"><span id="musicElapsed">0:00</span><span id="musicDuration">0:00</span></div>
+        <div class="music-controls">
+          <button class="music-control" id="musicPrev" type="button" data-i18n-aria-label="pages.shared.previousTrack" aria-label="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="2.2" height="12" rx="1" /><path d="M19 6.9v10.2a.9.9 0 0 1-1.4.75l-8-5.1a.9.9 0 0 1 0-1.5l8-5.1a.9.9 0 0 1 1.4.75Z" /></svg></button>
+          <button class="music-control music-play" id="musicPlay" type="button" data-i18n-aria-label="pages.shared.play" aria-label="播放"><svg class="music-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.9v12.2a.9.9 0 0 0 1.37.77l9.9-6.1a.9.9 0 0 0 0-1.54l-9.9-6.1A.9.9 0 0 0 8 5.9Z" /></svg><svg class="music-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.6" height="13" rx="1" /><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" /></svg></button>
+          <button class="music-control" id="musicNext" type="button" data-i18n-aria-label="pages.shared.nextTrack" aria-label="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.8" y="6" width="2.2" height="12" rx="1" /><path d="M5 6.9v10.2a.9.9 0 0 0 1.4.75l8-5.1a.9.9 0 0 0 0-1.5l-8-5.1A.9.9 0 0 0 5 6.9Z" /></svg></button>
+        </div>
+        <p class="music-notice" id="musicNotice" hidden></p>
+        <ol class="music-list" id="musicList" data-i18n-aria-label="pages.shared.playlistTracks" aria-label="歌单曲目"></ol>
+        <p class="music-source"><a href="https://music.163.com/playlist?id=18632512239" target="_blank" rel="noopener noreferrer" data-i18n="pages.shared.playlistSource">歌单来自网易云音乐</a></p>
+      </section>
+      <a class="nav-action site-account" id="siteAccount" target="_blank" rel="noopener noreferrer" hidden>
+        <svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#person" /></svg>
+        <span id="siteAccountLabel" data-i18n="pages.shared.login">登录</span>
+        <img class="site-account-avatar" id="siteAccountAvatar" width="36" height="36" crossorigin="use-credentials" alt="" hidden />
+      </a>
+      <span class="nav-action site-account site-account-unavailable" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.accountUnavailable" data-i18n-title="pages.shared.accountUnavailable" aria-label="账号暂不可用" title="账号暂不可用">
+        <svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#person" /></svg>
+      </span>
+      <button class="menu-toggle" id="menuToggle" type="button" data-i18n-aria-label="pages.shared.openMenu" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="siteMenu" aria-expanded="false">
+        <span class="menu-glyph" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+  <audio id="siteMusic" preload="none"></audio>
+  <span id="musicStatus" class="sr-only" aria-live="polite"></span>
+</header>
+<dialog class="chapter-menu" id="siteMenu" aria-labelledby="menuTitle">
+  <div class="menu-backdrop-brand" aria-hidden="true"><img src="/GTA6PC-PortTracker/assets/ui/vi-mark.webp" alt="" width="520" height="380" /></div>
+  <div class="menu-panel" data-lenis-prevent>
+    <div class="menu-head">
+      <div><p class="micro" data-i18n="pages.shared.community">GTA VI COMMUNITY</p><h2 id="menuTitle">PORT TRACKER</h2></div>
+      <button class="menu-close menu-toggle" id="menuClose" type="button" data-i18n-aria-label="pages.shared.closeMenu" aria-label="关闭网站菜单" autofocus><svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#dismiss" /></svg></button>
+    </div>
+    <div class="menu-body">
+      <nav class="menu-primary" data-i18n-aria-label="pages.shared.menuLinks" aria-label="网站菜单链接">
+        <a href="/GTA6PC-PortTracker/" data-i18n="pages.shared.home">主页</a>
+        <a class="site-launcher-link" href="/GTA6PC-PortTracker/launcher/"><span data-i18n="pages.shared.launcher">启动</span><small class="site-nav-new" data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></a>
+        <a class="site-playtest-link" href="/GTA6PC-PortTracker/playtest/" data-i18n="pages.shared.playtest" aria-current="page">众测</a>
+        <a href="/GTA6PC-PortTracker/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+        <a href="/GTA6PC-PortTracker/about/" data-i18n="pages.shared.about">关于</a>
+      </nav>
+    </div>
+    <div class="menu-footer">
+      <div class="menu-language" data-site-language></div>
+      <nav class="menu-shortcuts" data-i18n-aria-label="pages.shared.quickLinks" aria-label="页面快捷入口">
+        <a class="menu-shortcut" href="/GTA6PC-PortTracker/feedback/" data-i18n-own="pages.shared.feedback">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+        <a class="menu-shortcut" href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer" data-i18n-own="pages.shared.officialGame">游戏官网 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+      </nav>
+    </div>
+  </div>
+</dialog>
+
+<div data-port-view>
+<main class="playtest-main" id="playtestMain" tabindex="-1">
+  <section class="playtest-hero" aria-labelledby="playtestTitle">
+    <div class="playtest-hero-media" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 760px)" srcset="/assets/art/cover/poster-mobile.webp" />
+        <img src="/GTA6PC-PortTracker/assets/art/cover/poster.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+      </picture>
+    </div>
+    <div class="playtest-hero-inner content-width">
+      <h1 class="playtest-title playtest-enter" id="playtestTitle" data-i18n="pages.playtest.heading">GTA VI 观测站收集图表</h1>
+      <p class="playtest-lead playtest-enter" data-i18n="pages.playtest.lead">这是 GTA VI · PC 移植观测站的数据收集图表。</p>
+      <a class="playtest-hero-link playtest-enter" href="#how-to-fill">
+        <span data-i18n="pages.playtest.guideLink">查看填写说明</span>
+        <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-down" /></svg>
+      </a>
+    </div>
+  </section>
+
+  <div class="playtest-content content-width">
+    <section class="playtest-section" id="how-to-fill" tabindex="-1" aria-labelledby="playtestHowToFillTitle">
+      <header class="playtest-section-head playtest-enter">
+        <h2 id="playtestHowToFillTitle" data-i18n="pages.playtest.howToFill">怎么填？</h2>
+        <p class="playtest-status" id="playtestFormProvider" data-i18n="pages.playtest.formProvider">表单在新标签页打开，需要登录腾讯文档。简体中文和繁体中文共用中文表单。</p>
+      </header>
+      <!-- Publish only verified Tencent Docs /smartsheet/form/ filling URLs, never workbook or editor URLs.
+           Add href, target="_blank" and rel="noopener noreferrer" together to the matching slot.
+           Keep hidden on each slot: the stylesheet reveals the active slot. zh serves zh-CN and zh-Hant. -->
+      <ol class="playtest-steps" role="list">
+        <li class="playtest-step playtest-enter">
+          <span class="playtest-step-number" aria-hidden="true">01</span>
+          <div class="playtest-step-copy">
+            <h3 data-i18n="pages.playtest.hardwareTitle">配置统计</h3>
+            <p data-i18n="pages.playtest.hardwareBody">填写你的电脑配置。</p>
+            <div class="playtest-form-actions">
+              <a class="playtest-form-link" hidden id="hardware-form-zh" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2Ft00i2h%2FvLdVB0?tab=t00i2h" target="_blank" rel="noopener noreferrer" data-form-locale="zh" data-i18n-own="pages.playtest.hardwareForm" aria-describedby="playtestFormProvider">填写配置统计 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <a class="playtest-form-link" hidden id="hardware-form-en" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2Ft00i2h%2FvDADDW?tab=t00i2h" target="_blank" rel="noopener noreferrer" data-form-locale="en" data-i18n-own="pages.playtest.hardwareForm" aria-describedby="playtestFormProvider">填写配置统计 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <a class="playtest-form-link" hidden id="hardware-form-ja" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2Ft00i2h%2FvaFZU1?tab=t00i2h" target="_blank" rel="noopener noreferrer" data-form-locale="ja" data-i18n-own="pages.playtest.hardwareForm" aria-describedby="playtestFormProvider">填写配置统计 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <p class="playtest-form-status" data-i18n="pages.playtest.formUnavailable">当前语言暂无填写链接。</p>
+            </div>
+          </div>
+        </li>
+        <li class="playtest-step playtest-enter">
+          <span class="playtest-step-number" aria-hidden="true">02</span>
+          <div class="playtest-step-copy">
+            <h3 data-i18n="pages.playtest.selfTestTitle">提交仓库自测反馈</h3>
+            <p data-i18n="pages.playtest.selfTestBody">如果你愿意，可以提交自己的 GTA VI PC 仓库评测数据。</p>
+            <div class="playtest-form-actions">
+              <a class="playtest-form-link" hidden id="self-test-form-zh" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2FtnAxs3%2Fvw9BGb?tab=tnAxs3" target="_blank" rel="noopener noreferrer" data-form-locale="zh" data-i18n-own="pages.playtest.selfTestForm" aria-describedby="playtestFormProvider">填写自测反馈 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <a class="playtest-form-link" hidden id="self-test-form-en" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2FtnAxs3%2FvMRrRf?tab=tnAxs3" target="_blank" rel="noopener noreferrer" data-form-locale="en" data-i18n-own="pages.playtest.selfTestForm" aria-describedby="playtestFormProvider">填写自测反馈 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <a class="playtest-form-link" hidden id="self-test-form-ja" href="https://docs.qq.com/smartsheet/form/WEOvrwzxvJdi%2FtnAxs3%2FvKJvqd?tab=tnAxs3" target="_blank" rel="noopener noreferrer" data-form-locale="ja" data-i18n-own="pages.playtest.selfTestForm" aria-describedby="playtestFormProvider">填写自测反馈 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+              <p class="playtest-form-status" data-i18n="pages.playtest.formUnavailable">当前语言暂无填写链接。</p>
+            </div>
+            <div class="playtest-rewards">
+              <p data-i18n="pages.playtest.scoutNote">提交反馈并通过站务审核后，可获得以下众测奖励：</p>
+              <dl class="playtest-reward-list">
+                <div>
+                  <dt data-i18n="pages.playtest.rewardTitle">限定动态称号</dt>
+                  <dd><span class="danmaku-rank" data-rank="star-scout" data-i18n="widgets.danmaku.roleStarScout">星探</span></dd>
+                </div>
+                <div>
+                  <dt data-i18n="pages.playtest.rewardColor">限定弹幕颜色</dt>
+                  <dd><span class="playtest-color-preview"><span class="danmaku-color-swatch danmaku-color-swatch-star-scout" aria-hidden="true"></span><span data-i18n="widgets.danmaku.colorStarScout">星探紫</span></span></dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="playtest-faq playtest-enter" aria-labelledby="playtestFaqTitle">
+      <h2 id="playtestFaqTitle" data-i18n="pages.playtest.faqQuestion">如果我不知道自己的配置，我应该怎么填？</h2>
+      <p data-i18n="pages.playtest.faqAnswer">把原说明提供的 Markdown 文件交给能读取本机配置的 AI。提交前请核对结果，不要把推测值当成实测值。</p>
+      <a class="playtest-file-link" href="https://vi.ramirinko.top/downloads/fd9cec20-0989-4530-80a5-7af19577cb5a">
+        <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-down" /></svg>
+        <span data-i18n="pages.playtest.hardwareFile">下载配置统计提示词（.md）</span>
+      </a>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner content-width" data-reveal>
+    <a class="site-brand" href="/GTA6PC-PortTracker/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 首页"><img class="brand-mark" src="/GTA6PC-PortTracker/assets/ui/vi-mark.webp" alt="" width="520" height="380" /><span class="brand-word"><span>PORT</span><b>TRACKER</b></span></a>
+    <section class="footer-text" id="about" aria-labelledby="aboutFooterTitle"><h2 id="aboutFooterTitle" data-i18n="pages.about.heading">关于本站</h2><p data-i18n="pages.shared.independentTracker">独立社区观测站，仅收录公开项目与活动。</p><p data-i18n="pages.shared.noAffiliation">本站与 Rockstar Games 无关联。</p><p class="footer-links"><a class="text-link footer-feedback" href="/GTA6PC-PortTracker/feedback/" data-i18n-own="pages.shared.feedback">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a><a class="text-link" href="/GTA6PC-PortTracker/thanks/" data-i18n-own="pages.thanks.eyebrow">社区鸣谢 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a></p></section>
+    <a class="text-link footer-top" href="#playtestMain" data-i18n-own="pages.home.backToTop">返回顶部 <svg class="ui-icon" aria-hidden="true"><use href="/GTA6PC-PortTracker/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+  </div>
+</footer>
+</div>
+<div data-danmaku-mount data-traffic-mount></div>
+</body>
+</html>

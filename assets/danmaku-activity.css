@@ -1,0 +1,396 @@
+.danmaku-activity {
+  --activity-fg: var(--paper, #fff1e3);
+  --activity-muted: #c6bfdc;
+  --activity-blue: #a8c6ff;
+  --activity-label: #ddd6f1;
+  --activity-focus: var(--accent, #ffb4a2);
+  box-sizing: border-box;
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(43%);
+  align-items: center;
+  gap: .62rem;
+  inline-size: min(100%, 27rem);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .37rem .65rem .37rem .4rem;
+  border: 1px solid rgba(204, 190, 250, .26);
+  border-radius: 1.1rem;
+  background: linear-gradient(110deg, rgba(129, 145, 224, .13), transparent 60%), rgba(31, 24, 45, .91);
+  box-shadow: inset 0 1px rgba(249, 232, 255, .09), 0 4px 12px rgba(10, 6, 22, .23);
+  color: var(--activity-fg);
+  font: 650 .84rem/1.2 var(--body, system-ui, sans-serif);
+  text-align: start;
+  vertical-align: middle;
+  transition: opacity 180ms cubic-bezier(.2, .75, .3, 1), transform 180ms cubic-bezier(.2, .75, .3, 1);
+}
+
+.danmaku-activity:not(.is-compact) {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.danmaku-activity.is-interactive {
+  appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.danmaku-activity.is-interactive:focus-visible {
+  outline: 2px solid var(--activity-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .danmaku-activity.is-interactive:hover { border-color: rgba(223, 210, 255, .55); }
+}
+
+.danmaku-activity[data-leaving] {
+  opacity: 0;
+  transform: scale(.96);
+  pointer-events: none;
+}
+
+.danmaku-activity[data-entering] { animation: danmaku-activity-enter 180ms cubic-bezier(.2, .75, .3, 1) both; }
+
+.danmaku-activity :is(.danmaku-activity__count, .danmaku-activity__readings, .danmaku-activity__speed, .danmaku-activity__progress)[hidden] { display: none; }
+
+.danmaku-activity .danmaku-activity__whale {
+  position: relative;
+  display: block;
+  inline-size: 1.5rem;
+  aspect-ratio: 5 / 4;
+  color: var(--activity-blue);
+  pointer-events: none;
+}
+
+/* Optically center the large tail without shifting the text or its grid track. */
+.danmaku-activity:not(.is-compact, .is-badge) .danmaku-activity__whale {
+  inset-inline-start: .25em;
+}
+
+.danmaku-activity .danmaku-activity__tail-frame,
+.danmaku-activity .danmaku-activity__tail-apng,
+.danmaku-activity .danmaku-activity__tail-fallback {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(.2, .75, .3, 1);
+}
+
+.danmaku-activity .danmaku-activity__tail-frame {
+  filter: brightness(0) invert(.83) sepia(.24) saturate(2.6) hue-rotate(176deg);
+}
+
+.danmaku-activity[data-tail-form="2"] .danmaku-activity__whale[data-sprite-ready="2"] .danmaku-activity__tail-frame[data-form="2"],
+.danmaku-activity[data-tail-form="3"] .danmaku-activity__whale[data-sprite-ready="3"] .danmaku-activity__tail-frame[data-form="3"],
+.danmaku-activity[data-tail-form="4"] .danmaku-activity__whale[data-sprite-ready="4"] .danmaku-activity__tail-frame[data-form="4"] {
+  opacity: 1;
+}
+
+.danmaku-activity .danmaku-activity__tail-fallback { opacity: 1; }
+.danmaku-activity .danmaku-activity__whale[data-sprite-ready] .danmaku-activity__tail-fallback { opacity: 0; }
+
+/* The existing MIT DeepSeek Harness APNG is the animated default when local preview sheets are absent. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (mask-mode: alpha) and (mask-image: url('')) {
+    .danmaku-activity[data-active]:not([data-reduced-motion], [data-leaving]) .danmaku-activity__whale:not([data-sprite-ready]) .danmaku-activity__tail-apng {
+      background: currentColor;
+      mask: url('./danmaku-running-whale.png') center / contain no-repeat;
+      mask-mode: alpha;
+      opacity: 1;
+    }
+    .danmaku-activity[data-active]:not([data-reduced-motion], [data-leaving]) .danmaku-activity__whale:not([data-sprite-ready]) .danmaku-activity__tail-fallback { opacity: 0; }
+  }
+}
+
+.danmaku-activity .danmaku-activity__copy { min-inline-size: 0; }
+
+.danmaku-activity .danmaku-activity__label-row {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  min-inline-size: 0;
+}
+
+.danmaku-activity :is(.danmaku-activity__label, .danmaku-activity__line, .danmaku-activity__clock-label,
+  .danmaku-activity__elapsed, .danmaku-activity__speed, .danmaku-activity__fraction) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.danmaku-activity .danmaku-activity__label { font-weight: 800; }
+
+.danmaku-activity .danmaku-activity__count {
+  flex: none;
+  min-inline-size: 0;
+  max-inline-size: 34%;
+  overflow: hidden;
+  color: var(--activity-blue);
+  font-size: .72em;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.danmaku-activity .danmaku-activity__lines {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  min-block-size: 1lh;
+  overflow: hidden;
+  color: var(--activity-muted);
+  font: 500 .89em/1.3 var(--body, system-ui, sans-serif);
+}
+
+.danmaku-activity .danmaku-activity__line {
+  position: absolute;
+  display: none;
+  inset: 0;
+}
+
+.danmaku-activity .danmaku-activity__lines .danmaku-activity__line[data-current] {
+  position: relative;
+  display: block;
+}
+
+.danmaku-activity .danmaku-activity__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+  min-inline-size: 0;
+  padding-inline-start: .6rem;
+  border-inline-start: 1px solid rgba(204, 190, 250, .24);
+}
+
+.danmaku-activity .danmaku-activity__stats {
+  display: grid;
+  justify-items: end;
+  gap: .13rem;
+  min-inline-size: 0;
+  color: var(--activity-muted);
+  font-size: .78em;
+  font-variant-numeric: tabular-nums;
+}
+
+.danmaku-activity :is(.danmaku-activity__clock, .danmaku-activity__readings, .danmaku-activity__progress) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .28rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.danmaku-activity .danmaku-activity__clock-label { flex: 0 1 auto; }
+
+.danmaku-activity .danmaku-activity__elapsed {
+  color: var(--activity-fg);
+  font-family: var(--mono, monospace);
+  font-size: 1.18em;
+  font-weight: 700;
+}
+
+.danmaku-activity .danmaku-activity__readings { flex-wrap: wrap; row-gap: .12rem; }
+
+.danmaku-activity .danmaku-activity__meter {
+  inline-size: 2rem;
+  min-inline-size: 0;
+  block-size: .34rem;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #4a425c;
+  color: var(--activity-blue);
+  accent-color: var(--activity-blue);
+}
+
+.danmaku-activity .danmaku-activity__meter::-webkit-progress-bar { background: #4a425c; }
+.danmaku-activity .danmaku-activity__meter::-webkit-progress-value { background: var(--activity-blue); }
+.danmaku-activity .danmaku-activity__meter::-moz-progress-bar { background: var(--activity-blue); }
+
+.danmaku-activity .danmaku-activity__arrow {
+  flex: none;
+  inline-size: .86rem;
+  block-size: .86rem;
+  fill: currentColor;
+  color: var(--activity-blue);
+}
+
+.danmaku-activity.is-compact {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .34rem;
+  inline-size: 100%;
+  padding: .13rem .42rem .13rem .3rem;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: .68rem;
+  pointer-events: none;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__whale {
+  inline-size: .92rem;
+  block-size: auto;
+  background: none;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__copy {
+  display: flex;
+  align-items: center;
+  gap: .34rem;
+  min-inline-size: 0;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__label-row {
+  flex: none;
+  max-inline-size: 54%;
+  gap: .18rem;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__count { display: none; }
+
+.danmaku-activity.is-compact .danmaku-activity__lines {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  border-inline-start: 1px solid rgba(204, 190, 250, .32);
+  padding-inline-start: .34rem;
+  font-size: .92em;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__lines:not([data-has-text]) {
+  display: none;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__clock {
+  flex: none;
+  border-inline-start: 1px solid rgba(204, 190, 250, .32);
+  padding-inline-start: .34rem;
+}
+
+.danmaku-activity.is-compact .danmaku-activity__elapsed {
+  font-size: 1em;
+}
+
+.danmaku-activity.is-badge {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .22rem;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: .08rem .36rem .08rem .25rem;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: .72rem;
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+.danmaku-activity.is-badge .danmaku-activity__whale {
+  inline-size: 1rem;
+}
+
+.danmaku-activity.is-badge .danmaku-activity__copy,
+.danmaku-activity.is-badge .danmaku-activity__label-row { min-inline-size: 0; }
+.danmaku-activity.is-badge .danmaku-activity__copy { display: flex; align-items: center; }
+.danmaku-activity.is-badge .danmaku-activity__label-row { max-inline-size: 100%; gap: 0; }
+.danmaku-activity.is-badge .danmaku-activity__count,
+.danmaku-activity.is-badge .danmaku-activity__lines,
+.danmaku-activity.is-badge .danmaku-activity__clock { display: none; }
+
+@media (max-width: 24rem) {
+  .danmaku-activity.is-compact { gap: .25rem; }
+  .danmaku-activity.is-compact .danmaku-activity__copy { gap: .25rem; }
+  .danmaku-activity.is-compact .danmaku-activity__clock { padding-inline-start: .25rem; }
+}
+
+/* At 320px the input can be only ~100px wide. Give the status its own row;
+   let the secondary line truncate before the clock or status does. */
+@media (max-width: 680px) {
+  .danmaku-thinking-fallback > .danmaku-activity {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .06rem .25rem;
+    padding: .19rem .32rem;
+    font-size: .68rem;
+  }
+  .danmaku-thinking-fallback .danmaku-activity__whale {
+    grid-area: 1 / 1 / span 2;
+    inline-size: .9rem;
+  }
+  .danmaku-thinking-fallback .danmaku-activity__copy { display: contents; }
+  .danmaku-thinking-fallback .danmaku-activity__label-row { grid-area: 1 / 2 / 2 / 4; }
+  .danmaku-thinking-fallback :is(.danmaku-activity__count, .danmaku-activity__clock-label) { display: none; }
+  .danmaku-thinking-fallback .danmaku-activity__lines { grid-area: 2 / 2; min-block-size: 0; }
+  .danmaku-thinking-fallback .danmaku-activity__end { grid-area: 2 / 3; padding-inline-start: .24rem; }
+  .danmaku-thinking-fallback .danmaku-activity__elapsed { flex: none; }
+}
+
+/* 600ms lead, 1s sweep, then rest until the 4s period starts again. */
+@keyframes danmaku-activity-sweep {
+  0%, 15% { background-position: 100% 50%; }
+  40%, 100% { background-position: 0% 50%; }
+}
+
+@keyframes danmaku-activity-enter {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes danmaku-activity-label-reveal {
+  /* With a 220% gradient, positions 91.67% -> 8.33% put its highlight at
+     the exact left/right text edges. It tracks the advancing clip boundary. */
+  0% { clip-path: inset(0 100% 0 0); background-position: 91.6667% 50%; }
+  84% { clip-path: inset(0); background-position: 8.3333% 50%; }
+  100% { clip-path: inset(0); background-position: 0% 50%; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .danmaku-activity:not([data-reduced-motion], [data-leaving])[data-active] .danmaku-activity__label {
+      background-image: linear-gradient(110deg, var(--activity-label) 39%, #fff8ff 50%, var(--activity-label) 61%);
+      background-size: 300% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: danmaku-activity-sweep 4s linear infinite;
+    }
+
+    .danmaku-activity:not([data-reduced-motion], [data-leaving])[data-active] .danmaku-activity__label[data-status-reveal] {
+      background-image: linear-gradient(90deg, var(--activity-label) 46%, #fff8ff 50%, var(--activity-label) 54%);
+      background-size: 220% 100%;
+      animation: danmaku-activity-label-reveal 560ms cubic-bezier(.35, .14, .30, 1) both;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-activity { transition: none !important; }
+  .danmaku-activity .danmaku-activity__tail-frame,
+  .danmaku-activity .danmaku-activity__tail-apng,
+  .danmaku-activity .danmaku-activity__tail-fallback { transition: none !important; }
+  .danmaku-activity[data-entering] { animation: none !important; }
+}
+
+@media (forced-colors: active) {
+  .danmaku-activity {
+    --activity-fg: CanvasText;
+    --activity-muted: CanvasText;
+    --activity-blue: CanvasText;
+    --activity-focus: Highlight;
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .danmaku-activity.is-interactive { border-color: ButtonText; }
+  .danmaku-activity.is-interactive:hover { border-color: Highlight; }
+  .danmaku-activity .danmaku-activity__end { border-color: CanvasText; }
+  .danmaku-activity .danmaku-activity__meter {
+    appearance: auto;
+    background: Canvas;
+  }
+}

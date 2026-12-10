@@ -1,0 +1,10 @@
+[data-port-view] { display: contents; }
+
+@media (max-width: 1600px) {
+  [data-port-view] > .footer { padding-block-end: calc(3.25rem + env(safe-area-inset-bottom, 0px)); }
+  [data-port-view] > :is(.about-footer, .thanks-footer) { padding-block-end: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 680px) {
+  [data-port-view] > .feedback-footer .feedback-footer-inner { padding-block-end: calc(3.25rem + env(safe-area-inset-bottom, 0px)); }
+}

@@ -1,0 +1,176 @@
+.obs-config-page {
+  min-block-size: 100vh;
+  background: radial-gradient(ellipse at 78% 0%, #30223b 0, transparent 62%), var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.obs-config-shell {
+  inline-size: min(68rem, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.obs-config-header {
+  position: relative;
+  z-index: 1;
+  border-block-end: 1px solid var(--line);
+  background: #131421;
+  animation: obs-config-in 360ms var(--ease) both;
+}
+
+.obs-config-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 68px;
+  padding-block: 8px;
+}
+
+.obs-config-header .site-language-toggle {
+  display: grid;
+  inline-size: 44px;
+  min-block-size: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #221e33;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+}
+
+.obs-config-header .site-language-toggle:is(:hover, :focus-visible, [aria-expanded='true']) {
+  border-color: #e4d6fb;
+  background: #2b2541;
+}
+
+.obs-config-main {
+  padding-block: clamp(36px, 5.8vw, 84px) clamp(32px, 6vw, 88px);
+}
+
+.obs-config-intro {
+  display: grid;
+  gap: 12px;
+  margin-block-end: clamp(24px, 3.6vw, 40px);
+  animation: obs-config-in 440ms var(--ease) both;
+}
+
+.obs-config-intro h1 {
+  font: 900 clamp(2.25rem, 5.65vw, 4.8rem)/1.05 var(--display);
+  color: var(--paper);
+}
+
+.obs-config-intro p {
+  max-inline-size: 61ch;
+  color: var(--muted);
+  font-size: clamp(.95rem, 2vw, 1.1rem);
+}
+
+.obs-config-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.7vw, 22px);
+}
+
+.obs-config-card {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  padding: clamp(16px, 2vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #211b31, #191a2b 88%);
+  animation: obs-config-in 460ms var(--ease) 45ms both;
+  transition: border-color 220ms var(--ease);
+}
+
+.obs-config-card:is(:hover, :focus-within) { border-color: #8b627e; }
+.obs-config-card h2 { font: 700 clamp(1.25rem, 2.5vw, 1.65rem)/1.2 var(--display); }
+.obs-config-card p { color: var(--muted); font-size: .96rem; }
+
+.obs-config-card-actions {
+  display: flex;
+  max-inline-size: 100%;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+}
+
+/* The widget stylesheet hides embedded hosts on mobile. This override only
+   applies to the five anchors on the standalone configuration page. */
+.obs-config-page .obs-config-card-actions .obs-import-host {
+  display: inline-flex;
+  max-inline-size: 100%;
+  margin-inline-start: 0;
+}
+
+.obs-config-card-actions .obs-import-button {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding-inline: 14px;
+  border-color: #70455e;
+  background: #39263d;
+  color: #ffd8d1;
+  cursor: pointer;
+  font-size: .92rem;
+  white-space: normal;
+  text-align: start;
+}
+
+.obs-config-card-actions .obs-import-button:is(:hover, :focus-visible) {
+  border-color: var(--pink);
+  background: #4a304c;
+  color: var(--paper);
+}
+
+.obs-config-page .obs-import-dialog {
+  font-family: var(--body);
+  overscroll-behavior: contain;
+}
+
+.obs-config-page .obs-import-dialog-title {
+  min-inline-size: 0;
+  font-family: var(--body);
+  text-wrap: balance;
+}
+.obs-config-page .obs-import-dialog-close { flex-basis: 44px; block-size: 44px; cursor: pointer; }
+.obs-config-page .obs-import-modes label { min-inline-size: 0; }
+.obs-config-page .obs-import-modes span { display: grid; place-items: center; min-block-size: 44px; }
+.obs-config-page .obs-import-check { min-block-size: 34px; cursor: pointer; }
+.obs-config-page .obs-import-check input { flex: none; margin: 0; }
+.obs-config-page .obs-import-check span { min-inline-size: 0; }
+.obs-config-page .obs-import-action { min-block-size: 44px; cursor: pointer; }
+.obs-config-page .obs-import-field select,
+.obs-config-page .obs-import-scale input { min-block-size: 40px; }
+
+@keyframes obs-config-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: none; }
+}
+
+@media (max-width: 860px) {
+  .obs-config-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 540px) {
+  .obs-config-grid { grid-template-columns: minmax(0, 1fr); }
+  .obs-config-page .obs-import-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.25fr);
+  }
+  .obs-config-page .obs-import-dialog .obs-import-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .obs-config-page .obs-import-opacity { grid-column: 1 / -1; }
+  .obs-config-page .obs-import-toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+  .obs-config-page .obs-import-check { min-block-size: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obs-config-page *, .obs-config-page *::backdrop { animation: none !important; transition: none !important; }
+}

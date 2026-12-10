@@ -1,0 +1,225 @@
+.launcher-page-body {
+  min-height: 100svh;
+  overflow-x: clip;
+  color: #fff1e3;
+  background: #10111f;
+}
+.launcher-main { overflow: clip; }
+.launcher-hero {
+  position: relative;
+  display: grid;
+  min-height: min(78svh, 54rem);
+  isolation: isolate;
+  overflow: hidden;
+  background: #211b2b;
+}
+.launcher-hero::before {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  content: '';
+  background: radial-gradient(circle at 75% 26%, rgba(244,161,192,.34), transparent 32%), linear-gradient(120deg, rgba(23,21,36,.94), rgba(58,39,55,.78) 58%, rgba(214,139,169,.42)), url('/GTA6PC-PortTracker/assets/art/cover/poster.webp') center 38% / cover;
+}
+.launcher-hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, rgba(16,17,31,.98), rgba(16,17,31,.72) 54%, rgba(16,17,31,.25));
+}
+.launcher-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+  align-items: center;
+  gap: clamp(30px, 5vw, 76px);
+  padding-block: 132px 66px;
+}
+.launcher-hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; min-width: 0; }
+.launcher-kicker { color: #f4a1c0; font: 600 .74rem/1.5 var(--mono); letter-spacing: .1em; }
+.launcher-title { max-width: 12ch; color: #fff1e3; font: 900 clamp(3.7rem, 7vw, 6.7rem)/.9 var(--display); letter-spacing: 0; }
+.launcher-intro { display: grid; gap: 8px; }
+.launcher-tagline { color: #fff1e3; font-size: clamp(1.25rem, 2.45vw, 1.85rem); font-weight: 700; line-height: 1.3; }
+.launcher-lead { max-width: 37rem; color: rgba(255,241,227,.84); font-size: clamp(1rem, 1.7vw, 1.2rem); line-height: 1.75; }
+.launcher-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.launcher-download-action, .launcher-source-action {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 19px;
+  border: 1px solid #f4a1c0;
+  border-radius: 3px;
+  font-weight: 700;
+  line-height: 1.4;
+  transition: translate 220ms var(--ease), background-color 220ms var(--ease), border-color 220ms var(--ease), color 220ms var(--ease);
+}
+.launcher-catalog-action { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 16px; color: #ffd5e3; font-size: .84rem; font-weight: 700; text-decoration: underline; text-decoration-color: rgba(255,213,227,.45); text-underline-offset: 4px; transition: color 220ms var(--ease), text-decoration-color 220ms var(--ease), translate 220ms var(--ease); }
+.launcher-catalog-action:hover { translate: 0 -1px; color: #fff1e3; text-decoration-color: #fff1e3; }
+.launcher-download-action { color: #211b2b; background: #f4a1c0; }
+.launcher-download-action:hover { translate: 0 -2px; border-color: #ffd5e3; background: #ffd5e3; }
+.launcher-source-action { color: #fff1e3; background: rgba(16,17,31,.35); }
+.launcher-source-action:hover { translate: 0 -2px; color: #211b2b; background: #ffd5e3; }
+.launcher-download-action .ui-icon, .launcher-source-action .ui-icon { width: 16px; height: 16px; }
+.launcher-download-action:focus-visible, .launcher-source-action:focus-visible, .launcher-catalog-action:focus-visible { outline: 3px solid #fff1e3; outline-offset: 4px; }
+.launcher-download-note { max-width: 35rem; color: rgba(255,241,227,.7); font-size: .82rem; line-height: 1.6; }
+.launcher-release-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: rgba(255,241,227,.7); font: 600 .72rem/1.5 var(--mono); }
+.launcher-release-version { padding: 5px 9px; border: 1px solid rgba(244,161,192,.48); color: #ffd7e4; background: rgba(244,161,192,.12); }
+.launcher-desktop-preview {
+  width: 100%;
+  min-width: 0;
+  margin: 18px 0 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,222,215,.28);
+  background: rgba(20,18,31,.94);
+  box-shadow: 0 30px 90px rgba(0,0,0,.42);
+  border-radius: 10px;
+}
+
+.launcher-desktop-preview img { display: block; width: 100%; height: auto; }
+.launcher-preview { padding-block: 80px 45px; }
+.launcher-section-heading { display: grid; max-width: 48rem; gap: 14px; margin-bottom: 30px; }
+.launcher-section-heading h2, .launcher-status-card h2 { color: #fff1e3; font: 700 clamp(2rem, 4.2vw, 3.4rem)/1.08 var(--display); }
+.launcher-section-heading > p:last-child { max-width: 39rem; color: rgba(255,241,227,.68); line-height: 1.75; }
+.launcher-feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.launcher-feature { display: flex; min-height: 220px; flex-direction: column; align-items: flex-start; gap: 13px; padding: 19px 18px; border: 1px solid rgba(255,222,215,.15); background: linear-gradient(145deg, rgba(255,241,227,.055), rgba(244,161,192,.025)); transition: translate 240ms var(--ease), border-color 240ms var(--ease), background-color 240ms var(--ease); }
+.launcher-feature:hover { translate: 0 -4px; border-color: rgba(244,161,192,.72); background-color: rgba(244,161,192,.055); }
+.launcher-feature-index { color: #f4a1c0; font: 600 .63rem/1.4 var(--mono); letter-spacing: .04em; }
+.launcher-feature h3 { color: #fff1e3; font: 700 1.05rem/1.3 var(--display); }
+.launcher-feature p { color: rgba(255,241,227,.65); font-size: .81rem; line-height: 1.7; }
+.launcher-status-section { padding-block: 26px 86px; }
+.launcher-status-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(270px, .9fr); align-items: center; gap: 30px; padding: clamp(21px, 4vw, 38px); border: 1px solid rgba(255,222,215,.16); background: linear-gradient(110deg, rgba(244,161,192,.09), rgba(255,241,227,.025)); }
+.launcher-status-card h2 { margin-block: 7px 10px; font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
+.launcher-status-card > div:first-child > p:last-child { max-width: 34rem; color: rgba(255,241,227,.64); font-size: .84rem; line-height: 1.7; }
+.launcher-status-list { display: grid; gap: 13px; }
+.launcher-status-list p { display: flex; align-items: flex-start; gap: 10px; color: rgba(255,241,227,.77); font-size: .8rem; line-height: 1.55; }
+.launcher-status-dot { flex: 0 0 auto; width: 8px; height: 8px; margin-top: .35em; border-radius: 50%; background: #f4a1c0; box-shadow: 0 0 14px rgba(244,161,192,.5); }
+.launcher-status-dot.is-muted { background: #89737f; box-shadow: none; }
+.repo-catalog-section { padding-block: 72px 54px; scroll-margin-top: 90px; }
+.repo-catalog-heading { display: grid; max-width: 48rem; gap: 13px; margin-bottom: 26px; }
+.repo-catalog-heading h2 { color: #fff1e3; font: 700 clamp(2rem, 4.2vw, 3.4rem)/1.08 var(--display); }
+.repo-catalog-heading > p:last-child { max-width: 42rem; color: rgba(255,241,227,.68); line-height: 1.75; }
+.repo-catalog-tools { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); align-items: end; gap: 12px 18px; margin-bottom: 18px; }
+.repo-search-label { grid-column: 1; color: rgba(255,241,227,.72); font-size: .77rem; font-weight: 700; }
+.repo-search { grid-column: 1; width: 100%; min-height: 44px; padding: 0 13px; border: 1px solid rgba(255,222,215,.22); border-radius: 3px; color: #fff1e3; background: rgba(255,241,227,.045); transition: border-color 220ms var(--ease), background-color 220ms var(--ease), box-shadow 220ms var(--ease); }
+.repo-search:hover { border-color: rgba(244,161,192,.62); }
+.repo-search:focus-visible { outline: 3px solid rgba(244,161,192,.45); outline-offset: 2px; border-color: #f4a1c0; background: rgba(255,241,227,.075); }
+.repo-category-filter { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.repo-filter { min-height: 38px; padding: 0 15px; border: 1px solid rgba(255,222,215,.2); border-radius: 999px; color: rgba(255,241,227,.73); background: rgba(255,241,227,.035); cursor: pointer; transition: color 220ms var(--ease), border-color 220ms var(--ease), background-color 220ms var(--ease), translate 220ms var(--ease); }
+.repo-filter:hover { translate: 0 -1px; border-color: rgba(244,161,192,.72); color: #fff1e3; }
+.repo-filter.is-active { border-color: #f4a1c0; color: #211b2b; background: #f4a1c0; }
+.repo-filter:focus-visible, .repo-retry:focus-visible, .repo-download-button:focus-visible { outline: 3px solid #fff1e3; outline-offset: 3px; }
+.repo-catalog-status { min-height: 24px; margin-bottom: 14px; color: rgba(255,241,227,.63); font-size: .8rem; }
+.repo-catalog-status[data-state="error"] { color: #ffc0c9; }
+.repo-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 13px; }
+.repo-card { min-width: 0; padding: clamp(15px, 2vw, 20px); border: 1px solid rgba(255,222,215,.15); background: linear-gradient(145deg, rgba(255,241,227,.055), rgba(244,161,192,.025)); transition: translate 240ms var(--ease), border-color 240ms var(--ease), background-color 240ms var(--ease), opacity 200ms var(--ease); }
+.repo-card.is-leaving { animation: repo-card-out 180ms var(--ease) both; pointer-events: none; }
+.repo-card:hover { translate: 0 -2px; border-color: rgba(244,161,192,.55); background-color: rgba(244,161,192,.035); }
+.repo-card-top { display: grid; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center; gap: 12px; }
+.repo-card-icon { width: 48px; height: 48px; object-fit: cover; border-radius: 9px; background: linear-gradient(135deg, rgba(244,161,192,.25), rgba(255,241,227,.06)); }
+.repo-card-icon.is-missing { background: linear-gradient(135deg, rgba(244,161,192,.25), rgba(255,241,227,.06)); }
+.repo-card-identity { min-width: 0; display: grid; gap: 4px; }
+.repo-card-id { width: fit-content; max-width: 100%; overflow: hidden; color: rgba(255,241,227,.55); font: 500 .7rem/1.4 var(--mono); text-overflow: ellipsis; white-space: nowrap; transition: color 180ms var(--ease); }
+.repo-card-id:hover { color: #ffd5e3; }
+.repo-card-title { overflow-wrap: anywhere; color: #fff1e3; font: 700 1.06rem/1.28 var(--display); }
+.repo-vendor-badge { align-self: start; padding: 5px 8px; border: 1px solid rgba(255,222,215,.2); border-radius: 999px; color: rgba(255,241,227,.74); font: 700 .62rem/1 var(--mono); }
+.repo-vendor-badge.is-nvidia { border-color: rgba(118,185,0,.45); color: #c2ef72; background: rgba(118,185,0,.1); }
+.repo-vendor-badge.is-amd { border-color: rgba(237,28,36,.4); color: #ff9da2; background: rgba(237,28,36,.09); }
+.repo-vendor-badge.is-intel { border-color: rgba(0,166,237,.4); color: #8bdcff; background: rgba(0,166,237,.09); }
+.repo-card-description { min-height: 3em; margin-block: 15px 13px; color: rgba(255,241,227,.68); font-size: .81rem; line-height: 1.65; }
+.repo-version-select-label { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 10px; color: rgba(255,241,227,.6); font-size: .72rem; }
+.repo-version-select { min-width: 0; width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid rgba(255,222,215,.2); border-radius: 3px; color: #fff1e3; background-color: #211b2b; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease); }
+.repo-version-select:hover, .repo-version-select:focus-visible { border-color: #f4a1c0; }
+.repo-version-select:focus-visible { outline: 2px solid rgba(244,161,192,.45); outline-offset: 2px; }
+.repo-version-host { min-width: 0; }
+.repo-version-panel { display: grid; gap: 11px; margin-top: 12px; animation: repo-version-in 260ms var(--ease) both; }
+.repo-version-panel.is-leaving { animation: repo-version-out 180ms var(--ease) both; }
+.repo-version-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; color: rgba(255,241,227,.56); font-size: .72rem; }
+.repo-version-name { color: #ffd5e3; font: 600 .72rem/1.4 var(--mono); }
+.repo-executable { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 10px; padding: 10px 12px; border: 1px solid rgba(255,222,215,.12); color: rgba(255,241,227,.8); background: rgba(0,0,0,.12); font: 500 .73rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.repo-executable small { color: rgba(255,241,227,.48); font-size: .65rem; }
+.repo-setup { min-width: 0; border-top: 1px solid rgba(255,222,215,.12); padding-top: 10px; }
+.repo-setup summary { width: fit-content; color: rgba(255,241,227,.82); font-size: .76rem; font-weight: 700; cursor: pointer; transition: color 180ms var(--ease); }
+.repo-setup summary:hover { color: #ffd5e3; }
+.repo-settings-list { display: grid; gap: 0; margin-top: 9px; padding: 0; list-style: none; }
+.repo-setting { display: grid; grid-template-columns: minmax(100px,.45fr) minmax(0,1fr); gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255,222,215,.08); font-size: .7rem; line-height: 1.55; }
+.repo-setting-label { color: rgba(255,241,227,.76); overflow-wrap: anywhere; }
+.repo-setting-value { color: rgba(255,241,227,.55); overflow-wrap: anywhere; }
+.repo-no-setup, .repo-download-hint { color: rgba(255,241,227,.48); font-size: .7rem; line-height: 1.6; }
+.repo-instructions { margin-top: 9px; padding: 10px; overflow-wrap: anywhere; white-space: pre-wrap; border: 1px solid rgba(255,222,215,.1); color: rgba(255,241,227,.59); background: rgba(0,0,0,.12); font: 500 .65rem/1.6 var(--mono); }
+.repo-version-actions { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 10px; }
+.repo-download-button, .repo-retry { min-height: 38px; padding: 0 14px; border: 1px solid rgba(244,161,192,.34); border-radius: 3px; color: rgba(255,241,227,.5); background: rgba(244,161,192,.08); font-size: .74rem; font-weight: 700; transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), opacity 180ms var(--ease); }
+.repo-download-button:disabled { cursor: not-allowed; opacity: .68; }
+.repo-retry { margin-top: 12px; color: #211b2b; background: #f4a1c0; cursor: pointer; }
+.repo-retry:hover { background: #ffd5e3; }
+.repo-retry[hidden] { display: none; }
+.repo-build-picker { display: grid; gap: 7px; margin-top: 2px; }
+.repo-build-option { display: grid; gap: 5px; padding: 9px 11px; border: 1px solid rgba(255,222,215,.14); border-radius: 3px; color: rgba(255,241,227,.72); background: rgba(255,241,227,.03); text-align: start; cursor: pointer; transition: border-color 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease); }
+.repo-build-option:hover { border-color: rgba(244,161,192,.62); color: #fff1e3; }
+.repo-build-option.is-active { border-color: #f4a1c0; color: #fff1e3; background: rgba(244,161,192,.1); }
+.repo-build-option:focus-visible { outline: 2px solid rgba(244,161,192,.55); outline-offset: 2px; }
+.repo-build-name { font: 700 .74rem/1.35 var(--display); overflow-wrap: anywhere; }
+.repo-build-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.repo-build-chip { padding: 2px 7px; border: 1px solid rgba(255,222,215,.18); border-radius: 999px; color: rgba(255,241,227,.68); font: 700 .58rem/1.5 var(--mono); }
+.repo-build-chip.is-nvidia { border-color: rgba(118,185,0,.45); color: #c2ef72; background: rgba(118,185,0,.1); }
+.repo-build-chip.is-amd { border-color: rgba(237,28,36,.4); color: #ff9da2; background: rgba(237,28,36,.09); }
+.repo-build-chip.is-intel { border-color: rgba(0,166,237,.4); color: #8bdcff; background: rgba(0,166,237,.09); }
+.repo-build-assets { display: grid; gap: 7px; }
+.repo-build-assets.is-updating { animation: repo-version-in 220ms var(--ease) both; }
+.repo-build-compat { color: rgba(255,241,227,.55); font-size: .68rem; line-height: 1.55; overflow-wrap: anywhere; }
+.repo-build-compat[hidden] { display: none; }
+@keyframes repo-version-in { from { opacity: 0; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+@keyframes repo-version-out { to { opacity: 0; translate: 0 -5px; } }
+@keyframes repo-card-out { to { opacity: 0; translate: 0 7px; scale: .99; } }
+.launcher-enter { animation: launcher-enter 680ms var(--ease) both; }
+.launcher-hero-copy > :nth-child(2) { animation-delay: 70ms; }
+.launcher-hero-copy > :nth-child(3) { animation-delay: 140ms; }
+.launcher-hero-copy > :nth-child(4) { animation-delay: 210ms; }
+.launcher-hero-copy > :nth-child(5) { animation-delay: 280ms; }
+.launcher-hero-copy > :nth-child(6) { animation-delay: 350ms; }
+.launcher-desktop-preview { animation-delay: 180ms; }
+.launcher-feature:nth-child(2) { animation-delay: 80ms; }
+.launcher-feature:nth-child(3) { animation-delay: 150ms; }
+.launcher-feature:nth-child(4) { animation-delay: 220ms; }
+@keyframes launcher-enter { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 980px) {
+  .launcher-hero-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr); gap: 25px; }
+
+  .launcher-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .launcher-hero { min-height: 0; }
+  .launcher-hero-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 112px 45px; }
+  .launcher-hero-copy { gap: 15px; }
+  .launcher-title { font-size: clamp(3.5rem, 13vw, 5.4rem); }
+  .launcher-desktop-preview { max-width: 40rem; margin: 8px 0 0; }
+
+  .launcher-preview { padding-block: 55px 30px; }
+  .launcher-status-card { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .repo-catalog-tools { grid-template-columns: minmax(0,1fr); }
+  .repo-category-filter { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .repo-search-label, .repo-search { grid-column: 1; }
+  .repo-catalog-grid { grid-template-columns: minmax(0,1fr); }
+  .repo-card-description { min-height: 0; }
+  .launcher-status-section { padding-block: 24px 58px; }
+}
+@media (max-width: 520px) {
+  .launcher-hero-layout { padding-block: 106px 36px; }
+  .launcher-title { font-size: 3.5rem; }
+  .launcher-hero-actions { width: 100%; }
+  .launcher-download-action, .launcher-source-action { flex: 1 1 auto; padding-inline: 13px; font-size: .82rem; }
+
+  .launcher-feature-grid { grid-template-columns: minmax(0, 1fr); }
+  .launcher-feature { min-height: 0; }
+  .repo-catalog-section { padding-block: 48px 36px; }
+  .repo-card-top { grid-template-columns: 40px minmax(0,1fr); }
+  .repo-card-icon { width: 40px; height: 40px; }
+  .repo-vendor-badge { grid-column: 2; justify-self: start; }
+  .repo-version-select-label { grid-template-columns: minmax(0,1fr); gap: 5px; }
+  .repo-setting { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .repo-version-actions { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launcher-enter { animation: none; }
+  .launcher-feature, .launcher-download-action, .launcher-source-action, .launcher-catalog-action, .repo-card, .repo-filter, .repo-search, .repo-version-select, .repo-version-panel, .repo-download-button, .repo-retry, .repo-build-option, .repo-build-assets { animation: none; transition: none; }
+}

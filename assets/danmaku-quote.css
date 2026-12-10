@@ -1,0 +1,153 @@
+.danmaku-widget {
+  --danmaku-quote-height: 1.875rem;
+  --danmaku-quote-gap: 4px;
+}
+
+.danmaku-quote-preview {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + var(--danmaku-quote-gap));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  inline-size: min(16rem, var(--danmaku-popover-width, 100%));
+  block-size: var(--danmaku-quote-height);
+  padding-inline-start: .45rem;
+  border: 1px solid rgba(222, 219, 255, .18);
+  border-inline-start: 2px solid #7888aa;
+  border-radius: 6px;
+  background: #201c30;
+  box-shadow: 0 3px 10px rgba(6, 3, 12, .2);
+  color: var(--muted, #cfc3e9);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 160ms var(--ease, cubic-bezier(.22, 1, .36, 1)),
+    transform 160ms var(--ease, cubic-bezier(.22, 1, .36, 1)), border-color 160ms var(--ease, ease);
+}
+.danmaku-quote-preview[hidden] { display: none; }
+.danmaku-quote-preview[data-open="true"] { opacity: 1; transform: none; }
+.danmaku-quote-preview[data-open="true"]:not([inert]) { pointer-events: auto; }
+.danmaku-quote-preview[data-unavailable] { border-inline-start-color: #ffb4a2; }
+.danmaku-quote-preview[data-unavailable] .danmaku-quote-title { max-inline-size: 100%; }
+.danmaku-quote-summary { display: flex; align-items: baseline; min-inline-size: 0; gap: .38rem; }
+.danmaku-quote-title, .danmaku-quote-snippet {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.danmaku-quote-title { flex: none; max-inline-size: 58%; font-size: .69rem; font-weight: 700; line-height: 1.25; }
+.danmaku-quote-snippet { color: color-mix(in srgb, currentColor 82%, transparent); font-size: .69rem; line-height: 1.25; }
+
+/* Clear the shared space above the input without moving or wrapping the composer pill. */
+.danmaku-widget:has(> .danmaku-composer:not([inert]) > .danmaku-quote-preview:not([hidden])) {
+  --danmaku-quote-offset: calc(var(--danmaku-quote-height) + var(--danmaku-quote-gap));
+}
+.danmaku-widget:has(.danmaku-quote-preview:not([hidden])) > :is(.danmaku-history, .danmaku-options),
+.danmaku-quote-preview:not([hidden]) ~ .danmaku-status {
+  bottom: calc(100% + 8px + var(--danmaku-quote-offset, 0px));
+}
+.danmaku-widget:has(.danmaku-quote-preview:not([hidden])) > .danmaku-history {
+  block-size: min(28rem, max(0px, calc(var(--danmaku-history-available-height) - var(--danmaku-quote-offset, 0px))));
+}
+.danmaku-widget:has(.danmaku-quote-preview:not([hidden])) > .danmaku-options {
+  max-block-size: max(0px, calc(var(--danmaku-visual-height, 100dvh) - var(--widget-bottom) - var(--widget-height) - 16px - env(safe-area-inset-top, 0px) - var(--danmaku-quote-offset, 0px)));
+}
+.danmaku-quote-preview:not([hidden]) ~ .danmaku-mentions {
+  inset-block-end: calc(100% + .45rem + var(--danmaku-quote-offset, 0px));
+}
+.danmaku-quote-preview:not([hidden]) ~ .danmaku-mentions .danmaku-mentions-list {
+  max-block-size: min(14rem, max(2rem, calc(var(--danmaku-visual-height, 100dvh) - var(--widget-height) - var(--widget-bottom) - 1.5rem - env(safe-area-inset-top, 0px) - var(--danmaku-quote-offset, 0px))));
+}
+
+.danmaku-quote-dismiss {
+  display: grid;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted, #cfc3e9);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease, ease), color 160ms var(--ease, ease), transform 160ms var(--ease, ease);
+}
+.danmaku-quote-dismiss .ui-icon { inline-size: .8rem; block-size: .8rem; }
+.danmaku-quote-dismiss:is(:hover, :focus-visible) {
+  background: rgba(222, 219, 255, .12);
+  color: var(--paper, #fff1e3);
+}
+.danmaku-quote-dismiss:focus-visible {
+  outline: 2px solid var(--accent, #ffb4a2);
+  outline-offset: -3px;
+}
+.danmaku-quote-dismiss:active { transform: scale(.95); }
+
+.danmaku-quote-relation {
+  position: relative;
+  display: block;
+  inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: min(100%, 15rem);
+  overflow: hidden;
+  padding-inline: .36rem .08rem;
+  border-inline-start: 2px solid var(--danmaku-appearance-accent, #a8d5ff);
+  color: inherit;
+  font-size: .69rem;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  animation: danmaku-quote-in 160ms var(--ease, cubic-bezier(.22, 1, .36, 1)) both;
+}
+.danmaku-quote-relation-text {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.danmaku-quote-relation-ellipsis {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: .08em;
+  line-height: inherit;
+  pointer-events: none;
+}
+.danmaku-quote-relation[data-overflow] > .danmaku-quote-relation-text { text-overflow: ellipsis; }
+
+/* Fade the glyphs, not the card beneath them. Reserve the ellipsis in the mask
+   rather than with padding so toggling overflow does not change the measured width. */
+@supports (mask-image: linear-gradient(#000, transparent)) or (-webkit-mask-image: linear-gradient(#000, transparent)) {
+  @media not (forced-colors: active) {
+    .danmaku-quote-relation[data-overflow] > .danmaku-quote-relation-text {
+      --danmaku-quote-mask: linear-gradient(to left, transparent 1em, #000 3em);
+      -webkit-mask-image: var(--danmaku-quote-mask);
+      mask-image: var(--danmaku-quote-mask);
+      text-overflow: clip;
+    }
+    .danmaku-quote-relation[data-overflow]:dir(rtl) > .danmaku-quote-relation-text {
+      --danmaku-quote-mask: linear-gradient(to right, transparent 1em, #000 3em);
+    }
+    .danmaku-quote-relation[data-overflow] > .danmaku-quote-relation-ellipsis:not([hidden]) { display: block; }
+  }
+}
+.danmaku-history-item > .danmaku-quote-relation { margin-block: .18rem; color: var(--muted, #cfc3e9); }
+@keyframes danmaku-quote-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.danmaku-quote-preview, .danmaku-quote-dismiss, .danmaku-quote-relation) {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+  .danmaku-quote-dismiss:active { transform: none; }
+}
