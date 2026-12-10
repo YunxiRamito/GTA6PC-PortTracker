@@ -6,6 +6,7 @@ const { randomBytes, randomUUID, createHmac, timingSafeEqual } = require('node:c
 const { isIP } = require('node:net');
 const { ContentError } = require('./_content');
 const { cleanDanmakuText, cleanDanmakuNickname } = require('./_danmaku-filter');
+const { AI_NICKNAME, AI_COLOR, cleanAiText, publicRelations } = require('./_danmaku-relations');
 
 const RETENTION = 30 * 86_400_000;
 const RETENTION_DAYS = RETENTION / 86_400_000;
@@ -15,12 +16,13 @@ const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const UUID = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/;
 const SUBJECT = /^[a-f\d]{64}$/;
 const AVATAR = /^[a-f\d]{32}$/;
-const COLORS = new Set(['default', 'mint', 'sky', 'rose', 'lemon', 'admin-teal', 'moderator-teal', 'hatsune-green', 'owner-red', 'gold', 'orange']);
+const COLORS = new Set(['default', 'mint', 'sky', 'rose', 'lemon', 'star-scout', 'admin-teal', 'moderator-teal', 'hatsune-green', 'owner-red', 'gold', 'orange', 'kotori-red']);
 const STAFF = new Set(['owner', 'admin', 'moderator']);
-const RANK_TAGS = new Set([...STAFF, 'sponsor', 'none']);
+const RANK_TAGS = new Set([...STAFF, 'sponsor', 'star-scout', 'none']);
+const DISPLAY_RANK_TAGS = new Set([...STAFF, 'sponsor', 'star-scout']);
 const isRankTag = value => RANK_TAGS.has(value);
 const isGroupTag = value => Number.isInteger(value) && value >= 1 && value <= 8;
-const MESSAGE_FIELDS = ['kind', 'admin', 'nickname', 'color', 'staff', 'member', 'sponsor', 'avatar', 'likes', 'groupTag', 'rankTag'];
+const MESSAGE_FIELDS = ['kind', 'admin', 'nickname', 'color', 'staff', 'member', 'sponsor', 'avatar', 'likes', 'groupTag', 'rankTag', 'rankTags', 'sponsorTagFollowColor'];
 const invalid = () => new ContentError(400, '弹幕历史记录或分页参数有误，请刷新后重试');
 const unavailable = () => new ContentError(503, '弹幕历史暂时不可用');
 const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
@@ -34,8 +36,25 @@ function hasValidRankTag({ rankTag, member, anonymous, kind }) {
   return member === true && anonymous !== true && kind === undefined && isRankTag(rankTag);
 }
 
+function hasValidRankTags({ rankTags, member, anonymous, kind }) {
+  return member === true && anonymous !== true && kind === undefined && Array.isArray(rankTags) &&
+    new Set(rankTags).size === rankTags.length && rankTags.every(tag => DISPLAY_RANK_TAGS.has(tag));
+}
+
+function hasMixedRankTags({ rankTag, rankTags }) {
+  return rankTag !== undefined && rankTags !== undefined;
+}
+
+function hasValidSponsorTagFollowColor({ sponsorTagFollowColor, rankTag, rankTags, member, sponsor, anonymous, kind }) {
+  const explicitSponsor = rankTags !== undefined ? Array.isArray(rankTags) && rankTags.includes('sponsor') : rankTag === 'sponsor';
+  return sponsorTagFollowColor === true && member === true && anonymous !== true && kind === undefined &&
+    (explicitSponsor || (rankTag === undefined && rankTags === undefined && sponsor === true));
+}
+
 function normalize(record) {
   const message = record?.message;
+  const ai = message?.kind === 'ai' && message.uid === 0 && message.nickname === AI_NICKNAME && message.color === AI_COLOR &&
+    typeof message.text === 'string' && cleanAiText(message.text) === message.text;
   const moderationText = message?.kind === 'moderation' && typeof message.text === 'string' &&
     message.text.length > 0 && message.text.length <= 300 && Buffer.byteLength(message.text) <= 900 &&
     message.text === message.text.normalize('NFC').trim() &&
@@ -43,15 +62,15 @@ function normalize(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record) ||
       !message || typeof message !== 'object' || Array.isArray(message) ||
       typeof message.id !== 'string' || !UUID.test(message.id) || typeof message.text !== 'string' ||
-      !(moderationText || cleanDanmakuText(message.text) === message.text) ||
+      !(moderationText || ai || cleanDanmakuText(message.text) === message.text) ||
       !validDate(message.createdAt) || !validTime(record.receivedAt) ||
       (record.subject !== undefined && (typeof record.subject !== 'string' || !SUBJECT.test(record.subject))) ||
       (record.deviceSubject !== undefined && (typeof record.deviceSubject !== 'string' || !SUBJECT.test(record.deviceSubject))) ||
       (record.ip !== undefined && (typeof record.ip !== 'string' || record.ip.length > 45 || isIP(record.ip) === 0)) ||
       (message.nickname !== undefined && (typeof message.nickname !== 'string' ||
-        (cleanDanmakuNickname(message.nickname) !== message.nickname &&
-          !(message.nickname === '系统' && message.admin === true && message.staff === 'moderator')))) ||
-      (message.color !== undefined && !COLORS.has(message.color)) ||
+        (!ai && cleanDanmakuNickname(message.nickname) !== message.nickname &&
+          !(['系统', '系统消息'].includes(message.nickname) && message.admin === true && message.staff === 'moderator')))) ||
+      (message.color !== undefined && !ai && !COLORS.has(message.color)) ||
       (message.staff !== undefined && !STAFF.has(message.staff)) ||
       (message.avatar !== undefined && (typeof message.avatar !== 'string' || !AVATAR.test(message.avatar))) ||
       (message.likes !== undefined && (!Number.isSafeInteger(message.likes) || message.likes < 1 || message.likes > 1000)) ||
@@ -60,13 +79,21 @@ function normalize(record) {
       (message.sponsor !== undefined && message.sponsor !== true) ||
       (message.sponsor === true && message.member !== true) ||
       (message.groupTag !== undefined && !isGroupTag(message.groupTag)) ||
+      hasMixedRankTags(message) ||
       (message.rankTag !== undefined && !hasValidRankTag(message)) ||
-      (message.kind !== undefined && message.kind !== 'moderation')) throw invalid();
+      (message.rankTags !== undefined && !hasValidRankTags(message)) ||
+      (message.sponsorTagFollowColor !== undefined && !hasValidSponsorTagFollowColor(message)) ||
+      (message.kind !== undefined && message.kind !== 'moderation' && !ai)) throw invalid();
+
+  const relations = publicRelations(message);
+  if (!relations || (ai && (message.admin || message.member || message.staff || message.groupTag || message.sponsor ||
+      message.avatar || record.subject || record.deviceSubject || record.ip))) throw invalid();
 
   const cleanMessage = {
     id: message.id, text: message.text, createdAt: message.createdAt,
-    ...Object.fromEntries(MESSAGE_FIELDS
+      ...Object.fromEntries(MESSAGE_FIELDS
       .filter(key => message[key] !== undefined).map(key => [key, message[key]])),
+    ...relations,
   };
   if (cleanMessage.kind === 'moderation' && (cleanMessage.admin || cleanMessage.member || cleanMessage.staff || cleanMessage.groupTag)) throw invalid();
   return {
@@ -166,7 +193,7 @@ function createDanmakuHistory({ filePath, now = Date.now } = {}) {
     for (const raw of lines) {
       const entry = JSON.parse(raw);
       if (entry?.op === 'add' && exactKeys(entry, ['op', 'record']) && exactKeys(entry.record, ['message', 'receivedAt', 'subject', 'deviceSubject', 'ip']) &&
-          exactKeys(entry.record.message, ['id', 'text', 'createdAt', ...MESSAGE_FIELDS])) {
+          exactKeys(entry.record.message, ['id', 'text', 'createdAt', ...MESSAGE_FIELDS, 'uid', 'replyTo', 'mentions', 'links', 'page', 'citations'])) {
         const record = normalize(entry.record);
         if (records.has(record.message.id) || records.size >= MAX_RECORDS) throw new Error('Invalid history entry');
         records.set(record.message.id, record);
@@ -451,4 +478,7 @@ function createPublicHistorySnapshot({ filePath, maxMessages, maxBytes, projectM
   return { read: () => snapshot, write, flush: () => pending };
 }
 
-module.exports = { createDanmakuHistory, createPublicHistorySnapshot, RETENTION_DAYS, isGroupTag, isRankTag, hasValidRankTag };
+module.exports = {
+  createDanmakuHistory, createPublicHistorySnapshot, RETENTION_DAYS, isGroupTag, isRankTag,
+  hasValidRankTag, hasValidRankTags, hasMixedRankTags, hasValidSponsorTagFollowColor,
+};

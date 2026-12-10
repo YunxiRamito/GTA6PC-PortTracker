@@ -121,7 +121,7 @@ function createScheduledDanmaku({
           const time = now();
           if (!isActive(time) || timer !== slot) return;
           const message = {
-            id: randomUUID(), text, nickname: '系统', staff: 'moderator', color: 'orange',
+            id: randomUUID(), text, nickname: '系统消息', staff: 'moderator', color: 'moderator-teal',
             createdAt: new Date(time).toISOString(), admin: true,
           };
           if (await publish(message) === false) return;

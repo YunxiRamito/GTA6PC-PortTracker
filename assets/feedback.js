@@ -14,13 +14,130 @@
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai',
   });
   const byId = id => document.getElementById(id);
+  const PRIMARY_ORIGIN = 'https://vi.ramirinko.top';
+  const PUBLIC_PATHS = /^\/(?:index\.html|(?:about|thanks|feedback|can-i-run)\/?)?$/;
+  const PRIMARY_STABLE_MS = 60_000;
+  const MAX_RECOVERY_SAMPLE_GAP_MS = 15_000;
+  const isMirror = document.documentElement.hasAttribute('data-site-mirror');
+  let mirrorHealthRequest = false;
+  let mirrorUnavailable;
+  let primaryHealthySince;
+  let primaryLastHealthyAt;
+  let returningToPrimary = false;
+  let mirrorNotice;
+
   function syncSiteNoticeHeight() {
-    const height = ['siteNoticeStrip']
+    const height = ['mirrorPrimaryNoticeStrip', 'siteNoticeStrip']
       .map(id => byId(id))
       .filter(strip => strip && !strip.hidden)
       .reduce((sum, strip) => sum + strip.offsetHeight, 0);
     if (height) document.documentElement.style.setProperty('--feedback-site-notice-height', `${height}px`);
     else document.documentElement.style.removeProperty('--feedback-site-notice-height');
+  }
+
+  function resetPrimaryRecovery() {
+    primaryHealthySince = undefined;
+    primaryLastHealthyAt = undefined;
+  }
+
+  function maybeReturnToPrimary() {
+    const sample = performance.now();
+    if (primaryLastHealthyAt === undefined || sample - primaryLastHealthyAt > MAX_RECOVERY_SAMPLE_GAP_MS) {
+      primaryHealthySince = sample;
+    }
+    primaryLastHealthyAt = sample;
+    if (returningToPrimary || document.hidden || window.top !== window || !PUBLIC_PATHS.test(location.pathname) ||
+        sample - primaryHealthySince < PRIMARY_STABLE_MS || new URLSearchParams(location.search).get('vi_failover') !== '1') return;
+    if (byId('danmakuForm')?.dataset.mirrorSendInProgress === 'true' ||
+        byId('danmakuInput')?.value.trim() || byId('feedbackText')?.value.trim()) return;
+
+    const destination = new URL(PRIMARY_ORIGIN);
+    destination.pathname = location.pathname;
+    const query = location.search.slice(1).split('&').filter(part =>
+      part && !new URLSearchParams(`&${part}`).has('vi_failover'));
+    // Locale storage is per origin. Retain the active choice when the URL does not carry one.
+    const locale = window.SiteI18n?.locale;
+    if (locale && locale !== 'zh-CN' && !new URLSearchParams(location.search).has('lang')) {
+      query.push(`lang=${encodeURIComponent(locale)}`);
+    }
+    destination.search = query.join('&');
+    destination.hash = location.hash;
+    returningToPrimary = true;
+    location.replace(destination.href);
+  }
+
+  function setMirrorAvailability(available) {
+    const unavailable = !available;
+    if (mirrorUnavailable === unavailable) return;
+    mirrorUnavailable = unavailable;
+    document.documentElement.toggleAttribute('data-primary-unavailable', unavailable);
+    window.dispatchEvent(new CustomEvent('mirror-primary-availability', { detail: { available } }));
+    if (unavailable) showMirrorNotice();
+    else hideMirrorNotice();
+  }
+
+  function showMirrorNotice() {
+    if (!mirrorNotice) {
+      const reference = byId('siteNoticeStrip');
+      if (!reference) return;
+      mirrorNotice = document.createElement('aside');
+      mirrorNotice.id = 'mirrorPrimaryNoticeStrip';
+      mirrorNotice.className = 'feedback-site-notice';
+      mirrorNotice.setAttribute('aria-label', t('widgets.feedback.mirrorStatus', '主服务器状态'));
+      mirrorNotice.setAttribute('aria-live', 'assertive');
+      mirrorNotice.setAttribute('aria-atomic', 'true');
+      const inner = document.createElement('div');
+      inner.className = 'feedback-site-notice-inner';
+      const text = document.createElement('p');
+      text.textContent = t('widgets.feedback.mirrorUnavailable', '网站主服务器出现连线问题，账号功能暂不可用');
+      inner.append(text);
+      mirrorNotice.append(inner);
+      reference.before(mirrorNotice);
+      new ResizeObserver(syncSiteNoticeHeight).observe(mirrorNotice);
+      new MutationObserver(syncSiteNoticeHeight).observe(reference, { attributes: true, attributeFilter: ['hidden'] });
+      syncSiteNoticeHeight();
+    }
+    mirrorNotice.hidden = false;
+    syncSiteNoticeHeight();
+  }
+
+  function hideMirrorNotice() {
+    if (!mirrorNotice) return;
+    mirrorNotice.hidden = true;
+    syncSiteNoticeHeight();
+  }
+
+  async function checkMirrorHealth() {
+    if (!isMirror || mirrorHealthRequest || returningToPrimary) return;
+    mirrorHealthRequest = true;
+    try {
+      const response = await fetch('/api/mirror-health', {
+        method: 'GET', cache: 'no-store', credentials: 'same-origin', redirect: 'error',
+        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout?.(6500),
+      });
+      if (response.status !== 200) throw new Error('mirror health unavailable');
+      const payload = await response.json();
+      if (typeof payload?.primaryAvailable !== 'boolean') throw new Error('invalid mirror health');
+      setMirrorAvailability(payload.primaryAvailable);
+      if (payload.primaryAvailable && payload.primaryOverloaded !== true) maybeReturnToPrimary();
+      else resetPrimaryRecovery();
+    } catch {
+      resetPrimaryRecovery();
+      setMirrorAvailability(false);
+    } finally {
+      mirrorHealthRequest = false;
+    }
+  }
+
+  if (isMirror) {
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      returningToPrimary = false;
+      resetPrimaryRecovery();
+      void checkMirrorHealth();
+    });
+    void checkMirrorHealth();
+    window.setInterval(checkMirrorHealth, 5000);
   }
 
   function getClientSecret() {
@@ -29,7 +146,7 @@
       const existing = storage.getItem(CLIENT_KEY);
       if (existing && /^[a-f0-9]{64}$/.test(existing)) return existing;
 
-      // Use browser-generated entropy for the local feedback identity.
+      // getRandomValues is also available on the HTTP mirror.
       const random = window.crypto.getRandomValues(new Uint8Array(32));
       const secret = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('');
       storage.setItem(CLIENT_KEY, secret);
@@ -78,6 +195,12 @@
     const anchor = document.createElement('a');
     anchor.className = 'feedback-site-notice-link';
     anchor.href = window.SiteI18n?.url(destination.href) ?? destination.href;
+    if (!relative) {
+      // Some video hosts reject navigations carrying a third-party referrer.
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.referrerPolicy = 'no-referrer';
+    }
     const label = document.createElement('span');
     label.textContent = link.label;
     const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -241,7 +364,7 @@
     showPopup((await notices)?.popup);
   }
 
-  function initForm() {
+  function initForm({ signal } = {}) {
     const form = byId('feedbackForm');
     if (!form) return;
     const field = byId('feedbackText');
@@ -258,7 +381,7 @@
       count.toggleAttribute('data-over-limit', length > MAX_TEXT);
     };
 
-    field.addEventListener('input', syncCount);
+    field.addEventListener('input', syncCount, { signal });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (submit.disabled) return;
@@ -279,6 +402,7 @@
       setStatus(t('widgets.feedback.sending', '正在发送…'));
       try {
         const response = await request('/api/feedback', { client, body: { text } });
+        if (signal?.aborted) return;
         if (response.ok) {
           if (field.value === draft) field.value = '';
           syncCount();
@@ -291,15 +415,16 @@
           setStatus(t('widgets.feedback.unavailable', '暂时无法发送，请稍后再试。'), 'error');
         }
       } catch {
-        setStatus(t('widgets.feedback.network', '暂时无法发送，请检查网络后重试。'), 'error');
+        if (!signal?.aborted) setStatus(t('widgets.feedback.network', '暂时无法发送，请检查网络后重试。'), 'error');
       } finally {
         submit.disabled = false;
       }
-    });
+    }, { signal });
     syncCount();
     submit.disabled = false;
   }
 
-  initForm();
+  if (window.PortPage) window.PortPage.register(['feedback'], initForm);
+  else initForm();
   void loadNotifications().catch(() => {});
 })();

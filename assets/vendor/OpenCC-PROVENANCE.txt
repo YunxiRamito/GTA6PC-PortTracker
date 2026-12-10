@@ -1,0 +1,27 @@
+OpenCC JS 1.4.2
+
+Upstream repository
+https://github.com/nk2028/opencc-js
+
+Pinned source commit (tag v1.4.2)
+ba20c6eda99e7ec385bcf706da2776372675b898
+
+Published package
+https://registry.npmjs.org/opencc-js/-/opencc-js-1.4.2.tgz
+SHA-512 (npm integrity)
+sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==
+
+Unmodified package files
+  package/dist/umd/cn2t.js -> opencc-cn2t-1.4.2.js
+    SHA-256 d66d920069ab526db08c6f2bc15fcf6feb7d07de3cf98e7e27c0aaf7d136baee
+  package/LICENSE -> OpenCC-MIT-LICENSE.txt
+  package/THIRD_PARTY_LICENSES.md -> OpenCC-THIRD-PARTY-LICENSES.txt
+
+The converter code is MIT. The bundled opencc-data 1.4.2 dictionaries are
+Apache-2.0. Distribute the two license files together with the bundle.
+
+The single-file bundle contains the implementation and its dictionaries.
+Both the browser and Node use Converter({ from: 'cn', to: 'tw' }) for standard
+Traditional character forms. The browser loads /assets/vendor/opencc-cn2t-1.4.2.js
+as a deferred classic script before /assets/i18n.js. Node uses the same file
+through CommonJS. Converter initialization is lazy in both runtimes.

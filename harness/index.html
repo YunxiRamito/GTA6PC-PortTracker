@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0c0d1a">
+  <meta name="port-tracker-public-origin" content="" />
+  <title>哦鲸鲸 Harness · 站长控制台</title>
+  <link rel="stylesheet" href="/assets/site-topbar.css" />
+  <link rel="stylesheet" href="/assets/i18n.css" />
+  <link rel="stylesheet" href="/assets/site-widgets.css" />
+  <link rel="stylesheet" href="/assets/danmaku.css" />
+  <link rel="stylesheet" href="/assets/danmaku-quote.css" />
+  <link rel="stylesheet" href="/assets/danmaku-mentions.css" />
+  <link rel="stylesheet" href="/assets/danmaku-activity.css" />
+  <link rel="stylesheet" href="/harness/console.css">
+  <script defer src="/assets/vendor/opencc-cn2t-1.4.2.js"></script>
+  <script defer src="/assets/i18n.js"></script>
+  <script defer src="/assets/i18n-pages.js"></script>
+  <script defer src="/assets/i18n-widgets.js"></script>
+  <script defer src="/assets/navigation.js"></script>
+  <script defer src="/assets/site-scrollbars.js"></script>
+  <script defer src="/assets/traffic.js"></script>
+  <script defer src="/assets/traffic-history.js"></script>
+  <script defer src="/assets/danmaku-mount.js"></script>
+  <script defer src="/assets/danmaku-quote.js"></script>
+  <script defer src="/assets/danmaku-mentions-input-guards.js"></script>
+  <script defer src="/assets/danmaku-mentions.js"></script>
+  <script defer src="/assets/danmaku-renderer.js"></script>
+  <script defer src="/assets/danmaku-activity.js"></script>
+  <script defer src="/assets/danmaku-activity-view.js"></script>
+  <script defer src="/assets/danmaku-answer-links.js"></script>
+  <script defer src="/assets/danmaku.js"></script>
+  <script src="/harness/console.js" defer></script>
+</head>
+<body class="harness-console">
+  <a class="skip-link" href="#access-title" data-config-text="skip">跳到主要内容</a>
+  <header class="site-topbar" data-site-topbar="console">
+    <div class="site-nav">
+      <a class="site-brand" href="https://vi.ramirinko.top/" data-site-path="/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页">
+        <img class="brand-mark" src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" />
+        <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
+      </a>
+      <nav class="site-primary-nav" data-i18n-aria-label="pages.shared.primaryNav" aria-label="网站主导航">
+        <a href="https://vi.ramirinko.top/" data-site-path="/" data-i18n="pages.shared.home">主页</a>
+        <a href="https://vi.ramirinko.top/thanks/" data-site-path="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+        <a href="https://vi.ramirinko.top/about/" data-site-path="/about/" data-i18n="pages.shared.about">关于</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="menu-toggle" id="menuToggle" type="button" data-i18n-aria-label="pages.shared.openMenu" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="siteMenu" aria-expanded="false">
+          <span class="menu-glyph" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <dialog class="chapter-menu" id="siteMenu" aria-labelledby="menuTitle">
+    <div class="menu-backdrop-brand" aria-hidden="true"><img src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" /></div>
+    <div class="menu-panel">
+      <div class="menu-head">
+        <div><p class="micro" data-i18n="pages.shared.community">GTA VI COMMUNITY</p><h2 id="menuTitle">PORT TRACKER</h2></div>
+        <button class="menu-close menu-toggle" id="menuClose" type="button" data-i18n-aria-label="pages.shared.closeMenu" aria-label="关闭网站菜单" autofocus><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button>
+      </div>
+      <div class="menu-body">
+        <nav class="menu-primary" data-i18n-aria-label="pages.shared.menuLinks" aria-label="网站菜单链接">
+          <a href="https://vi.ramirinko.top/" data-site-path="/" data-i18n="pages.shared.home">主页</a>
+          <a href="https://vi.ramirinko.top/thanks/" data-site-path="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a>
+          <a href="https://vi.ramirinko.top/about/" data-site-path="/about/" data-i18n="pages.shared.about">关于</a>
+        </nav>
+      </div>
+      <div class="menu-footer">
+        <div class="menu-language" data-site-language></div>
+        <nav class="menu-shortcuts" data-i18n-aria-label="pages.shared.quickLinks" aria-label="页面快捷入口">
+          <a class="menu-shortcut" href="https://vi.ramirinko.top/feedback/" data-site-path="/feedback/" data-i18n-own="pages.shared.feedback">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+          <a class="menu-shortcut" href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer" data-i18n-own="pages.shared.officialGame">游戏官网 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a>
+        </nav>
+      </div>
+    </div>
+  </dialog>
+
+  <main id="access" class="login-layout" aria-labelledby="access-title">
+    <section class="login-card">
+      <p class="login-brand">哦鲸鲸 Harness</p>
+      <h1 id="access-title" tabindex="-1" data-config-text="checkingSession">正在验证站长会话</h1>
+      <p id="access-note" role="status" data-config-text="checkingSessionNote">验证通过后才会显示控制台数据。</p>
+      <div class="actions">
+        <a id="login-link" class="button primary" href="/harness/login" data-config-text="login" hidden>站长登录</a>
+        <button id="access-retry" class="button quiet" type="button" data-config-text="retry" hidden>重试</button>
+      </div>
+      <noscript><p lang="zh-CN">请启用 JavaScript 后使用控制台。<a href="/harness/login">站长登录</a></p></noscript>
+    </section>
+  </main>
+
+  <div id="console" class="console-layout" hidden>
+    <aside class="sidebar" aria-label="Harness 控制台导航" data-config-label="navigation">
+      <div class="brand"><span class="eyebrow">Ramirinko · Harness</span><strong data-config-text="brand">哦鲸鲸控制台</strong></div>
+      <div class="console-tabs" role="tablist" aria-label="控制台页面" data-config-label="tabs">
+        <button id="tab-overview" type="button" role="tab" aria-controls="view-overview" aria-selected="true"><span aria-hidden="true">01</span><span class="tab-label" data-config-text="overviewTab">总览</span></button>
+        <button id="tab-reply" type="button" role="tab" aria-controls="view-reply" aria-selected="false" tabindex="-1"><span aria-hidden="true">02</span><span class="tab-label" data-config-text="replyTab">回复历史</span></button>
+        <button id="tab-inspection" type="button" role="tab" aria-controls="view-inspection" aria-selected="false" tabindex="-1"><span aria-hidden="true">03</span><span class="tab-label" data-config-text="inspectionTab">巡检记录</span></button>
+        <button id="tab-config" type="button" role="tab" aria-controls="view-config" aria-selected="false" tabindex="-1"><span aria-hidden="true">04</span><span class="tab-label" data-config-text="settingsTab">AI 设置</span></button>
+        <button id="tab-link-rules" type="button" role="tab" aria-controls="view-link-rules" aria-selected="false" tabindex="-1"><span aria-hidden="true">05</span><span class="tab-label" data-config-text="linkRulesTab">链接规则</span></button>
+      </div>
+      <div class="sidebar-foot">
+        <button id="logout" class="button quiet" type="button" data-config-text="logout">退出登录</button>
+        <p id="logout-feedback" class="hint" role="status"></p>
+      </div>
+    </aside>
+    <main id="main" class="panel-deck" tabindex="-1">
+      <section id="view-overview" class="view" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+        <header class="page-heading">
+          <div><p class="eyebrow" data-config-text="overviewEyebrow">运行状态</p><h1 data-config-text="overviewTab">总览</h1><p class="intro" data-config-text="overviewIntro">分别查看巡检与回复的排队、预算和耗时。</p></div>
+          <button id="status-refresh" class="button quiet" type="button"><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-clockwise" /></svg><span data-config-text="refreshStatus">更新状态</span></button>
+        </header>
+        <p id="status-feedback" class="feedback" role="status" lang="zh-CN" hidden></p>
+        <div id="status-cards" class="card-grid" lang="zh-CN"></div>
+      </section>
+      <section id="view-reply" class="view" role="tabpanel" aria-labelledby="tab-reply" tabindex="0" hidden inert>
+        <header class="page-heading"><div><p class="eyebrow" data-config-text="replyLane">回复通道</p><h1 data-config-text="replyTab">回复历史</h1><p class="intro" data-config-text="replyIntro">查看处理结果、分阶段耗时和尚在公开历史中的问答。时间均为北京时间。</p></div></header>
+        <div id="history-reply"></div>
+      </section>
+      <section id="view-inspection" class="view" role="tabpanel" aria-labelledby="tab-inspection" tabindex="0" hidden inert>
+        <header class="page-heading"><div><p class="eyebrow" data-config-text="inspectionLane">巡检通道</p><h1 data-config-text="inspectionTab">巡检记录</h1><p class="intro" data-config-text="inspectionIntro">失败也包含仅下架、未禁言的记录。模拟复跑不会发布弹幕或执行处罚。时间均为北京时间。</p></div></header>
+        <div id="history-inspection"></div>
+      </section>
+      <section id="view-config" class="view" role="tabpanel" aria-labelledby="tab-config" tabindex="0" hidden inert>
+        <header class="page-heading">
+          <div><p class="eyebrow" data-config-text="settingsEyebrow">配置管理</p><h1 data-config-text="settingsTab">AI 设置</h1><p class="intro" data-config-text="settingsIntro">巡检和回复分别保存。需要测试时，测试通过后才能保存。</p></div>
+          <button id="config-refresh" class="button quiet config-retry" type="button" data-config-text="retryLoad">重试读取</button>
+        </header>
+        <p id="config-feedback" class="feedback" role="status" hidden inert></p>
+        <div id="config-body" class="config-form" hidden>
+          <p id="custom-unavailable" class="hint" data-config-text="customUnavailable" hidden>当前服务尚不支持自定义提供方。</p>
+          <div id="config-lanes" class="card-grid"></div>
+          <details class="panel profile-panel"><summary data-config-text="presetProfiles">预设提供方与密钥状态</summary>
+            <div class="detail-body">
+              <p class="hint" data-config-text="presetNote">预设中转由部署端管理。自定义端点和密钥状态显示在各通道卡片中，已保存的密钥不会回显。</p>
+              <ul id="config-profiles" class="profile-list"></ul>
+              <p id="relay-empty" class="hint" data-config-text="relayEmpty" hidden>暂无已批准的中转站。</p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section id="view-link-rules" class="view" role="tabpanel" aria-labelledby="tab-link-rules" tabindex="0" hidden inert>
+        <header class="page-heading">
+          <div><p class="eyebrow" data-config-text="linkRulesEyebrow">链接审核</p><h1 data-config-text="linkRulesTab">链接规则</h1><p class="intro" data-config-text="linkRulesIntro">查看 AI 与人工维护的域名白名单和黑名单。规则仅匹配规范化域名；新增、移动和删除都会先确认，并在保存后重新读取。</p></div>
+          <button id="link-rules-refresh" class="button quiet" type="button" data-config-text="linkRulesRefresh">重新读取</button>
+        </header>
+        <p id="link-rules-feedback" class="feedback" role="status" tabindex="-1" hidden inert></p>
+        <form id="link-rules-form" class="panel link-rules-form" autocomplete="off">
+          <label class="field"><span data-config-text="linkRulesHost">域名</span><input name="host" type="text" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" required></label>
+          <label class="field"><span data-config-text="linkRulesBucket">加入列表</span><select name="bucket"><option value="allow" data-config-text="linkRulesAllow">白名单</option><option value="deny" data-config-text="linkRulesDeny">黑名单</option></select></label>
+          <button class="button primary" type="submit" data-config-text="linkRulesAdd">添加规则</button>
+        </form>
+        <div class="link-rule-columns">
+          <section class="panel link-rule-group" aria-labelledby="link-allow-title">
+            <header class="card-heading"><h2 id="link-allow-title" data-config-text="linkRulesAllow">白名单</h2><span id="link-allow-count" class="badge">0</span></header>
+            <p class="hint" data-config-text="linkRulesAllowHint">后续链接通过本地安全预检后可直接放行。</p>
+            <ol id="link-allow-list" class="link-rule-list" aria-label="白名单"></ol>
+            <p id="link-allow-empty" class="hint" data-config-text="linkRulesEmpty" hidden inert>此列表暂无域名。</p>
+          </section>
+          <section class="panel link-rule-group" aria-labelledby="link-deny-title">
+            <header class="card-heading"><h2 id="link-deny-title" data-config-text="linkRulesDeny">黑名单</h2><span id="link-deny-count" class="badge">0</span></header>
+            <p class="hint" data-config-text="linkRulesDenyHint">匹配域名会被拦截；黑名单优先于白名单。</p>
+            <ol id="link-deny-list" class="link-rule-list" aria-label="黑名单"></ol>
+            <p id="link-deny-empty" class="hint" data-config-text="linkRulesEmpty" hidden inert>此列表暂无域名。</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="history-template">
+    <form class="panel filter-bar" data-config-label="historyFilters" aria-label="筛选记录">
+      <label class="field"><span data-config-text="historyStatus">状态</span><select name="state"><option value="" data-config-text="historyAllStates">所有状态</option></select></label>
+      <label class="field"><span data-config-text="historyLocale">语言</span><select name="locale"><option value="" data-config-text="historyAllLocales">所有语言</option></select></label>
+      <label class="field filter-id"><span data-config-text="historyId">记录 ID</span><input name="id" type="search" maxlength="80" autocomplete="off" spellcheck="false" data-config-placeholder="historyExactId" placeholder="输入完整 ID"></label>
+      <div class="actions"><button class="button primary" type="submit" data-config-text="historyApply">筛选</button><button class="button quiet" type="reset" data-config-text="historyClear">清除</button></div>
+    </form>
+    <p class="feedback" role="status" tabindex="-1" hidden inert></p>
+    <ol class="record-list" data-config-label="historyList" aria-label="记录列表"></ol>
+    <button class="button quiet history-more" type="button" data-config-text="historyMore" hidden inert>加载更早记录</button>
+  </template>
+
+  <template id="lane-template">
+    <form class="lane-form" autocomplete="off">
+      <fieldset class="panel lane" disabled>
+        <legend class="sr-only"></legend>
+        <div class="lane-heading"><h2 tabindex="-1"></h2><p class="hint lane-current"></p></div>
+        <label class="toggle"><input type="checkbox" name="enabled"><span data-config-text="enable">启用通道</span></label>
+        <label class="field"><span data-config-text="provider">提供方</span><select name="profile" required></select></label>
+        <p class="provider-info hint"></p>
+        <p class="hint custom-remove-note" data-config-text="removeKey" role="status" hidden inert>保存为其他提供方时，将删除本通道的自定义密钥。</p>
+        <div class="model-settings">
+          <label class="field model-field"><span data-config-text="model">模型 ID</span><input name="model" type="text" maxlength="128" autocomplete="off" spellcheck="false" data-config-placeholder="modelPlaceholder" placeholder="填写模型 ID" required></label>
+          <p class="hint dsh-note" data-config-text="dshNote" hidden>DSH 使用桥接端的模型，不在此处填写。</p>
+          <div class="custom-fields" hidden inert>
+            <label class="field"><span data-config-text="endpoint">API Base URL</span><input class="custom-endpoint" type="url" maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://api.example.com/v1" required disabled></label>
+            <p class="hint endpoint-error" hidden></p>
+            <label class="field"><span data-config-text="apiKey">API 密钥</span><input class="custom-key" type="password" maxlength="512" autocomplete="new-password" autocapitalize="off" spellcheck="false" disabled></label>
+            <p class="hint custom-key-note" role="status"></p>
+            <p class="hint custom-trust" data-config-text="customTrust">只选你信任、可接收弹幕和站点公开资料的提供方。保存无需重新部署；运行失败时不会自动改用其他提供方。</p>
+          </div>
+        </div>
+        <details class="advanced"><summary data-config-text="advanced">超时、并发与预算</summary>
+          <div class="detail-body field-grid">
+            <label class="field"><span data-config-text="timeoutLabel">超时（毫秒）</span><input name="timeoutMs" type="number" min="1500" step="1" required></label>
+            <label class="field"><span data-config-text="concurrency">并发数</span><input name="concurrency" type="number" min="1" step="1" required></label>
+            <label class="field"><span data-config-text="budget">每分钟上限</span><input name="perMinute" type="number" min="1" max="120" step="1" required></label>
+            <p class="hint fifo-note" data-config-text="fifo" hidden>回复按入队顺序依次处理。</p>
+          </div>
+        </details>
+        <div class="actions lane-actions">
+          <button class="button quiet lane-test" type="button" data-config-text="test">测试配置</button>
+          <button class="button quiet lane-reload" type="button" data-config-text="reloadLane" hidden inert>重新读取此通道</button>
+          <button class="button primary lane-save" type="submit" data-config-text="saveLane" disabled>保存此通道</button>
+        </div>
+        <p class="hint lane-test-needed" data-config-text="laneTestNeeded" hidden inert>此通道需先测试。</p>
+        <p class="feedback lane-result" role="status" tabindex="-1" hidden inert></p>
+      </fieldset>
+    </form>
+  </template>
+
+  <div data-danmaku-mount data-danmaku-page-session="/harness/login" data-traffic-mount></div>
+</body>
+</html>

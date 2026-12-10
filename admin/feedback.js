@@ -1,10 +1,10 @@
 (async () => {
   'use strict';
 
-  if (window.AdminAccount) {
-    await window.AdminAccount.ready;
-    if (!window.AdminAccount.canEdit) return;
-  }
+  const account = window.AdminAccount;
+  if (!account?.ready) return;
+  await account.ready;
+  if (account.canEdit !== true) return;
 
   const inboxEndpoint = '/api/admin/feedback';
   const noticesEndpoint = '/api/admin/site-notices';

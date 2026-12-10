@@ -2,45 +2,70 @@
    GTA6 PC PORT TRACKER — front-end controller
    Fetches /api/dashboard and renders the project archive, news and port progress.
    ============================================================ */
-(function () {
+(function (initHomeDashboard) {
   'use strict';
+  if (window.PortPage?.register) window.PortPage.register(['home'], initHomeDashboard);
+  else {
+    const start = () => initHomeDashboard({ signal: new AbortController().signal });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+  }
+})(function (context) {
+  'use strict';
+  const { signal } = context;
+  if (signal.aborted || !document.getElementById('cardsGrid')) return;
+
+  function listen(target, type, listener, options) {
+    target.addEventListener(type, listener, { ...options, signal });
+  }
 
   const t = (key, fallback, params) => window.SiteI18n?.t?.(key, fallback, params) ??
     (params ? fallback.replace(/\{(\w+)\}/g, (token, name) => Object.hasOwn(params, name) ? params[name] : token) : fallback);
   const localizedUrl = url => window.SiteI18n?.url?.(url) ?? url;
   const locale = window.SiteI18n?.locale || 'zh-CN';
 
-  var PROJECT_PREVIEW_LIMIT = 4;
   var $ = function (id) { return document.getElementById(id); };
   var state = {
     data: null,
-    projectsShownCount: PROJECT_PREVIEW_LIMIT,
-    archiveType: '',
+    projectsShownCount: 4,
     projectMatchCount: 0,
     timelineExpanded: false,
     loading: false,
+    projectFilters: { gpu: new Set(), console: new Set() },
   };
 
   var DASHBOARD_POLL_MS = 180_000;
 
   /* ---------------- fetch ---------------- */
   async function fetchData() {
-    if (state.loading) return;
+    if (signal.aborted || state.loading) return;
     state.loading = true;
+    const request = new AbortController();
+    const cancelRequest = () => {
+      window.clearTimeout(timeout);
+      request.abort();
+    };
+    const timeout = window.setTimeout(cancelRequest, 25_000);
+    signal.addEventListener('abort', cancelRequest, { once: true });
     try {
       var url = '/api/dashboard?_=' + Date.now();
       var res = await fetch(window.SiteI18n?.withLocale?.(url) ?? url, {
-        headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(25_000),
+        headers: { Accept: 'application/json' }, cache: 'no-store', signal: request.signal,
       });
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
       var json = await res.json();
+      if (signal.aborted) return;
+      if (request.signal.aborted) throw request.signal.reason;
       if (!json || !Array.isArray(json.projects)) throw new Error(t('home.archive.invalidResponse', '响应格式无效'));
       state.data = json;
       renderAll();
     } catch (err) {
+      if (signal.aborted) return;
       console.warn('Dashboard data could not be loaded.', err);
       if (!state.data) showLoadFailure();
     } finally {
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', cancelRequest);
       state.loading = false;
     }
   }
@@ -62,7 +87,32 @@
   var typeLabels = { runner: '运行器与兼容层', tool: '工具', resource: '配套资源', adjacent: '其他平台参考' };
   var statusLabels = { progress: '活跃开发中', early: '早期或停滞', tool: '不运行游戏的工具', reference: '仅供参考' };
 
+  var PROJECT_PREVIEW_LIMIT = 4;
   var PROJECT_EXPAND_STEP = 10;
+  var ARCHIVE_TAG_LABELS = Object.freeze({ nvidia: 'NVIDIA', amd: 'AMD', intel: 'Intel', xbox: 'Xbox', ps5: 'PS5' });
+  var ARCHIVE_TAG_ORDER = Object.freeze(Object.keys(ARCHIVE_TAG_LABELS));
+
+  function projectTagKeys(project) {
+    if (!project || !Array.isArray(project.tags)) return [];
+    var recognized = new Set(project.tags.filter(function (tag) {
+      return typeof tag === 'string';
+    }).map(function (tag) { return tag.trim().toLowerCase(); }));
+    return ARCHIVE_TAG_ORDER.filter(function (tag) { return recognized.has(tag); });
+  }
+
+  function archiveFiltersActive(filters) {
+    return Boolean(filters && ((filters.gpu && filters.gpu.size) || (filters.console && filters.console.size)));
+  }
+
+  function projectMatchesArchiveFilters(project, filters) {
+    var tags = new Set(projectTagKeys(project));
+    var gpu = filters && filters.gpu || new Set();
+    var consoles = filters && filters.console || new Set();
+    var gpuMatches = !gpu.size || Array.from(gpu).some(function (tag) { return tags.has(tag); });
+    var consoleMatches = !consoles.size || Array.from(consoles).some(function (tag) { return tags.has(tag); });
+    return gpuMatches && consoleMatches;
+  }
+
   var EXTERNAL_PROGRESS_KEY = Symbol('external-progress');
   var LEGACY_EXTERNAL_KEY = Symbol('legacy-external-progress');
   var renderedCards = null;
@@ -70,6 +120,7 @@
   var emptyOpenDetails = { progress: new Set(), evidence: new Set(), portProgress: new Set() };
   var previousFills = new Map();
   var resultsMotion = null;
+  let archiveFocusTimer;
   var reduceMotion = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   function cancelResultsMotion() {
@@ -167,15 +218,17 @@
 
   function scrollToArchiveAnchor(id, focus) {
     var card = id ? document.getElementById(id) : null;
-    if (!card) return false;
-    if (window.history && window.history.replaceState) window.history.replaceState(null, '', '#' + id);
+    if (signal.aborted || !card) return false;
+    if (window.history && window.history.replaceState) window.history.replaceState(window.history.state, '', '#' + id);
     var behavior = reduceMotion && reduceMotion.matches ? 'instant' : 'smooth';
     card.scrollIntoView({ block: 'start', behavior: behavior });
     if (focus) {
       var target = card.querySelector('.card-repo, .card-external-source');
       if (target) {
         target.focus({ preventScroll: true });
-        window.setTimeout(function () {
+        window.clearTimeout(archiveFocusTimer);
+        archiveFocusTimer = window.setTimeout(function () {
+          if (signal.aborted) return;
           var current = document.getElementById(id);
           var next = current && current.querySelector('.card-repo, .card-external-source');
           if (next) next.focus({ preventScroll: true });
@@ -190,10 +243,9 @@
   }
 
   function focusProjectArchive(repo) {
-    if (!state.data || typeof repo !== 'string') return false;
+    if (signal.aborted || !state.data || typeof repo !== 'string') return false;
     var id = projectAnchorId(repo);
     if (!document.getElementById(id)) {
-      clearArchiveType();
       state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
@@ -201,8 +253,14 @@
   }
 
   function focusCommunityBuild() {
+    if (signal.aborted) return false;
+    var privateList = state.data && state.data.privateRepositories;
+    var legacySlug = state.data?.communityBuild?.title?.trim().toLowerCase() === 'cgbj' ? 'cgbj' : 'legacy';
+    var next = Array.isArray(privateList) && privateList.find(function (item) {
+      return item && item.slug === (state.data.communityBuild ? legacySlug : 'cgbj');
+    });
+    if (next) return focusPrivateRepository(next);
     if (state.data && !document.getElementById('community-build')) {
-      clearArchiveType();
       state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
@@ -211,21 +269,22 @@
 
   function focusPrivateRepository(item) {
     var id = privateRepositoryAnchor(item);
-    if (!id) return false;
+    if (signal.aborted || !id) return false;
     if (state.data && !document.getElementById(id)) {
-      clearArchiveType();
       state.projectsShownCount = Number.MAX_SAFE_INTEGER;
       renderCards(true);
     }
     return scrollToArchiveAnchor(id, true);
   }
 
+  function cardFillTarget(fill) { return fill.dataset.progressWidth + '%'; }
+
   function rememberCardFills(card) {
     var widths = new Map();
     card.querySelectorAll('.progress-motion-fill').forEach(function (fill) {
       var closed = fill.closest('details:not([open])');
       if (closed && !appearedFills.has(fill) && !fill.classList.contains('progress-motion-static')) return;
-      var target = fill.style.getPropertyValue('--w');
+      var target = cardFillTarget(fill);
       var trackWidth = fill.parentElement.getBoundingClientRect().width;
       var width = trackWidth && !closed
         ? (fill.getBoundingClientRect().width / trackWidth * 100) + '%' : target;
@@ -239,7 +298,7 @@
     if (widths) card.querySelectorAll('.progress-motion-fill').forEach(function (fill) {
       var from = widths.get(fill.dataset.progressKey);
       if (!from) return;
-      var target = fill.style.getPropertyValue('--w');
+      var target = cardFillTarget(fill);
       fill.style.setProperty('--progress-from', target === from.target ? target : from.width);
       fill.classList.add('progress-motion-static');
     });
@@ -295,7 +354,14 @@
     var external = readExternalProgress(d.externalProgress);
     if (external) list.unshift({ key: LEGACY_EXTERNAL_KEY, external: Object.assign({}, external, { legacyExternal: true }), score: -Infinity, order: -1 });
 
-    if (state.archiveType) list = list.filter(function (entry) { return entry.project?.type === state.archiveType; });
+    var filtersActive = archiveFiltersActive(state.projectFilters);
+    if (filtersActive) {
+      // Tag filters classify only public project records. Untagged/private/external rows stay visible when filters are clear.
+      list = list.filter(function (entry) {
+        return Boolean(entry.project) && projectMatchesArchiveFilters(entry.project, state.projectFilters);
+      });
+    }
+
     var info = $('resultsInfo');
     var grid = $('cardsGrid');
     var empty = $('emptyState');
@@ -304,7 +370,9 @@
     state.projectMatchCount = list.length;
     var shownCount = Math.min(state.projectsShownCount, list.length);
     var shown = canExpand ? list.slice(0, shownCount) : list;
-    var summary = t('home.archive.count', '显示 {shown} / {total} 个项目', { shown: shown.length, total: list.length });
+    var summary = filtersActive
+      ? t('home.archive.filteredCount', '显示 {shown} / {total} 个匹配仓库', { shown: shown.length, total: list.length })
+      : t('home.archive.count', '显示 {shown} / {total} 个项目', { shown: shown.length, total: list.length });
     if (info.textContent !== summary) info.textContent = summary;
 
     var active = document.activeElement;
@@ -331,6 +399,7 @@
 
     if (!existing.size && !previousFills.size) {
       grid.innerHTML = Array.from(markup.values()).join('');
+      applyCardStyles(grid);
     } else {
       var focusedCard = grid.contains(active) ? active.closest('.card[data-repo], .card[data-external-progress]') : null;
       var focusedControl = focusedCard && ['.card-progress-toggle', '.card-evidence-toggle', '.card-evidence-link',
@@ -351,6 +420,7 @@
           template.innerHTML = entry.external ? externalCardHtml(entry.external, open.portProgress.has(key), d.progress) :
             (open.progress.size || open.evidence.size || open.portProgress.size ? cardHtml(entry.project, statuses, open, d.progress) : html);
           card = template.content.firstElementChild;
+          applyCardStyles(card);
           restoreCardFills(card);
           if (previous) previous.replaceWith(card);
           else if (shouldAnimate && (interactive || key === EXTERNAL_PROGRESS_KEY)) {
@@ -381,8 +451,19 @@
       }
     }
     renderedCards = markup;
+    if (!shown.length) setEmptyStateCopy(false, filtersActive);
     empty.hidden = shown.length > 0;
     if (shouldAnimate && (firstRender || layer)) animateResults(firstRender ? (shown.length ? grid : empty) : null, layer);
+  }
+
+  function applyCardStyles(root) {
+    // Set rendered values through CSSOM so the site's CSP can keep style-src 'self'.
+    root.querySelectorAll('[data-milestone-at]').forEach(function (element) {
+      element.style.left = element.dataset.milestoneAt + '%';
+    });
+    root.querySelectorAll('[data-status-color]').forEach(function (element) {
+      element.style.backgroundColor = element.dataset.statusColor;
+    });
   }
 
   function focusCardControl(card, selector, href) {
@@ -455,6 +536,8 @@
     // Older dashboards can still use these built-in names during a rolling update.
     if (key === 'menu' && label === '主菜单') return t('home.port.stage.mainMenu', label);
     if (key === 'stable' && label === '稳定游玩') return t('home.port.stage.stableGameplay', label);
+    if (key === 'stable' && label === '完整可玩') return t('home.port.stage.stable', label);
+    if (key === 'stable' && label === '画面与帧率达标') return t('home.port.stage.qualityTarget', label);
     var builtin = key === 'rendered' ? '完全渲染' : portScoreLib?.MILESTONES?.find(function (item) { return item.key === key; })?.label;
     // API and editorial labels take precedence over the built-in labels.
     return builtin && (label === builtin || label === key) ? t('home.port.stage.' + key, label) : label;
@@ -477,7 +560,30 @@
     sometimes: '偶尔崩溃', rarely: '很少崩溃', stable: '稳定',
   };
 
-  function cardPortFactors(pp) {
+  function cardFactorRows(rows) {
+    return '<div class="card-port-factors" aria-label="' + escapeAttr(t('home.port.factors', '项目进度说明')) + '">' + rows.map(function (row) {
+      return '<div class="card-port-factor"><span>' + escapeHtml(row[0]) + '</span><b>' + escapeHtml(row[1]) + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  function cardPortFactors(pp, scored, version) {
+    if (Number.isFinite(version) && version >= 5) {
+      if (scored.reached !== 'prison' && scored.reached !== 'stable') return '';
+      var verified = scored.factors || {};
+      var number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+      var outOf100 = function (value, pending) {
+        return typeof value === 'number' && Number.isFinite(value) ? number.format(value) + '/100' : pending;
+      };
+      var benchmark = formatV5Benchmark(scored, number, t);
+      var performance = verified.performance;
+      var performanceText = benchmark && Number.isFinite(performance) && performance >= 0 && performance <= 100
+        ? outOf100(performance) + ' · ' + benchmark : t('home.port.factor.benchmarkPending', '参考机待测');
+      return cardFactorRows([
+        [t('home.port.factor.renderingScore', '画面分'), outOf100(verified.rendering, t('home.port.factor.renderingPending', '画面待核实'))],
+        [t('home.port.factor.performanceScore', '帧率分'), performanceText],
+        [t('home.port.factor.stability', '稳定性'), outOf100(verified.stability, t('home.status.unknown', '待核实'))],
+      ]);
+    }
     var gta = pp && pp.gta && typeof pp.gta === 'object' ? pp.gta : {};
     var factors = pp && (pp.factors || pp.factorSummary) && typeof (pp.factors || pp.factorSummary) === 'object'
       ? (pp.factors || pp.factorSummary) : {};
@@ -494,26 +600,30 @@
       [t('home.port.factor.completeness', '完整性'), factorText(factors.completeness || factors.integrity, factorText(pp.completeness, unknown))],
     ];
     var hasSource = Object.keys(factors).length || Object.keys(gta).length || pp.completeness !== undefined;
-    if (!hasSource) return '';
-    return '<div class="card-port-factors" aria-label="' + escapeAttr(t('home.port.factors', '项目进度说明')) + '">' + rows.map(function (row) {
-      return '<div class="card-port-factor"><span>' + escapeHtml(row[0]) + '</span><b>' + escapeHtml(row[1]) + '</b></div>';
-    }).join('') + '</div>';
+    return hasSource ? cardFactorRows(rows) : '';
   }
 
   function cardPortProgress(p, open, progress) {
     if (!portScoreLib || !p.portProgress) return '';
-    var scored = portScoreLib.scoreProject(p);
+    var id = p.id || (typeof p.repo === 'string' ? p.repo.replace('/', '__') : null);
+    var source = Array.isArray(progress?.ranked) ? progress.ranked : [];
+    var scored = source.find(function (row) { return row?.id === id && Number.isFinite(row.score); });
+    if (!scored && /^private-repo-(?:cgbj|legacy)$/.test(id || '') && state.data?.communityBuild) {
+      scored = source.find(function (row) { return row?.id === 'community-build' && Number.isFinite(row.score); });
+    }
+    scored ||= portScoreLib.scoreProject(p);
     var score = scored.score;
     var milestones = portMilestones(progress);
     var ticks = milestones.slice(1).map(function (m) {
-      return '<i style="left:' + m.at + '%"></i>';
+      return '<i data-milestone-at="' + m.at + '"></i>';
     }).join('');
     var reachedIndex = milestones.findIndex(function (m) { return m.key === scored.reached; });
-    var reachedLabel = milestones[reachedIndex]?.label || builtinMilestoneLabel(scored.reached, scored.reachedLabel);
+    var reachedLabel = scored.reachedLabel
+      ? builtinMilestoneLabel(scored.reached, scored.reachedLabel) : milestones[reachedIndex]?.label || '';
     var labels = milestones.map(function (m, index) {
       var mobileKey = index === 0 || index === milestones.length - 1 || m.key === 'ingame';
       return '<div class="ppl-item' + (index <= reachedIndex ? ' is-reached' : '') +
-        (mobileKey ? ' is-mobile-key' : '') + '" style="left:' + m.at + '%">' +
+        (mobileKey ? ' is-mobile-key' : '') + '" data-milestone-at="' + m.at + '">' +
         '<b class="ppl-percent">' + m.at + '%</b><span class="ppl-dot"></span>' +
         '<span class="ppl-label">' + escapeHtml(m.label) + '</span></div>';
     }).join('');
@@ -525,12 +635,12 @@
         var pct = Math.round(v * 100);
         return '<div class="card-port-gw-row">' +
           '<span>' + escapeHtml(t('home.port.groundwork.' + g.key, g.label)) + '</span><b>' + pct + '%</b>' +
-          '<div class="card-port-gw-bar"><i class="progress-motion-fill" data-progress-key="' + g.key + '" style="--w:' + pct + '%"></i></div>' +
+          '<div class="card-port-gw-bar"><i class="progress-motion-fill card-port-gw-fill" data-progress-key="' + g.key + '" data-progress-width="' + pct + '"></i></div>' +
           '</div>';
       }).join('') + '</div>';
     }
     var pp = p.portProgress;
-    var factors = cardPortFactors(pp);
+    var factors = cardPortFactors(pp, scored, progress?.modelVersion ?? portScoreLib.MODEL_VERSION);
     var works = Array.isArray(pp.works) && pp.works.length
       ? '<div class="card-port-works"><p class="card-port-works-title">' + escapeHtml(t('home.port.works', '已经能做到')) + '</p><ul>' +
         pp.works.slice(0, 6).map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') +
@@ -553,7 +663,7 @@
         '<span class="card-port-score-milestone">' + escapeHtml(reachedLabel) + '</span>' +
       '</div>' +
       '<div class="card-port-track" role="img" aria-label="' + escapeAttr(t('home.port.score', '移植进度 {score}%', { score: score.toFixed(1) })) + '">' +
-        '<div class="card-port-fill progress-motion-fill" data-progress-key="score" style="--w:' + score + '%"></div>' +
+        '<div class="card-port-fill progress-motion-fill" data-progress-key="score" data-progress-width="' + score + '"></div>' +
         '<div class="card-port-ticks">' + ticks + '</div>' +
       '</div>' +
       '<div class="card-port-labels port-progress-labels">' + labels + '</div>' +
@@ -596,6 +706,16 @@
       '</div>' +
     '</details>';
   }
+  function cardTagsHtml(project) {
+    var tags = projectTagKeys(project);
+    if (!tags.length) return '';
+    return '<div class="card-tags" role="group" aria-label="' +
+      escapeAttr(t('home.archive.tagList', '仓库标签')) + '">' + tags.map(function (tag) {
+        return '<span class="tag card-tag" data-project-tag="' + tag + '">' +
+          escapeHtml(ARCHIVE_TAG_LABELS[tag]) + '</span>';
+      }).join('') + '</div>';
+  }
+
   function cardHtml(p, statusMap, open, progress) {
     var title = plainText(p.title) || String(p.repo || '').split('/').pop() || t('home.archive.untitled', '未命名项目');
     var summary = plainText(p.summary) || t('home.archive.noSummary', '暂无简明介绍，详情请查看原仓库。');
@@ -603,27 +723,32 @@
     type = type ? t('home.archive.type.' + p.type, type) : p.typeLabel || p.type || t('home.archive.noType', '类型未标注');
     var status = ownValue(statusLabels, p.status);
     status = status ? t('home.archive.status.' + p.status, status) : p.statusLabel || (ownValue(statusMap, p.status) || {}).label || p.status || t('home.archive.noStatus', '状态未标注');
-    var url = escapeAttr(localizedUrl(safeHttpsUrl(p.url)));
+    var url = escapeAttr(localizedUrl(safeHttpsUrl(p.url) || ('https://github.com/' + p.repo)));
     var gh = p.github || {};
     var stars = gh.stars != null ? formatNum(gh.stars) : '—';
     var forks = gh.forks != null ? formatNum(gh.forks) : '—';
     var issues = gh.openIssues != null ? gh.openIssues : '—';
-    var pushed = gh.pushedAt ? relativeTime(gh.pushedAt) : (p.daysSincePush != null ? timeAgo(p.daysSincePush, 'day', '天') : '—');
+    var pushed = lastPushTime(gh.pushedAt);
+    var logoUrl = safeProjectLogoUrl(p.logo);
+    var avatarUrl = repositoryAvatarUrl(p.repo);
+    var image = logoUrl || avatarUrl ? '<img class="card-logo card-logo-' + (logoUrl ? 'repo' : 'avatar') + '"' +
+      (logoUrl && avatarUrl ? ' data-avatar-src="' + escapeAttr(avatarUrl) + '"' : '') +
+      ' src="' + escapeAttr(logoUrl || avatarUrl) + '" alt="" loading="lazy">' : '';
     var fallbackIcon = '<svg class="ui-icon card-logo card-logo-fallback" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
       '<use href="/assets/ui/fluent.svg#document"></use></svg>';
     var anchorId = projectAnchorId(p.repo);
     return '<article class="card"' + (anchorId ? ' id="' + escapeAttr(anchorId) + '" data-project-anchor="' + escapeAttr(anchorId) + '"' : '') + ' data-repo="' + escapeAttr(p.repo) + '">' +
-      '<div class="card-identity">' + fallbackIcon +
-        (url ? '<a class="card-repo" href="' + url + '" target="_blank" rel="noopener">' + escapeHtml(p.repo) + '</a>' :
-          '<span class="card-repo" tabindex="-1">' + escapeHtml(p.repo) + '</span>') +
+      '<div class="card-identity">' + image + fallbackIcon +
+        '<a class="card-repo" href="' + url + '" target="_blank" rel="noopener">' + escapeHtml(p.repo) + '</a>' +
       '</div>' +
       '<h3 class="card-title">' + escapeHtml(title) + '</h3>' +
+      cardTagsHtml(p) +
       '<p class="card-summary card-block">' + escapeHtml(summary) + '</p>' +
       cardPortProgress(p, open.portProgress.has(p.repo), progress) +
       '<div class="card-progress">' +
         '<div class="card-progress-header">' +
           '<h4 class="card-progress-label">' + escapeHtml(t('home.archive.latestProgress', '最新进展')) + '</h4>' +
-          '<span class="status-badge" style="background:' + safeColor(p.statusColor) + '"><span class="dot" aria-hidden="true"></span>' + escapeHtml(status) + '</span>' +
+          '<span class="status-badge" data-status-color="' + safeColor(p.statusColor) + '"><span class="dot" aria-hidden="true"></span>' + escapeHtml(status) + '</span>' +
         '</div>' +
         evidenceTag(p.evidence) +
         progressCopy(plainText(p.progress), open.progress.has(p.repo)) +
@@ -634,10 +759,10 @@
           '<span class="stat star">' + statLabel('star-16', t('home.archive.stat.stars', '星标')) + '<b>' + escapeHtml(stars) + '</b></span>' +
           '<span class="stat">' + statLabel('repo-forked-16', t('home.archive.stat.forks', '复刻')) + '<b>' + escapeHtml(forks) + '</b></span>' +
           '<span class="stat">' + statLabel('issue-opened-16', t('home.archive.stat.issues', '未关闭议题')) + '<b>' + escapeHtml(issues) + '</b></span>' +
-          '<span class="stat">' + statLabel('clock-16', t('home.archive.stat.lastPush', '最近推送')) + '<b>' + escapeHtml(pushed) + '</b></span>' +
+          '<span class="stat">' + statLabel('clock-16', t('home.archive.stat.lastPush', '最近推送')) + '<b>' + pushed + '</b></span>' +
         '</div>' +
         '<span class="card-type">' + escapeHtml(type) + '</span>' +
-        (url ? '<a class="card-link" href="' + url + '" target="_blank" rel="noopener">' + octicon('eye-16') + escapeHtml(t('home.archive.viewRepo', '查看仓库')) + '</a>' : '') +
+        '<a class="card-link" href="' + url + '" target="_blank" rel="noopener">' + octicon('eye-16') + escapeHtml(t('home.archive.viewRepo', '查看仓库')) + '</a>' +
       '</footer>' +
     '</article>';
   }
@@ -695,7 +820,7 @@
         '<div class="card-port-score-row" aria-hidden="true"><span class="card-port-score-num">' + score + '<small>%</small></span></div>' +
         '<div class="card-port-track" role="progressbar" aria-label="' + escapeAttr(t('home.archive.externalProgress', '{title} 进度', { title: progress.title })) + '"' +
           ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + score + '">' +
-          '<div class="card-port-fill progress-motion-fill" data-progress-key="score" style="--w:' + score + '%"></div>' +
+          '<div class="card-port-fill progress-motion-fill" data-progress-key="score" data-progress-width="' + score + '"></div>' +
         '</div>' +
       '</div>';
     return '<article class="card card-external' + (progress.privateRepository ? ' card-private-repository' : '') + '"' + anchor + archiveKey + ' data-external-progress>' +
@@ -862,6 +987,7 @@
     if (!initialLayoutReady || !target || target.id !== pendingNewsId || newsNavigationFrame) return;
     newsNavigationFrame = window.requestAnimationFrame(function () {
       newsNavigationFrame = 0;
+      if (signal.aborted) return;
       var row = syncNewsHighlight();
       if (!row || row.id !== pendingNewsId) return;
       pendingNewsId = '';
@@ -888,23 +1014,24 @@
 
   function bindNewsLinks() {
     // Capture only news links so the chapter navigation can keep handling its own anchors.
-    document.addEventListener('click', function (event) {
+    listen(document, 'click', function (event) {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var link = event.target.closest('a[href^="#news-"]');
       if (!link || link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
       if (!newsIdFromHash(link.hash)) return;
       event.preventDefault();
-      if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash);
+      if (window.location.hash !== link.hash) window.history.pushState(window.history.state, '', link.hash);
       followNewsHash();
-    }, true);
+    }, { capture: true });
     // Fragment changes from native anchors and history traversal take the same path.
-    window.addEventListener('hashchange', followNewsHash);
-    document.addEventListener('focusin', function () {
+    listen(window, 'hashchange', followNewsHash);
+    listen(document, 'focusin', function () {
       // Chapter links use pushState without a hashchange and then focus their section.
       if (highlightedNews && '#' + highlightedNews.id !== window.location.hash) syncNewsHighlight();
     });
     // The countdown and progress sections can change the height above a shared news link.
     window.PortInitialLayout?.then(function () {
+      if (signal.aborted) return;
       initialLayoutReady = true;
       scrollToPendingNews();
     });
@@ -918,22 +1045,41 @@
     return timeAgoFormatter ? timeAgoFormatter.format(-Number(count), unit) : count + chineseUnit + '前';
   }
 
-  function relativeTime(iso) {
-    var diff = Date.now() - new Date(iso).getTime();
-    var d = Math.floor(diff / 86400000);
-    if (d <= 0) return t('home.time.today', '今天');
-    if (d === 1) return t('home.time.yesterday', '昨天');
-    if (d < 30) return timeAgo(d, 'day', '天');
-    if (d < 365) return timeAgo(Math.floor(d / 30), 'month', '月');
-    return timeAgo(Math.floor(d / 365), 'year', '年');
+  var pushWeekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: locale === 'ja' ? 'long' : 'short' });
+  var pushTimestampFormatter = new Intl.DateTimeFormat(locale, {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+  });
+
+  function localDayNumber(date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  }
+
+  function lastPushLabel(pushedAt, now) {
+    var time = String(pushedAt.getHours()).padStart(2, '0') + ':' + String(pushedAt.getMinutes()).padStart(2, '0');
+    var days = localDayNumber(now) - localDayNumber(pushedAt);
+    if (days === 0) return time;
+    if (days === 1) return t('home.time.yesterday', '昨日') + ' ' + time;
+    if (days > 1 && days < 7) return pushWeekdayFormatter.format(pushedAt) + ' ' + time;
+    if (days >= 365) return t('home.time.longAgo', '很久以前');
+    return (pushedAt.getMonth() + 1) + '.' + pushedAt.getDate() + ' ' + time;
+  }
+
+  function lastPushTime(iso) {
+    var pushedAt = typeof iso === 'string' ? new Date(iso) : null;
+    if (!pushedAt || !Number.isFinite(pushedAt.getTime())) return '—';
+    var title = pushTimestampFormatter.format(pushedAt);
+    var label = lastPushLabel(pushedAt, new Date());
+    return '<time datetime="' + escapeAttr(pushedAt.toISOString()) + '" title="' + escapeAttr(title) + '">' + escapeHtml(label) + '</time>';
   }
 
   /* ---------------- states ---------------- */
-  function setEmptyStateCopy(loadFailed) {
+  function setEmptyStateCopy(loadFailed, noMatches) {
     var empty = $('emptyState');
-    empty.querySelector('h3').textContent = loadFailed ? t('home.archive.failed', '暂时无法读取项目') : t('home.archive.empty', '暂无项目');
+    empty.querySelector('h3').textContent = loadFailed ? t('home.archive.failed', '暂时无法读取项目') :
+      noMatches ? t('home.archive.filterEmpty', '没有匹配这些筛选条件的仓库') : t('home.archive.empty', '暂无项目');
     empty.querySelector('p').textContent = loadFailed ? t('home.archive.retry', '稍后会自动重试。') :
-      t('home.archive.emptyNote', '工程档案暂未收录项目。');
+      noMatches ? t('home.archive.filterEmptyNote', '请更改筛选组合，或清除筛选以查看完整档案。') :
+        t('home.archive.emptyNote', '工程档案暂未收录项目。');
   }
 
   function showLoadFailure() {
@@ -957,13 +1103,20 @@
   function escapeAttr(s) { return escapeHtml(s); }
 
   function safeHttpsUrl(value) {
-    if (typeof value === 'string' && /^#[a-z0-9][a-z0-9-]*$/i.test(value)) return value;
     if (typeof value !== 'string' || !/^https:\/\//i.test(value) || value.length > 2048 || /[\u0000-\u0020\u007f\\]/.test(value)) return '';
     try {
       var url = new URL(value);
       if (url.protocol === 'https:' && url.hostname && !url.username && !url.password) return value;
     } catch { /* Invalid URLs are rendered as text. */ }
     return '';
+  }
+  function safeProjectLogoUrl(value) {
+    return typeof value === 'string' && /^\/assets\/logos\/[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp)$/i.test(value) ? value : '';
+  }
+  function repositoryAvatarUrl(repo) {
+    var match = typeof repo === 'string' && /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\/[A-Za-z0-9_.-]{1,100}$/.exec(repo);
+    return match && !repo.endsWith('/.') && !repo.endsWith('/..')
+      ? '/assets/repository-avatars/' + match[1].toLowerCase() : '';
   }
   function safeColor(c) { return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '#7c3aed'; }
   function controlLabel(control, selector) {
@@ -978,11 +1131,51 @@
   }
 
   /* ---------------- events ---------------- */
+  function bindArchiveFilters() {
+    var filters = $('archiveFilters');
+    if (!filters) return;
+    var reset = $('archiveFiltersReset');
+    var title = $('archiveFiltersTitle');
+    var gpuLegend = $('archiveFilterGpuLegend');
+    var consoleLegend = $('archiveFilterConsoleLegend');
+    if (title) title.textContent = t('home.archive.filterTitle', '按标签筛选');
+    if (gpuLegend) gpuLegend.textContent = t('home.archive.filterGpu', '显卡品牌');
+    if (consoleLegend) consoleLegend.textContent = t('home.archive.filterConsole', '主机平台');
+    if (reset) reset.textContent = t('home.archive.filterReset', '清除筛选');
+
+    function syncReset() {
+      if (reset) reset.disabled = !archiveFiltersActive(state.projectFilters);
+      filters.dataset.active = archiveFiltersActive(state.projectFilters) ? 'true' : 'false';
+    }
+    listen(filters, 'change', function (event) {
+      var input = event.target;
+      if (!input.matches || !input.matches('input[data-archive-filter]')) return;
+      var group = input.dataset.archiveFilter;
+      var value = input.value;
+      var allowed = group === 'gpu' ? ['nvidia', 'amd', 'intel'] : group === 'console' ? ['xbox', 'ps5'] : [];
+      if (!allowed.includes(value)) return;
+      if (input.checked) state.projectFilters[group].add(value);
+      else state.projectFilters[group].delete(value);
+      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
+      syncReset();
+      renderCards(true);
+    });
+    if (reset) listen(reset, 'click', function () {
+      if (reset.disabled) return;
+      filters.querySelectorAll('input[data-archive-filter]').forEach(function (input) { input.checked = false; });
+      state.projectFilters = { gpu: new Set(), console: new Set() };
+      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
+      syncReset();
+      renderCards(true);
+    });
+    syncReset();
+  }
+
   function bindProjectsToggle() {
     var toggle = $('projectsToggle');
     if (!toggle) return;
     var info = $('resultsInfo');
-    toggle.addEventListener('click', function () {
+    listen(toggle, 'click', function () {
       if (toggle.hidden || !state.data) return;
       var previousShownCount = Math.min(state.projectsShownCount, state.projectMatchCount);
       var collapsing = previousShownCount >= state.projectMatchCount;
@@ -1004,62 +1197,50 @@
     });
   }
 
-  function clearArchiveType() {
-    state.archiveType = '';
-    $('archiveType').value = '';
-    $('archiveFilterReset').disabled = true;
-  }
-
-  function bindArchiveFilter() {
-    var type = $('archiveType');
-    var reset = $('archiveFilterReset');
-    type.addEventListener('change', function () {
-      state.archiveType = type.value;
-      reset.disabled = !state.archiveType;
-      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
-      renderCards(true);
-    });
-    reset.addEventListener('click', function () {
-      clearArchiveType();
-      state.projectsShownCount = PROJECT_PREVIEW_LIMIT;
-      renderCards(true);
-      type.focus({ preventScroll: true });
-    });
-  }
-
   function bindEvents() {
-    bindArchiveFilter();
     var grid = $('cardsGrid');
-    grid.addEventListener('animationstart', function (e) {
+    listen(grid, 'error', function (e) {
+      var image = e.target;
+      if (!image.matches('img.card-logo')) return;
+      var avatarUrl = image.dataset.avatarSrc;
+      if (avatarUrl) {
+        delete image.dataset.avatarSrc;
+        image.classList.replace('card-logo-repo', 'card-logo-avatar');
+        image.src = avatarUrl;
+      } else {
+        image.hidden = true;
+      }
+    }, { capture: true });
+    listen(grid, 'animationstart', function (e) {
       if (e.animationName === 'progress-motion-shimmer') appearedFills.add(e.target);
     });
     function finishShimmer(e) {
       if (e.animationName !== 'progress-motion-shimmer') return;
-      e.target.style.setProperty('--progress-from', e.target.style.getPropertyValue('--w'));
+      e.target.style.setProperty('--progress-from', cardFillTarget(e.target));
       e.target.classList.add('progress-motion-static');
     }
-    grid.addEventListener('animationend', finishShimmer);
-    grid.addEventListener('animationcancel', finishShimmer);
+    listen(grid, 'animationend', finishShimmer);
+    listen(grid, 'animationcancel', finishShimmer);
     $('emptyState').style.animation = 'none'; // Result replacements use the coordinated motion above.
+    bindArchiveFilters();
     bindProjectsToggle();
     if (reduceMotion && reduceMotion.addEventListener) {
-      reduceMotion.addEventListener('change', function (e) { if (e.matches) cancelResultsMotion(); });
+      listen(reduceMotion, 'change', function (e) { if (e.matches) cancelResultsMotion(); });
     }
-    document.addEventListener('click', function (event) {
+    listen(document, 'click', function (event) {
       var link = event.target.closest && event.target.closest('.port-progress-leader-link');
       if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var href = link.getAttribute('href') || '';
-      var repo = (state.data?.projects || []).find(function (item) { return '#' + projectAnchorId(item.repo) === href; })?.repo;
-      var handled = repo ? focusProjectArchive(repo) : href === '#community-build'
+      var handled = href === '#community-build'
         ? focusCommunityBuild()
         : href.indexOf('#private-repo-') === 0
           ? focusPrivateRepository(href.slice(1))
           : href.indexOf('#project-') === 0 ? scrollToArchiveAnchor(href.slice(1), true) : false;
       if (handled) event.preventDefault();
-    }, true);
+    }, { capture: true });
     // 进度时间线：默认收起，点击展开/收起
     var tlToggle = $('timelineToggle');
-    if (tlToggle) tlToggle.addEventListener('click', function () {
+    if (tlToggle) listen(tlToggle, 'click', function () {
       if (!tlToggle.dataset.total) return;
       state.timelineExpanded = !state.timelineExpanded;
       syncTimeline(tlToggle, Number(tlToggle.dataset.total));
@@ -1067,17 +1248,20 @@
     bindNewsLinks();
   }
 
-  /* ---------------- init ---------------- */
-  function init() {
-    window.focusProjectArchive = focusProjectArchive;
-    window.focusCommunityBuild = focusCommunityBuild;
-    window.focusPrivateRepository = focusPrivateRepository;
-    bindEvents();
-    window.addEventListener('online', fetchData);
-    setInterval(fetchData, DASHBOARD_POLL_MS);
-    fetchData();
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  let poll;
+  const archiveActions = { focusProjectArchive, focusCommunityBuild, focusPrivateRepository };
+  Object.assign(window, archiveActions);
+  signal.addEventListener('abort', () => {
+    window.clearInterval(poll);
+    window.clearTimeout(archiveFocusTimer);
+    window.cancelAnimationFrame(newsNavigationFrame);
+    cancelResultsMotion();
+    for (const [name, action] of Object.entries(archiveActions)) {
+      if (window[name] === action) delete window[name];
+    }
+  }, { once: true });
+  bindEvents();
+  listen(window, 'online', fetchData);
+  poll = window.setInterval(fetchData, DASHBOARD_POLL_MS);
+  void fetchData();
+});

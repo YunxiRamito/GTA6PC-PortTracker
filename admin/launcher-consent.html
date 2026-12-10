@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9fb">
+  <meta name="robots" content="noindex, nofollow">
+  <title>授权 Launcher V · Ramirinko</title>
+  <link rel="stylesheet" href="/launcher/authorize.css">
+  <script defer src="/launcher/authorize.js"></script>
+</head>
+<body>
+  <main class="consent-shell">
+    <section class="consent-card" aria-labelledby="consent-title">
+      <p class="eyebrow" data-copy="eyebrow">RAMIRINKO ACCOUNT</p>
+      <h1 id="consent-title" data-copy="title">授权 Launcher V 登录你的 Ramirinko 账户？</h1>
+      <p class="intro" data-copy="intro">Launcher V 将仅获得以下资料：</p>
+      <p class="limited-style" data-copy="limited">首次成功授权 Launcher V 时，此账号将获得「罪城粉」限定弹幕样式。</p>
+      <ul class="scope-list" aria-label="授权范围">
+        <li data-copy="avatar">头像</li><li data-copy="username">用户名</li><li>UID</li><li data-copy="nickname">昵称</li><li data-copy="titleTag">弹幕头衔</li>
+      </ul>
+      <p class="privacy" data-copy="privacy">不会请求或读取你的账户密码。</p>
+      <p class="status" id="status" role="status" aria-live="polite">正在确认登录状态…</p>
+      <div class="actions" id="actions" hidden>
+        <button class="button primary" id="allow" type="button" data-copy="allow" disabled>好的</button>
+        <button class="button secondary" id="deny" type="button" data-copy="deny" disabled>不</button>
+      </div>
+      <div class="recovery" id="recovery" hidden>
+        <button class="text-button" id="retry" type="button" data-copy="retry">重试</button>
+        <button class="text-button" id="cancel" type="button" data-copy="cancel">取消</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

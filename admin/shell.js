@@ -3,6 +3,7 @@
   'use strict';
 
   const Router = window.AdminRouter;
+  const downloadsI18n = window.AdminDownloadsI18n;
   const byId = id => document.getElementById(id);
   const page = document.body.dataset.adminPage || 'console';
   const compact = window.matchMedia('(max-width: 52rem)');
@@ -63,6 +64,7 @@
 
   function routeTitle(route) {
     if (caps?.forced && route.path === '/account/password') return '设置新密码';
+    if (route.module === 'downloads' && downloadsI18n) return downloadsI18n.t('title');
     return route.title || route.label;
   }
 
@@ -83,21 +85,28 @@
     }
   }
 
+  function paintHeading(route, view) {
+    const heading = view?.querySelector('.page-heading');
+    const copy = route.module === 'downloads' ? downloadsI18n : null;
+    const title = routeTitle(route);
+    if (heading) {
+      setText('[data-shell-eyebrow]', heading, copy?.t('eyebrow', { number: route.number }) ?? route.eyebrow);
+      setText('[data-shell-title]', heading, title);
+      if (route.intro) setText('[data-shell-intro]', heading, route.intro);
+    }
+    document.title = `${title} · ${copy?.t('console') ?? '控制台'} · Ramirinko`;
+  }
+
   function apply(route, { initial = false, focus = true } = {}) {
     const previous = current;
     const viewChanged = previous?.view !== route.view;
     const sameRecords = !viewChanged && previous?.module === 'danmaku' && route.module === 'danmaku'
       && previous.records && route.records;
+    if (previous && previous.module !== route.module) modules.get(previous.module)?.leave?.();
     current = route;
     for (const view of document.querySelectorAll('[data-shell-view]')) view.hidden = view.id !== route.view;
     const view = byId(route.view);
-    const heading = view?.querySelector('.page-heading');
-    if (heading) {
-      setText('[data-shell-eyebrow]', heading, route.eyebrow);
-      setText('[data-shell-title]', heading, routeTitle(route));
-      if (route.intro) setText('[data-shell-intro]', heading, route.intro);
-    }
-    document.title = `${routeTitle(route)} · 控制台 · LOCAL CONSOLE`;
+    paintHeading(route, view);
     paintNav();
     if (view && !sameRecords && (viewChanged || route.part !== previous?.part)) animateIn(view);
     const hooks = modules.get(route.module);
@@ -186,7 +195,11 @@
     }
     const label = document.createElement('span');
     label.className = 'nav-label';
-    label.textContent = item.label;
+    if (item.path === '/downloads' && downloadsI18n) {
+      link.lang = downloadsI18n.locale;
+      label.textContent = downloadsI18n.t('title');
+      if (downloadsI18n.locale === 'zh-Hant') void downloadsI18n.ready.then(() => { label.textContent = downloadsI18n.t('title'); });
+    } else label.textContent = item.label;
     link.append(label);
     if (item.external) link.append(icon('arrow-up-right'));
     li.append(link);
@@ -314,6 +327,9 @@
     await account.ready;
     if (!account.initialized) return;
     caps = account.capabilities;
+    if (caps.canEdit && downloadsI18n?.locale === 'zh-Hant') void downloadsI18n.ready.then(() => {
+      if (current?.module === 'downloads') paintHeading(current, byId(current.view));
+    });
     buildNav();
     if (page !== 'console') return;
     window.addEventListener('hashchange', handleHash);
@@ -328,7 +344,7 @@
     page,
     get current() { return current; },
     get leaveConfirmed() { return leaveConfirmed; },
-    // hooks: enter(route, info)、canEnter(route) 返回提示文字表示拒绝、dirty(area) 返回模块名表示有草稿、focusTarget(route)。
+    // hooks: enter(route, info)、leave()、canEnter(route) 返回提示文字表示拒绝、dirty(area) 返回模块名表示有草稿、focusTarget(route)。
     register(name, hooks) {
       modules.set(name, hooks);
       if (current?.module === name && !entered.has(name)) {

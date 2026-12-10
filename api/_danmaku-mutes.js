@@ -27,9 +27,15 @@ function parseMuteDuration(value) {
   return amount <= 180 ? amount * DAY : undefined;
 }
 
+function parseStoredDuration(value) {
+  const aiMinutes = typeof value === 'string' && /^([1-9]\d{0,3})m$/.exec(value);
+  return aiMinutes && aiMinutes[0] === value && Number(aiMinutes[1]) <= 1440
+    ? Number(aiMinutes[1]) * 60000 : parseMuteDuration(value);
+}
+
 function persistedMute(record) {
   if (Object.hasOwn(DURATIONS, record.duration)) return record;
-  const length = parseMuteDuration(record.duration);
+  const length = parseStoredDuration(record.duration);
   return { ...record, duration: length < DAY ? '10m' : '24h', customDuration: record.duration };
 }
 
@@ -51,7 +57,7 @@ function createMuteStore({ filePath, now = Date.now } = {}) {
         const { id, subject, duration, createdAt, expiresAt, message } = record;
         const hasCustom = Object.hasOwn(record, 'customDuration');
         const canonical = hasCustom ? record.customDuration : duration;
-        const length = parseMuteDuration(canonical);
+        const length = hasCustom ? parseStoredDuration(canonical) : parseMuteDuration(canonical);
         if (!UUID.test(id) || !SUBJECT.test(subject) || length === undefined || !isDate(createdAt) ||
             (length === null ? expiresAt !== null : !isDate(expiresAt)) ||
             (hasCustom && (length === null || !Object.hasOwn(DURATIONS, duration) ||
@@ -127,8 +133,17 @@ function createMuteStore({ filePath, now = Date.now } = {}) {
   }
 
   function muteMany(subjects, duration, message) {
+    return storeMute(subjects, duration, message, parseMuteDuration);
+  }
+
+  function muteAi(subject, minutes, message) {
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) throw new ContentError(400, 'AI 禁言时长无效');
+    return storeMute([subject], `${minutes}m`, message, parseStoredDuration);
+  }
+
+  function storeMute(subjects, duration, message, durationParser) {
     return change((next, time) => {
-      const length = parseMuteDuration(duration);
+      const length = durationParser(duration);
       if (length === undefined) throw new ContentError(400, '请选择有效的禁言时长');
       const targets = [...new Set(subjects)];
       if (!targets.length || targets.some(subject => !SUBJECT.test(subject))) throw new ContentError(400, '封禁对象无效');
@@ -167,7 +182,7 @@ function createMuteStore({ filePath, now = Date.now } = {}) {
     return task;
   }
 
-  return { secret, get, list, mute, muteMany, lift, ensurePersisted };
+  return { secret, get, list, mute, muteMany, muteAi, lift, ensurePersisted };
 }
 
 module.exports = { createMuteStore, parseMuteDuration, UUID, SUBJECT };

@@ -5,9 +5,9 @@ const { StringDecoder } = require('node:string_decoder');
 const { createAdminAccounts } = require('../api/_admin-accounts');
 
 const USAGE = `Usage:
-  node scripts/bootstrap-account-owner.js <username>
+  TRACKER_ACCOUNT_FILE=/absolute/path/to/accounts.json node scripts/bootstrap-account-owner.js <username>
 
-Reads the owner password from stdin without echo. Set GTAVI_RUNTIME_DIR to use a different local runtime directory.`;
+Reads the owner password from stdin without echo. TRACKER_ACCOUNT_FILE must be an absolute path.`;
 
 function writeUsage(stream) {
   stream.write(`${USAGE}\n`);
@@ -91,10 +91,10 @@ async function main() {
     return;
   }
 
-  const directory = path.resolve(process.env.GTAVI_RUNTIME_DIR || path.join(__dirname, '../.runtime'));
-  const filePath = path.join(directory, 'accounts.json');
-  if (require('node:fs').existsSync(filePath)) {
-    process.stderr.write('The local accounts store already exists.\n');
+  const filePath = process.env.TRACKER_ACCOUNT_FILE;
+  if (!filePath || !path.isAbsolute(filePath)) {
+    process.stderr.write('TRACKER_ACCOUNT_FILE must be an absolute path.\n');
+    writeUsage(process.stderr);
     process.exitCode = 1;
     return;
   }
@@ -105,7 +105,6 @@ async function main() {
     const accounts = createAdminAccounts({
       filePath,
       bootstrap: { username: args[0], password },
-      confirmedInitialOwner: args[0],
     });
     await accounts.initialize();
     process.stdout.write('Account owner provisioned successfully.\n');

@@ -1,6 +1,6 @@
-(() => {
-  'use strict';
+'use strict';
 
+function initThanks({ signal } = {}) {
   const t = (key, fallback, params) => window.SiteI18n?.t(key, fallback, params) ??
     (params ? fallback.replace(/\{(\w+)\}/g, (token, name) => params[name] ?? token) : fallback);
 
@@ -87,7 +87,7 @@
 
     const rand = (min, max) => min + Math.random() * (max - min);
     const later = (fn, ms) => {
-      const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
+      const id = setTimeout(() => { timers.delete(id); if (!signal?.aborted) fn(); }, ms);
       timers.add(id);
     };
     const cycling = () => !reduced.matches && pool.length > capacity;
@@ -220,7 +220,7 @@
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && cycling()) for (let i = live.size; i < capacity; i++) later(spawn, rand(100, 900));
-    });
+    }, { signal });
     window.addEventListener('resize', () => {
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => {
@@ -228,8 +228,9 @@
         measure();
         if (Math.abs(layer.getBoundingClientRect().width - before) > 40) start();
       });
-    });
-    reduced.addEventListener?.('change', start);
+    }, { signal });
+    reduced.addEventListener?.('change', start, { signal });
+    signal?.addEventListener('abort', () => { cancelAnimationFrame(resizeFrame); clear(); }, { once: true });
 
     return {
       show(sponsors) {
@@ -245,9 +246,10 @@
     setState('loading');
     count.textContent = '';
     try {
-      const response = await fetch(window.SiteI18n?.url('/api/sponsors') ?? '/api/sponsors', { headers: { Accept: 'application/json' } });
+      const response = await fetch('/api/sponsors', { headers: { Accept: 'application/json' }, signal });
       if (!response.ok) throw new Error('Sponsor list unavailable');
       const { sponsors } = await response.json();
+      if (signal?.aborted) return;
       if (!Array.isArray(sponsors)) throw new Error('Invalid sponsor response');
       const entries = sponsors.filter(item => item && typeof item.id === 'string');
       list.replaceChildren(...entries.map(makeEntry));
@@ -260,12 +262,16 @@
         : entries.length ? t('widgets.thanks.count', '共 {count} 位', { count: entries.length }) : '';
       setState(entries.length ? 'ready' : 'empty');
     } catch {
+      if (signal?.aborted) return;
       list.replaceChildren();
       setState('error');
       if (fromRetry) retryButton.focus();
     }
   }
 
-  retryButton.addEventListener('click', loadSponsors);
+  retryButton.addEventListener('click', loadSponsors, { signal });
   loadSponsors();
-})();
+}
+
+if (window.PortPage) window.PortPage.register(['thanks'], initThanks);
+else initThanks();

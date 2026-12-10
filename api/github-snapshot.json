@@ -1,0 +1,479 @@
+{
+  "generatedAt": "2026-11-25T21:51:14.6554187Z",
+  "projects": {
+    "itsnotrexed/leonida": {
+      "stars": 10190,
+      "forks": 782,
+      "openIssues": 231,
+      "pushedAt": "2026-11-22T13:02:27Z"
+    },
+    "projectleonidal/leonida": {
+      "stars": 442,
+      "forks": 55,
+      "openIssues": 10,
+      "pushedAt": "2026-11-25T20:46:06Z"
+    },
+    "r0y00/xbox2windows": {
+      "stars": 1950,
+      "forks": 227,
+      "openIssues": 204,
+      "pushedAt": "2026-11-25T21:27:49Z"
+    },
+    "omonkeyz/xbox-emulator": {
+      "stars": 1844,
+      "forks": 121,
+      "openIssues": 51,
+      "pushedAt": "2026-11-25T13:47:56Z"
+    },
+    "realdody/americas-recomp": {
+      "stars": 317,
+      "forks": 60,
+      "openIssues": 22,
+      "pushedAt": "2026-11-22T12:28:28Z"
+    },
+    "drycheetah84/tombox": {
+      "stars": 101,
+      "forks": 11,
+      "openIssues": 4,
+      "pushedAt": "2026-11-22T22:42:07Z"
+    },
+    "brcly/tuxbox": {
+      "stars": 370,
+      "forks": 39,
+      "openIssues": 17,
+      "pushedAt": "2026-11-25T19:20:33Z"
+    },
+    "jamescicada/gtavi-recomp": {
+      "stars": 66,
+      "forks": 12,
+      "openIssues": 5,
+      "pushedAt": "2026-11-25T12:51:20Z"
+    },
+    "ender-0001/gdkscarlett": {
+      "stars": 17,
+      "forks": 0,
+      "openIssues": 1,
+      "pushedAt": "2026-11-21T18:55:25Z"
+    },
+    "californiaalmonds/openscarlett": {
+      "stars": 101,
+      "forks": 12,
+      "openIssues": 23,
+      "pushedAt": "2026-11-24T21:43:43Z"
+    },
+    "edupode/anyxboxseries": {
+      "stars": 2,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T06:43:07Z"
+    },
+    "dark3581/anybox": {
+      "stars": 8,
+      "forks": 2,
+      "openIssues": 10,
+      "pushedAt": "2026-11-22T11:13:25Z"
+    },
+    "rpatty-dev/percyscarlett": {
+      "stars": 43,
+      "forks": 5,
+      "openIssues": 3,
+      "pushedAt": "2026-11-25T09:58:34Z"
+    },
+    "freminet/scarlettx": {
+      "stars": 268,
+      "forks": 25,
+      "openIssues": 30,
+      "pushedAt": "2026-11-22T10:38:07Z"
+    },
+    "jadeowaowa/scarlett-layer": {
+      "stars": 46,
+      "forks": 3,
+      "openIssues": 2,
+      "pushedAt": "2026-11-24T00:30:36Z"
+    },
+    "boykopovar/anyps5": {
+      "stars": 61461,
+      "forks": 5974,
+      "openIssues": 3020,
+      "pushedAt": "2026-11-25T21:03:02Z"
+    },
+    "rpatty-dev/percystar": {
+      "stars": 105,
+      "forks": 24,
+      "openIssues": 2,
+      "pushedAt": "2026-11-25T09:49:54Z"
+    },
+    "holdmysocks/sixng": {
+      "stars": 110,
+      "forks": 20,
+      "openIssues": 8,
+      "pushedAt": "2026-11-25T21:28:51Z"
+    },
+    "breadbbbb/rpf9-explorer": {
+      "stars": 102,
+      "forks": 27,
+      "openIssues": 2,
+      "pushedAt": "2026-11-24T07:58:59Z"
+    },
+    "nullbrik/rageforge": {
+      "stars": 48,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-22T13:14:58Z"
+    },
+    "ahmet-dedeler/percy6stars": {
+      "stars": 37,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T14:18:51Z"
+    },
+    "offs/rpf9-extract": {
+      "stars": 12,
+      "forks": 6,
+      "openIssues": 3,
+      "pushedAt": "2026-11-20T05:04:23Z"
+    },
+    "woreksami/ttpf-studio": {
+      "stars": 15,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-23T11:06:22Z"
+    },
+    "paryzius/ttpf-viewer": {
+      "stars": 14,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-21T18:05:14Z"
+    },
+    "jaylikesbunda/rpf9-audio": {
+      "stars": 5,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-20T09:00:56Z"
+    },
+    "zeozeozeo/rpf9": {
+      "stars": 7,
+      "forks": 2,
+      "openIssues": 2,
+      "pushedAt": "2026-11-23T19:41:10Z"
+    },
+    "ahmet-dedeler/bcpack-rs": {
+      "stars": 17,
+      "forks": 3,
+      "openIssues": 3,
+      "pushedAt": "2026-11-25T14:15:49Z"
+    },
+    "ahmet-dedeler/rage9-re": {
+      "stars": 7,
+      "forks": 3,
+      "openIssues": 0,
+      "pushedAt": "2026-11-24T03:07:23Z"
+    },
+    "ahmet-dedeler/bink-player-mac": {
+      "stars": 2,
+      "forks": 0,
+      "openIssues": 0,
+      "pushedAt": "2026-11-24T03:07:28Z"
+    },
+    "ahmet-dedeler/awesome-gta6-reverse-engineering": {
+      "stars": 740,
+      "forks": 42,
+      "openIssues": 2,
+      "pushedAt": "2026-11-25T15:06:36Z"
+    },
+    "trinitronclient/gta6-asset-info": {
+      "stars": 6,
+      "forks": 2,
+      "openIssues": 1,
+      "pushedAt": "2026-11-22T12:16:23Z"
+    },
+    "walkthestars/gta6-asset-info": {
+      "stars": 10,
+      "forks": 3,
+      "openIssues": 0,
+      "pushedAt": "2026-11-20T20:52:02Z"
+    },
+    "ahmet-dedeler/weather-study": {
+      "stars": 4,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-24T13:03:56Z"
+    },
+    "oguzhanozfe/gta-vi-port-research": {
+      "stars": 8,
+      "forks": 2,
+      "openIssues": 3,
+      "pushedAt": "2026-11-21T01:09:47Z"
+    },
+    "windurango/windurango": {
+      "stars": 1432,
+      "forks": 81,
+      "openIssues": 11,
+      "pushedAt": "2026-11-13T21:46:33Z"
+    },
+    "shagg88/cogbox": {
+      "stars": 571,
+      "forks": 18,
+      "openIssues": 24,
+      "pushedAt": "2026-11-25T03:26:40Z"
+    },
+    "xwine1/slimera": {
+      "stars": 168,
+      "forks": 8,
+      "openIssues": 0,
+      "pushedAt": "2025-07-22T03:50:34Z"
+    },
+    "frenzy42069/rpf9-tools": {
+      "stars": 5,
+      "forks": 0,
+      "openIssues": 0,
+      "pushedAt": "2026-11-22T15:51:17Z"
+    },
+    "sentinelinteractive/0x52504639": {
+      "stars": 10,
+      "forks": 2,
+      "openIssues": 1,
+      "pushedAt": "2026-11-24T18:59:52Z"
+    },
+    "shrewbrewsh/openrpf9": {
+      "stars": 16,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-23T02:51:38Z"
+    },
+    "albotterin/awc_from_rpf9_extractor": {
+      "stars": 1,
+      "forks": 0,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T18:00:11Z"
+    },
+    "kytyps5/kytyps5": {
+      "stars": 12685,
+      "forks": 1593,
+      "openIssues": 1044,
+      "pushedAt": "2026-11-25T15:41:08Z"
+    },
+    "sharpemu/sharpemu": {
+      "stars": 6708,
+      "forks": 608,
+      "openIssues": 203,
+      "pushedAt": "2026-11-25T15:40:07Z"
+    },
+    "xcl-dev/xcl": {
+      "stars": 8285,
+      "forks": 1131,
+      "openIssues": 1572,
+      "pushedAt": "2026-11-25T21:03:48Z"
+    },
+    "marvisak/victory": {
+      "stars": 12521,
+      "forks": 2012,
+      "openIssues": 1833,
+      "pushedAt": "2026-11-25T16:51:05Z"
+    },
+    "fxceless/victory-fork": {
+      "stars": 2995,
+      "forks": 847,
+      "openIssues": 1054,
+      "pushedAt": "2026-11-25T21:28:47Z"
+    },
+    "loopersalty/anyxboxx": {
+      "stars": 344,
+      "forks": 50,
+      "openIssues": 18,
+      "pushedAt": "2026-11-25T21:27:16Z"
+    },
+    "uiliannn/vitoriabr": {
+      "stars": 188,
+      "forks": 38,
+      "openIssues": 30,
+      "pushedAt": "2026-11-25T21:23:14Z"
+    },
+    "sammwyy/xvalkyrie": {
+      "stars": 233,
+      "forks": 14,
+      "openIssues": 9,
+      "pushedAt": "2026-11-25T21:02:35Z"
+    },
+    "p-portela/scarab": {
+      "stars": 2,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-23T12:24:22Z"
+    },
+    "prohorovilja/nativex-runtime": {
+      "stars": 2,
+      "forks": 2,
+      "openIssues": 14,
+      "pushedAt": "2026-11-25T06:00:33Z"
+    },
+    "hylanderry/dedsec": {
+      "stars": 13,
+      "forks": 1,
+      "openIssues": 3,
+      "pushedAt": "2026-11-23T22:48:15Z"
+    },
+    "ljm-233/xbgtasix": {
+      "stars": 4,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-24T06:27:50Z"
+    },
+    "anrq0/seriesx-emulator": {
+      "stars": 4,
+      "forks": 1,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T17:03:56Z"
+    },
+    "sstgxf/scarlettcompat": {
+      "stars": 6,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T18:05:07Z"
+    },
+    "opencommunityedition/openscarlett": {
+      "stars": 84,
+      "forks": 4,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T09:45:19Z"
+    },
+    "thatrecompdev/five-star-recomp": {
+      "stars": 217,
+      "forks": 14,
+      "openIssues": 17,
+      "pushedAt": "2026-11-25T21:28:29Z"
+    },
+    "kajcsi/g6recomp": {
+      "stars": 11,
+      "forks": 1,
+      "openIssues": 3,
+      "pushedAt": "2026-11-24T07:52:34Z"
+    },
+    "onlymoisties/gta6-boottest": {
+      "stars": 44,
+      "forks": 4,
+      "openIssues": 2,
+      "pushedAt": "2026-11-24T01:09:59Z"
+    },
+    "luizwidmer/palmetto": {
+      "stars": 11,
+      "forks": 2,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T21:48:01Z"
+    },
+    "lynxnathan/rage-tools-vi": {
+      "stars": 14,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T21:25:22Z"
+    },
+    "fishingpvalues/gta6-pc-port-hub": {
+      "stars": 4,
+      "forks": 5,
+      "openIssues": 6,
+      "pushedAt": "2026-11-22T19:08:36Z"
+    },
+    "holyroses/gta6-explorer": {
+      "stars": 13,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T21:40:19Z"
+    },
+    "meetox80/6stars": {
+      "stars": 25,
+      "forks": 4,
+      "openIssues": 0,
+      "pushedAt": "2026-11-22T12:37:16Z"
+    },
+    "joshrob297/rpf9-research": {
+      "stars": 7,
+      "forks": 2,
+      "openIssues": 3,
+      "pushedAt": "2026-11-24T19:42:10Z"
+    },
+    "librett0/vice-lens": {
+      "stars": 12,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-22T20:35:26Z"
+    },
+    "sub-north/xbox-hle-lab": {
+      "stars": 6,
+      "forks": 2,
+      "openIssues": 1,
+      "pushedAt": "2026-11-24T15:35:47Z"
+    },
+    "kry-vex-gta/xbox-inspector": {
+      "stars": 8,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-23T18:20:58Z"
+    },
+    "designwithtommy/neonbridge": {
+      "stars": 8,
+      "forks": 1,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T21:29:45Z"
+    },
+    "paveledits/scarlettmac": {
+      "stars": 11,
+      "forks": 2,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T14:40:22Z"
+    },
+    "puffnfresh/rebox": {
+      "stars": 4,
+      "forks": 2,
+      "openIssues": 6,
+      "pushedAt": "2026-11-25T20:58:37Z"
+    },
+    "gookie-dev/g6shim": {
+      "stars": 9,
+      "forks": 2,
+      "openIssues": 4,
+      "pushedAt": "2026-11-25T17:59:01Z"
+    },
+    "5headsmartbtw/leonida-framelab": {
+      "stars": 2,
+      "forks": 0,
+      "openIssues": 14,
+      "pushedAt": "2026-11-25T11:09:45Z"
+    },
+    "belobug/victory-belobug-amd": {
+      "stars": 1628,
+      "forks": 290,
+      "openIssues": 168,
+      "pushedAt": "2026-11-25T20:57:42Z"
+    },
+    "steinkoloss/port-of-the-americas": {
+      "stars": 5,
+      "forks": 2,
+      "openIssues": 0,
+      "pushedAt": "2026-11-25T00:01:01Z"
+    },
+    "dexnom/victory": {
+      "stars": 903,
+      "forks": 108,
+      "openIssues": 50,
+      "pushedAt": "2026-11-25T17:46:10Z"
+    },
+    "ka1qux/brvictory-ka1qux": {
+      "stars": 104,
+      "forks": 20,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T21:26:14Z"
+    },
+    "realblastex/flamingo": {
+      "stars": 48,
+      "forks": 14,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T21:44:51Z"
+    },
+    "fablinoo/kelvaroq": {
+      "stars": 21,
+      "forks": 1,
+      "openIssues": 1,
+      "pushedAt": "2026-11-25T21:16:44Z"
+    }
+  }
+}

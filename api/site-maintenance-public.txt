@@ -1,0 +1,4 @@
+{"version":1,"updatedAt":"2026-11-27T20:00:00.000Z","entries":[
+{"id":"review-process","kind":"guide","page":"about","title":["维护与核对流程","How the tracker reviews updates","更新の確認手順"],"summary":["维护会分别核对新闻时间线、移植路线、工程档案与 Cyberleek 公告，只发布有来源的变更。社区证据不等于官方消息。","We cross-check the timeline, port roadmap, project archive and Cyberleek notices. Updates need sources, and community evidence is not an official announcement.","ニュース、移植の進捗、開発記録、Cyberleek の告知を個別に確認し、根拠のある変更を掲載します。コミュニティの根拠は公式発表ではありません。"]},
+{"id":"score-evidence","kind":"guide","page":"roadmap","title":["评分与证据","Scoring and evidence","評価と根拠"],"summary":["移植评分只衡量本站可复核的社区证据，不是完工百分比。帧率结论限于所列构建和测试条件，估算不当作实测。","The score measures reviewable community evidence, not percent complete. Performance claims apply only to the listed build and test; estimates are not measurements.","スコアは確認可能なコミュニティの根拠を示し、完成率ではありません。性能は記載されたビルドと条件に限り、推定を実測とは扱いません。"]}
+]}

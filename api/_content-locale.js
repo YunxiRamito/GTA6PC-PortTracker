@@ -2,6 +2,7 @@
 'use strict';
 
 const DEFAULT_LOCALE = 'zh-CN';
+const TRADITIONAL_LOCALE = 'zh-Hant';
 const TRANSLATABLE_LOCALES = new Set(['en', 'ja']);
 const NON_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff\ufffe\uffff]/u;
 
@@ -51,7 +52,8 @@ const dashboardShape = {
 };
 
 function resolveLocale(value) {
-  return TRANSLATABLE_LOCALES.has(value) ? value : DEFAULT_LOCALE;
+  // `auto` is a browser preference. Requests send the effective locale.
+  return value === TRADITIONAL_LOCALE || TRANSLATABLE_LOCALES.has(value) ? value : DEFAULT_LOCALE;
 }
 
 function isRecord(value) {
@@ -163,9 +165,29 @@ function newsTranslationsMatch(first, second) {
   return true;
 }
 
+let convertTraditional;
+function projectTraditional(record, fields, base) {
+  if (!fields) return base;
+  for (const field of Object.keys(fields)) {
+    if (!Object.hasOwn(record, field)) continue;
+    const text = record[field];
+    if (typeof text !== 'string' || !/\p{Script=Han}/u.test(text)) continue;
+    convertTraditional ??= require('../assets/vendor/opencc-cn2t-1.4.2.js').Converter({ from: 'cn', to: 'tw' });
+    const converted = convertTraditional(text);
+    if (converted !== text) {
+      if (base === record) base = { ...record };
+      base[field] = converted;
+    }
+  }
+  return base;
+}
+
 function projectRecord(record, fields, locale) {
-  if (!isRecord(record) || !Object.hasOwn(record, 'translations')) return record;
+  if (!isRecord(record)) return record;
+  const hasTranslations = Object.hasOwn(record, 'translations');
+  if (!hasTranslations) return locale === TRADITIONAL_LOCALE ? projectTraditional(record, fields, record) : record;
   const { translations, ...base } = record;
+  if (locale === TRADITIONAL_LOCALE) return projectTraditional(record, fields, base);
   const safe = readTranslations(translations, fields);
   if (locale !== DEFAULT_LOCALE) return { ...base, ...safe?.[locale] };
   return safe ? { ...base, translations: safe } : base;

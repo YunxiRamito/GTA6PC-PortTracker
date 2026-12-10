@@ -3,10 +3,12 @@
 const { createHash, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { RENDER_WEIGHTS, RENDER_LEVELS, COVERAGE_KEYS, EVIDENCE_CAPS, SESSION_OUTCOMES,
+  BENCHMARK_SEGMENTS, normalizedRouteSegments, normalizedBenchmarkError, V5_RENDER_LEVELS, V5_SESSION_OUTCOMES,
+  normalizeMilestoneLabel, milestoneLabelForScore, scoreProject } = require('../assets/port-score');
+const { NEWS_TRANSLATION_FIELDS, validateContentTranslations, copyTranslations } = require('./_content-locale');
 
 const ROOT = path.join(__dirname, '..');
-const { createFixtures } = require('../fixtures/demo');
-const { BUILD_TRANSLATION_FIELDS, NEWS_TRANSLATION_FIELDS, copyTranslations, validateContentTranslations } = require('./_content-locale');
 const SECTIONS = ['home', 'countdown', 'roadmap', 'announcements', 'downloads', 'news', 'projects', 'community'];
 const PUBLIC_SECTIONS = ['home', 'countdown', 'roadmap', 'announcements', 'downloads', 'community'];
 const RETIRED_ROADMAP_FIELDS = new Set(['currentStep', 'note', 'steps']);
@@ -38,6 +40,8 @@ const GAMEPLAY_ID_RULE = '最多 48 个字符，使用小写英文字母、数�
 function validGameplayId(id) {
   return typeof id === 'string' && id.length <= 48 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
 }
+const WEBP_PREFIX = 'data:image/webp;base64,';
+const MAX_AVATAR_BYTES = 24 * 1024;
 
 function validDate(value, withTime = false) {
   const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(?::\d{2}(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2}))?$/.exec(value);
@@ -53,11 +57,31 @@ function validRepo(value) {
 
 function validUrl(value, kind = 'https') {
   if (typeof value !== 'string' || !value || value.length > 2048 || /[\u0000-\u0020\u007f\\]/.test(value)) return false;
-  if (/^#[a-z0-9][a-z0-9-]*$/i.test(value) || (kind === 'announcement' && /^\/(?!\/)/.test(value))) return true;
   try {
+    if (kind === 'announcement') {
+      const publicOrigin = 'https://tracker.invalid';
+      if (/^#.+|^\/(?!\/)/.test(value)) return new URL(value, publicOrigin).origin === publicOrigin;
+      if (!/^https?:\/\/[^/?#]/i.test(value)) return false;
+      const external = new URL(value);
+      return Boolean(external.hostname && !external.username && !external.password);
+    }
     const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
+    if (kind === 'download' && url.protocol === 'magnet:') {
+      return /^magnet:\?/i.test(value) && /^urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})$/i.test(url.searchParams.get('xt') || '');
+    }
+    if (!/^https:\/\//i.test(value) || url.protocol !== 'https:' || !url.hostname || url.username || url.password) return false;
+    return kind !== 'qq' || (url.origin === 'https://qm.qq.com' && /^\/q\/[A-Za-z\d]+\/?$/.test(url.pathname));
   } catch { return false; }
+}
+
+function validAvatar(value) {
+  if (typeof value !== 'string' || !value.startsWith(WEBP_PREFIX)) return false;
+  const base64 = value.slice(WEBP_PREFIX.length);
+  if (base64.length > 4 * Math.ceil(MAX_AVATAR_BYTES / 3) || !/^[a-z\d+/]+={0,2}$/i.test(base64)) return false;
+  const image = Buffer.from(base64, 'base64');
+  return image.length >= 20 && image.length <= MAX_AVATAR_BYTES && image.toString('base64') === base64 &&
+    image.toString('latin1', 0, 4) === 'RIFF' && image.readUInt32LE(4) === image.length - 8 &&
+    image.toString('latin1', 8, 12) === 'WEBP' && ['VP8 ', 'VP8L', 'VP8X'].includes(image.toString('latin1', 12, 16));
 }
 
 function normalizeNewsId(value) {
@@ -74,7 +98,7 @@ function validateContent(content) {
   const check = (ok, loc, why) => { if (!ok && errors.length < 60) errors.push(`${loc}：${why}`); };
   const required = (value, loc, max) => check(text(value, max), loc, `需要 1–${max} 个字符`);
   const optional = (value, loc, max) => check(value === undefined || value === '' || text(value, max), loc, `最多 ${max} 个字符`);
-  const linkErrors = { download: '需要 HTTPS 链接', announcement: '需要本站内路径（如 #downloads）或 HTTP(S) 链接' };
+  const linkErrors = { download: '需要 HTTPS 或有效的磁力链接', announcement: '需要本站内路径（如 #downloads）或 HTTP(S) 链接' };
   const link = (value, loc, kind) => check(validUrl(value, kind), loc, linkErrors[kind] || '链接无效或不是 HTTPS');
   const optionalLink = (value, loc, kind) => { if (value !== undefined && value !== '') link(value, loc, kind); };
   const date = (value, loc, withTime = false) => check(validDate(value, withTime), loc, withTime ? '需要有 UTC 偏移的 ISO 时间' : '需要有效日期或带时区的时间');
@@ -89,12 +113,119 @@ function validateContent(content) {
   }
   function validateBuild(build, loc, fields) {
     for (const key of Object.keys(build)) check(fields.has(key), `${loc}.${key}`, '不是支持字段');
-    for (const [field, max] of [['title', 120], ['summary', 800], ['sourceLabel', 80]]) {
-      check(validPlainText(build[field], max), loc + '.' + field, '需要 1–' + max + ' 个字符的纯文本');
-    }
+    required(build.title, `${loc}.title`, 120);
+    required(build.summary, `${loc}.summary`, 800);
+    required(build.sourceLabel, `${loc}.sourceLabel`, 80);
     link(build.sourceUrl, `${loc}.sourceUrl`);
     validatePortProgress(build.portProgress, `${loc}.portProgress`);
   }
+  function shape(value, name, keys) {
+    check(object(value), name, '需要对象');
+    if (!object(value)) return false;
+    for (const key of Object.keys(value)) check(keys.includes(key), `${name}.${key}`, '不允许的字段');
+    return true;
+  }
+  const number = (v, lo, hi, at) => check(Number.isFinite(v) && v >= lo && v <= hi, at, `需要 ${lo}–${hi} 的有限数字`);
+
+  function validateQualityEvidence(evidence, loc) {
+    if (!shape(evidence, loc, ['level', 'sourceUrl', 'build', 'setup', 'observedOn'])) return;
+    check(typeof evidence.level === 'string' && Object.hasOwn(EVIDENCE_CAPS, evidence.level), `${loc}.level`, '证据等级无效');
+    link(evidence.sourceUrl, `${loc}.sourceUrl`);
+    check(validPlainText(evidence.build, 120), `${loc}.build`, '需要 1–120 字构建标识');
+    check(validPlainText(evidence.setup, 240), `${loc}.setup`, '需要 1–240 字测试配置');
+    check(typeof evidence.observedOn === 'string' && evidence.observedOn.length === 10 && validDate(evidence.observedOn),
+      `${loc}.observedOn`, '需要 YYYY-MM-DD 日期');
+  }
+
+  function validateQuality(quality, loc) {
+    if (!shape(quality, loc, ['evidence', 'performance', 'rendering', 'stability', 'completeness'])) return;
+    const { evidence, performance, rendering, stability, completeness } = quality;
+    validateQualityEvidence(evidence, `${loc}.evidence`);
+    if (performance !== undefined && shape(performance, `${loc}.performance`, ['fps', 'minutes'])) {
+      number(performance.fps, 0, 240, `${loc}.performance.fps`);
+      number(performance.minutes, 1, 120, `${loc}.performance.minutes`);
+    }
+    if (rendering !== undefined && shape(rendering, `${loc}.rendering`, Object.keys(RENDER_WEIGHTS))) {
+      for (const key of Object.keys(RENDER_WEIGHTS)) {
+        if (rendering[key] !== undefined) check(typeof rendering[key] === 'string' && Object.hasOwn(RENDER_LEVELS, rendering[key]), `${loc}.rendering.${key}`, '渲染等级无效');
+      }
+    }
+    if (stability !== undefined && shape(stability, `${loc}.stability`, ['sessions'])) {
+      items(stability.sessions, `${loc}.stability.sessions`, 3, (session, at) => {
+        shape(session, at, ['minutes', 'outcome']);
+        number(session.minutes, session.outcome === 'clean' ? 1 : 0, 240, `${at}.minutes`);
+        check(SESSION_OUTCOMES.includes(session.outcome), `${at}.outcome`, '运行结果无效');
+      }, 1);
+    }
+    if (completeness !== undefined && shape(completeness, `${loc}.completeness`, COVERAGE_KEYS)) {
+      for (const key of COVERAGE_KEYS) {
+        if (completeness[key] !== undefined) check(['unknown', 'fail', 'pass'].includes(completeness[key]), `${loc}.completeness.${key}`, '覆盖结果无效');
+      }
+    }
+  }
+
+  function validateV5Segments(segments, loc, detail, validate, route = BENCHMARK_SEGMENTS) {
+    const seen = new Set();
+    items(segments, loc, route.length, (segment, at) => {
+      shape(segment, at, ['id', detail]);
+      check(route.includes(segment.id) && !seen.has(segment.id), `${at}.id`, '需要不重复的标准路段标识');
+      seen.add(segment.id);
+      validate(segment[detail], `${at}.${detail}`);
+    }, route.length);
+  }
+
+  function validateV5Quality(quality, loc) {
+    if (!shape(quality, loc, ['evidence', 'benchmark', 'normalizedBenchmark', 'rendering', 'stability'])) return;
+    const { evidence, benchmark, normalizedBenchmark, rendering, stability } = quality;
+    if (Object.hasOwn(quality, 'normalizedBenchmark')) {
+      const normalized = `${loc}.normalizedBenchmark`;
+      check(!Object.hasOwn(quality, 'benchmark'), normalized, '不能和参考机直测同时录入');
+      const error = normalizedBenchmarkError(normalizedBenchmark);
+      if (error !== null) check(false, normalized + error, '异机归一化取证字段无效');
+    }
+    validateQualityEvidence(evidence, `${loc}.evidence`);
+    const ids = ['profileId', 'routeId', 'preset'];
+    const sizes = ['width', 'height'];
+    const switches = ['dynamicResolution', 'upscaling', 'frameGeneration', 'dlss5'];
+    const bench = `${loc}.benchmark`;
+    if (benchmark !== undefined && shape(benchmark, bench, [...ids, ...sizes, ...switches, 'segments'])) {
+      for (const key of ids) check(validGameplayId(benchmark[key]), `${bench}.${key}`, GAMEPLAY_ID_RULE);
+      for (const key of sizes) check(Number.isInteger(benchmark[key]) && benchmark[key] >= 1 && benchmark[key] <= 16384,
+        `${bench}.${key}`, '需要 1–16384 的整数');
+      for (const key of switches) check(typeof benchmark[key] === 'boolean', `${bench}.${key}`, '需要布尔值');
+      if (benchmark.segments !== undefined) validateV5Segments(benchmark.segments, `${bench}.segments`, 'runs', (runs, at) => {
+        items(runs, at, 3, (run, row) => {
+          shape(run, row, ['frames', 'seconds']);
+          number(run.seconds, 10, 600, `${row}.seconds`);
+          check(Number.isSafeInteger(run.frames) && run.frames >= 0 && run.frames <= run.seconds * 1000,
+            `${row}.frames`, '需要非负整数，且实际帧率不超过 1000 FPS');
+        }, 3);
+      });
+    }
+    const render = `${loc}.rendering`;
+    if (rendering !== undefined && shape(rendering, render, ['segments'])) {
+      validateV5Segments(rendering.segments, `${render}.segments`, 'severity', (severity, at) => {
+        check(typeof severity === 'string' && Object.hasOwn(V5_RENDER_LEVELS, severity), at, '画面缺陷等级无效');
+      }, normalizedRouteSegments(normalizedBenchmark?.routeId) ?? BENCHMARK_SEGMENTS);
+    }
+    const stable = `${loc}.stability`;
+    if (stability !== undefined && shape(stability, stable, ['sessions'])) {
+      const sources = new Set();
+      items(stability.sessions, `${stable}.sessions`, 6, (session, at) => {
+        shape(session, at, ['minutes', 'outcome', 'sourceUrl']);
+        number(session.minutes, session.outcome === 'clean' ? 1 : 0, 240, `${at}.minutes`);
+        check(V5_SESSION_OUTCOMES.includes(session.outcome), `${at}.outcome`, '运行结果无效');
+        link(session.sourceUrl, `${at}.sourceUrl`);
+        if (validUrl(session.sourceUrl)) {
+          const source = new URL(session.sourceUrl);
+          source.hash = '';
+          check(!sources.has(source.href), `${at}.sourceUrl`, '这一来源已录入');
+          sources.add(source.href);
+        }
+      }, 1);
+    }
+  }
+
   function validatePortProgress(pp, kpp) {
     check(object(pp), kpp, '需要对象');
     if (object(pp)) {
@@ -114,16 +245,19 @@ function validateContent(content) {
       if (pp.gta !== undefined) {
         check(object(pp.gta), `${kpp}.gta`, '需要对象');
         if (object(pp.gta)) {
-          const stages = ['loads', 'boots', 'menu', 'ingame'];
-          const allowedGtaKeys = new Set([...stages, 'fps', 'stability']);
+          const stages = ['loads', 'boots', 'menu', 'ingame', 'prison', 'rendered'];
+          const allowedGtaKeys = new Set([...stages, 'fps', 'stability', 'quality', 'qualityV5', 'milestoneLabel']);
           for (const uk of Object.keys(pp.gta)) check(allowedGtaKeys.has(uk), `${kpp}.gta.${uk}`, '不允许的字段');
           for (const lk of stages)
             if (pp.gta[lk] !== undefined) check(validFraction(pp.gta[lk]), `${kpp}.gta.${lk}`, '需要 0–1 之间的数字');
-
+          if (pp.gta.milestoneLabel !== undefined)
+            check(Boolean(normalizeMilestoneLabel(pp.gta.milestoneLabel)), `${kpp}.gta.milestoneLabel`, '需要 2–8 个汉字、字母或十进制数字');
           if (pp.gta.fps !== undefined)
             check(typeof pp.gta.fps === 'number' && Number.isFinite(pp.gta.fps) && pp.gta.fps >= 0 && pp.gta.fps <= 240, `${kpp}.gta.fps`, '需要 0–240 之间的数字');
           if (pp.gta.stability !== undefined)
             check(PORT_STABILITY_VALUES.has(pp.gta.stability), `${kpp}.gta.stability`, `可用：${[...PORT_STABILITY_VALUES].join(', ')}`);
+          if (pp.gta.quality !== undefined) validateQuality(pp.gta.quality, `${kpp}.gta.quality`);
+          if (pp.gta.qualityV5 !== undefined) validateV5Quality(pp.gta.qualityV5, `${kpp}.gta.qualityV5`);
         }
       }
       if (pp.provenOn !== undefined) check(pp.provenOn === null || validPlainText(pp.provenOn, 80), `${kpp}.provenOn`, '需要纯文本字符串或 null，最多 80 个字符');
@@ -187,9 +321,9 @@ function validateContent(content) {
       check(object(build), at, '需要对象');
       if (object(build)) validateBuild(build, at, COMMUNITY_BUILD_FIELDS);
     }
-    if (roadmap.privateRepositories !== undefined) {
+    if (Object.hasOwn(roadmap, 'privateRepositories')) {
       const ids = new Set();
-      items(roadmap.privateRepositories, 'roadmap.privateRepositories', 160, (build, loc) => {
+      items(roadmap.privateRepositories, 'roadmap.privateRepositories', 32, (build, loc) => {
         if (!validGameplayId(build.id)) check(false, `${loc}.id`, GAMEPLAY_ID_RULE);
         else {
           check(!ids.has(build.id), `${loc}.id`, '私有仓库 ID 不得重复');
@@ -313,11 +447,20 @@ function validateContent(content) {
     if (p.logo) check(typeof p.logo === 'string' && /^\/assets\/logos\/[a-z\d_.-]+\.(?:png|jpe?g|webp)$/i.test(p.logo), `${k}.logo`, '需要本站项目标识路径');
     if (p.tags !== undefined) check(Array.isArray(p.tags) && p.tags.length <= 40 && p.tags.every(tag => text(tag, 95)), `${k}.tags`, '需要不超过 40 个文本标签');
   });
-  check(
-    object(community) && Object.keys(community).length === 1 && Object.hasOwn(community, 'groups') &&
-      Array.isArray(community.groups) && community.groups.length === 0,
-    'community.groups', '演示版必须使用空列表',
-  );
+  if (object(community)) {
+    const groups = new Set();
+    items(community.groups, 'community.groups', 12, (p, k) => {
+      required(p.name, `${k}.name`, 40);
+      check(typeof p.number === 'string' && /^\d{5,15}$/.test(p.number), `${k}.number`, '需要 5–15 位群号');
+      check(!groups.has(p.number), `${k}.number`, '群号不能重复'); groups.add(p.number);
+      check(typeof p.full === 'boolean', `${k}.full`, '需要 true 或 false');
+      if (p.capacity !== undefined) check(Number.isSafeInteger(p.capacity) && p.capacity >= 1 && p.capacity <= 100000,
+        `${k}.capacity`, '群容量需为 1 到 100000 的整数');
+      check(!Object.hasOwn(p, 'occupancy'), `${k}.occupancy`, '群人数由网站自动读取');
+      link(p.url, k + '.url', 'qq');
+      if (p.avatar !== undefined) check(validAvatar(p.avatar), k + '.avatar', '请上传不超过 24 KiB 的 WebP 图片');
+    });
+  } else check(false, 'community', '需要对象');
   if (errors.length < 60) validateContentTranslations(content, check, RETIRED_ROADMAP_FIELDS);
   return errors;
 }
@@ -344,9 +487,43 @@ function withNewsIds(content) {
   return { ...content, home, news };
 }
 
+function withMilestoneLabel(record, selectLabel) {
+  const pp = record.portProgress;
+  const current = pp?.gta?.milestoneLabel;
+  if (current === undefined) return record;
+  const label = selectLabel(current);
+  if (label && label === current) return record;
+  const gta = { ...pp.gta };
+  if (label) gta.milestoneLabel = label;
+  else delete gta.milestoneLabel;
+  return { ...record, portProgress: { ...pp, gta } };
+}
+
+function mapRoadmapBuilds(roadmap, mapBuild) {
+  const { communityBuild, privateRepositories } = roadmap;
+  const legacy = communityBuild && mapBuild(communityBuild);
+  const repositories = privateRepositories?.map(mapBuild);
+  const privateChanged = repositories?.some((build, i) => build !== privateRepositories[i]);
+  if (legacy === communityBuild && !privateChanged) return roadmap;
+  return { ...roadmap, ...(legacy !== communityBuild && { communityBuild: legacy }),
+    ...(privateChanged && { privateRepositories: repositories }) };
+}
+
+function withNormalizedMilestoneLabels(content) {
+  const normalize = record => withMilestoneLabel(record, normalizeMilestoneLabel);
+  return { ...content, projects: content.projects.map(normalize), roadmap: mapRoadmapBuilds(content.roadmap, normalize) };
+}
+
+function projectMilestoneLabel(record) {
+  return withMilestoneLabel(record, label => {
+    const { score, reached } = scoreProject(record);
+    return milestoneLabelForScore(label, score, reached);
+  });
+}
+
 function projectPublicContent(content) {
   const result = Object.fromEntries(PUBLIC_SECTIONS.map(key => [key, content[key]]));
-  result.community = { groups: [] };
+  result.roadmap = mapRoadmapBuilds(content.roadmap, projectMilestoneLabel);
   const { newsIds, autoNewsCount = 2, ...home } = content.home;
   let selected;
   if (newsIds === undefined) {
@@ -359,16 +536,6 @@ function projectPublicContent(content) {
     id: item.id, title: item.title, correction: item.correction === true, ...copyTranslations(item, NEWS_TRANSLATION_FIELDS),
   })) };
   return result;
-}
-
-function projectPrivateRepositories(roadmap) {
-  return (roadmap?.privateRepositories ?? []).map(item => {
-    const { id, title, summary, sourceLabel, sourceUrl, portProgress } = item;
-    return {
-      id: 'private-repo-' + id, title, summary, sourceLabel, sourceUrl, portProgress,
-      ...copyTranslations(item, BUILD_TRANSLATION_FIELDS),
-    };
-  });
 }
 
 function mergeCompatibleRoadmap(saved, proposed) {
@@ -397,8 +564,8 @@ class ContentError extends Error {
 }
 
 function createContentStore({
-  filePath = path.join(process.env.GTAVI_RUNTIME_DIR || path.join(ROOT, '.runtime'), 'content.json'),
-  seedPath,
+  filePath = path.join(process.env.TRACKER_RUNTIME_DIR || path.join(ROOT, '.runtime'), 'content.json'),
+  seedPath = path.join(__dirname, 'content.json'),
   now = Date.now,
 } = {}) {
   let recordPath = filePath;
@@ -407,14 +574,14 @@ function createContentStore({
   catch (err) {
     if (err.code !== 'ENOENT') throw err;
     recordPath = seedPath;
-    record = seedPath ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : { content: createFixtures(now()).content, updatedAt: new Date(now()).toISOString() };
+    record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
   }
   const enveloped = object(record) && Object.hasOwn(record, 'content');
   let { content, updatedAt } = enveloped ? record : { content: record, updatedAt: fs.statSync(recordPath).mtime.toISOString() };
   if (!validDate(updatedAt, true)) throw new Error('无法读取站点内容的更新时间');
   // Earlier runtime records may predate the editable project progress field.
   // Add only missing defaults, without replacing any administrator edits.
-  if (seedPath && recordPath !== seedPath && Array.isArray(content?.projects) && content.projects.some(p => object(p) && p.progress === undefined)) {
+  if (recordPath !== seedPath && Array.isArray(content?.projects) && content.projects.some(p => object(p) && p.progress === undefined)) {
     const defaults = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
     const progress = new Map((defaults.content || defaults).projects.map(p => [p.repo.toLowerCase(), p.progress]));
     content.projects = content.projects.map(p => {
@@ -426,7 +593,7 @@ function createContentStore({
   if (errors.length) throw new Error(`无法读取站点内容：${errors.join('；')}`);
   const normalized = withNewsIds(content);
   let needsNewsNormalization = normalized !== content;
-  content = withCountdownDefault(normalized);
+  content = withCountdownDefault(withNormalizedMilestoneLabels(normalized));
   let etag = revision(content);
   let queue = Promise.resolve();
 
@@ -446,7 +613,7 @@ function createContentStore({
       const compatible = candidate.roadmap === content.roadmap ? candidate : {
         ...candidate, roadmap: mergeCompatibleRoadmap(content.roadmap, candidate.roadmap),
       };
-      const next = withCountdownDefault(withNewsIds(compatible), content.countdown.enabled);
+      const next = withCountdownDefault(withNewsIds(withNormalizedMilestoneLabels(compatible)), content.countdown.enabled);
       const nextRevision = revision(next);
       const changed = nextRevision !== etag;
       if (changed || needsNewsNormalization) {
@@ -479,4 +646,4 @@ function revision(content) {
   return '"' + createHash('sha256').update(JSON.stringify(content)).digest('hex') + '"';
 }
 
-module.exports = { createContentStore, validateContent, projectPublicContent, projectPrivateRepositories, ContentError, SECTIONS, PUBLIC_SECTIONS, TYPES, STATUSES };
+module.exports = { createContentStore, validateContent, projectPublicContent, projectMilestoneLabel, ContentError, SECTIONS, PUBLIC_SECTIONS, TYPES, STATUSES };

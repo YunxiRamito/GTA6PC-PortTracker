@@ -66,9 +66,9 @@
   transition: border-color 200ms var(--ease);
 }
 .hc-feed[data-state='ready'] { --hc-feed-color: var(--hc-mint); }
-.hc-feed[data-state='error'] { --hc-feed-color: var(--accent); }
+.hc-feed:is([data-state='stale'], [data-state='cached'], [data-state='error']) { --hc-feed-color: var(--accent); }
 .hc-feed-text { min-inline-size: 0; color: var(--hc-text); }
-.hc-feed[data-state='error'] .hc-feed-text { color: var(--accent); }
+.hc-feed:is([data-state='stale'], [data-state='cached'], [data-state='error']) .hc-feed-text { color: var(--accent); }
 .hc-retry {
   display: inline-flex;
   align-items: center;
@@ -195,6 +195,7 @@
 .hc-component-table td:last-child { font-weight: 700; }
 .hc-component-table tr[data-state='met'] td:last-child { color: var(--hc-mint); }
 .hc-component-table tr[data-state='below'] td:last-child { color: var(--accent); }
+.hc-component-table tr[data-weakest] th { color: var(--accent); }
 
 .hc-reference, .hc-source {
   margin-block-start: clamp(21px, 3vw, 36px);
@@ -226,7 +227,9 @@
 .hc-source-link .ui-icon, .hc-site-footer .ui-icon { color: var(--accent); transition: transform 220ms var(--ease); }
 .hc-source-link:is(:hover, :focus-visible), .hc-site-footer a:is(:hover, :focus-visible) { color: var(--hc-mint); }
 .hc-source-link:is(:hover, :focus-visible) .ui-icon, .hc-site-footer a:is(:hover, :focus-visible) .ui-icon { transform: translate(2px, -2px); }
-.hc-source-note { align-self: center; color: var(--hc-text); font-size: .87rem; }
+.hc-source-data { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 2px 0 0; }
+.hc-source-data dt { color: var(--hc-secondary); font-size: .8rem; }
+.hc-source-data dd { margin: 0; color: var(--hc-text); font-size: .93rem; font-variant-numeric: tabular-nums; }
 .hc-site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -258,13 +261,6 @@
   .hc-table thead th { font-size: .75rem; }
   .hc-target-table tr > :first-child { inline-size: 37%; }
   .hc-field :is(input, select) { font-size: 1rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hc-field-error {
-    transition: opacity 180ms var(--ease), translate 180ms var(--ease), display 180ms allow-discrete;
-  }
-  .hc-field-error[hidden] { opacity: 0; translate: 0 -3px; }
-  @starting-style { .hc-field-error:not([hidden]) { opacity: 0; translate: 0 -3px; } }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.hardware-main, .hc-site-footer) *, .hc-site-footer {

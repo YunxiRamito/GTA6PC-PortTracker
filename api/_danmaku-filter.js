@@ -1,7 +1,15 @@
 'use strict';
 
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+
 const MAX_CHARS = 60;
 const MAX_NICKNAME_UNITS = 12;
+const DICTIONARY = path.join(__dirname, 'moderation', 'go-swd');
+const CATEGORIES = [
+  'pornographic_adult', 'contraband_drug', 'contraband_fraud', 'contraband_forgery',
+  'contraband_gambling', 'violent_extremist', 'inappropriate_discrimination', 'inappropriate_profanity',
+];
 const NOISE = /[\p{White_Space}\p{P}\p{S}\p{Cf}\p{M}]/u;
 const ASCII_WORD = /^[a-z0-9]+$/;
 const INVALID_DISPLAY = /[\p{Cc}\p{Cs}\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/u;
@@ -17,6 +25,11 @@ function cleanDanmakuText(value) {
   const text = value.normalize('NFC').trim();
   if ([...text].length > MAX_CHARS || !/[^\p{White_Space}\p{Cf}\p{M}]/u.test(text)) return;
   return text;
+}
+
+function loadTerms(directory) {
+  return CATEGORIES.flatMap(category => readFileSync(path.join(directory, `${category}.txt`), 'utf8')
+    .split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#')));
 }
 
 function fold(text) {
@@ -55,9 +68,10 @@ function createDanmakuFilter(terms) {
       node = node.next.get(char);
     }
     node.match = ASCII_WORD.test(key) ? 'ascii' : 'phrase';
+    node.key = key;
   }
 
-  return text => {
+  function matchKey(text) {
     const raw = fold(text);
     const letters = raw.flatMap((char, index) => NOISE.test(char) ? [] : [{ char, index }]);
     for (let start = 0; start < letters.length; start++) {
@@ -65,20 +79,20 @@ function createDanmakuFilter(terms) {
       for (let end = start; end < letters.length; end++) {
         node = node.next.get(letters[end].char);
         if (!node) break;
-        if (node.match === 'phrase') return true;
+        if (node.match === 'phrase') return node.key;
         if (node.match === 'ascii' &&
             !ASCII_WORD.test(raw[letters[start].index - 1] ?? '') &&
-            !ASCII_WORD.test(raw[letters[end].index + 1] ?? '')) return true;
+            !ASCII_WORD.test(raw[letters[end].index + 1] ?? '')) return node.key;
       }
     }
-    return false;
-  };
+  }
+  return Object.assign(text => Boolean(matchKey(text)), { matchKey });
 }
 
 let builtIn;
 let builtInWords;
 function listBuiltInDanmakuWords() {
-  builtInWords ||= Object.freeze([]);
+  builtInWords ||= Object.freeze(loadTerms(DICTIONARY));
   return builtInWords;
 }
 

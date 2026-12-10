@@ -77,7 +77,7 @@
 
 .danmaku-widget {
   --danmaku-available: calc(100vw - var(--widget-left) - var(--widget-right) - var(--danmaku-traffic-space));
-  --danmaku-popover-width: min(16rem, var(--danmaku-available));
+  --danmaku-popover-width: min(24rem, var(--danmaku-available));
   --danmaku-history-width: min(22rem, calc(100vw - var(--widget-left) - var(--widget-right)));
   --danmaku-border: rgba(222, 219, 255, .2);
   position: relative;
@@ -245,8 +245,61 @@
   pointer-events: auto;
   transition-property: opacity, transform;
 }
-.danmaku-history:has(.danmaku-history-status:not(:empty)) { grid-template-rows: auto auto minmax(0, 1fr); }
+.danmaku-history:has(> .danmaku-history-status:not(:empty):not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
 .danmaku-history-heading { min-inline-size: 0; }
+/* Segmented tabs only exist for moderators; visitors keep the plain heading. */
+.danmaku-history-tabs {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: .15rem;
+  overflow: hidden;
+}
+.danmaku-history-tab {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: .3rem;
+  padding: .18rem .45rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted, #cfc3e9);
+  font: 650 .8rem/1.25 var(--body, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms var(--ease, ease), background-color 160ms var(--ease, ease), border-color 160ms var(--ease, ease);
+}
+.danmaku-history-tab > span:first-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.danmaku-history-tab[aria-selected="true"] {
+  border-color: rgba(244, 161, 192, .3);
+  background: rgba(244, 161, 192, .13);
+  color: var(--paper, #fff1e3);
+}
+.danmaku-history-tab:is(:hover, :focus-visible) { color: #ffe1ed; }
+.danmaku-history-tab:focus-visible { outline: 2px solid var(--accent, #ffb4a2); outline-offset: 1px; }
+.danmaku-history-badge {
+  display: inline-flex;
+  min-inline-size: 15px;
+  block-size: 15px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #ff829f;
+  color: #241726;
+  font: 800 9px/1 var(--body, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.danmaku-history-badge[hidden] { display: none; }
+.danmaku-history-toggle > .danmaku-history-badge {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-end: 1px;
+  box-shadow: 0 0 0 2px #1b1626;
+}
 .danmaku-history-moderation-hint { display: none; margin: .25rem 0 0; color: var(--muted, #cfc3e9); font-size: .63rem; }
 .danmaku-widget[data-moderator] .danmaku-history-moderation-hint { display: block; }
 .danmaku-history-moderation-hint span + span { display: none; }
@@ -256,7 +309,7 @@
 }
 .danmaku-history-head { display: flex; min-inline-size: 0; align-items: center; justify-content: space-between; gap: .65rem; }
 .danmaku-history-head h2 { min-inline-size: 0; margin: 0; color: var(--paper, #fff1e3); font-size: .96rem; line-height: 1.25; }
-.danmaku-history .danmaku-history-close { inline-size: 34px; block-size: 34px; border-radius: 50%; }
+.danmaku-history .danmaku-history-close { inline-size: 34px; block-size: 34px; flex: none; border-radius: 50%; }
 .danmaku-history-status { margin: 0; min-block-size: 1.35em; color: var(--muted, #cfc3e9); font-size: .76rem; line-height: 1.35; overflow-wrap: anywhere; }
 .danmaku-history-list {
   display: flex;
@@ -268,8 +321,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: rgba(207, 195, 233, .36) transparent;
-  scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
   overflow-anchor: none;
   list-style: none;
@@ -288,7 +339,7 @@
   transition: filter 160ms var(--ease, ease), box-shadow 160ms var(--ease, ease);
   animation: danmaku-history-item-in 240ms var(--ease, ease) both;
 }
-.danmaku-history-meta { margin-block-end: .25rem; color: var(--muted, #cfc3e9); font-size: .7rem; line-height: 1.35; }
+.danmaku-history-meta { flex-wrap: wrap; row-gap: .2rem; margin-block-end: .25rem; color: var(--muted, #cfc3e9); font-size: .7rem; line-height: 1.35; }
 .danmaku-history-meta time { flex: none; color: var(--muted, #cfc3e9); font-size: .62rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .danmaku-history-author { display: inline-flex; flex: none; align-items: center; padding: .12em .45em; border: 1px solid rgba(244, 161, 192, .28); border-radius: 999px; background: rgba(244, 161, 192, .1); color: #ffe1ed; font-size: .9em; font-weight: 700; line-height: 1.35; }
 .danmaku-history-item[data-moderation] .danmaku-history-author { border-color: rgba(255, 123, 138, .4); background: rgba(255, 88, 108, .12); color: #ffb4a2; }
@@ -311,6 +362,7 @@
 .danmaku-history-likes:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #ff829f; background: rgba(255, 130, 159, .12); }
 .danmaku-history-item:not([data-moderation]) { cursor: pointer; }
 .danmaku-history-item:not([data-moderation]):is(:hover, :focus-within) { filter: brightness(1.12); box-shadow: 0 2px 9px rgba(6, 3, 12, .2); }
+.danmaku-history-item:focus-visible { outline: 2px solid var(--accent, #ffb4a2); outline-offset: -2px; }
 .danmaku-widget[data-moderator] .danmaku-history-item:not([data-admin], [data-moderation]) {
   -webkit-touch-callout: none;
   user-select: none;
@@ -324,7 +376,165 @@
   to { opacity: 1; transform: none; }
 }
 
+
+/* Private word review cards are not public history items or flying chips. The queue owns the
+   same single minmax(0, 1fr) row as the history list, so neither tab is squeezed. */
+.danmaku-word-review-history {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-block-size: 0;
+  min-inline-size: 0;
+  gap: .35rem;
+}
+/* Explicit rows: the status line is display:none when empty, and the card area must still take 1fr. */
+.danmaku-word-review-toolbar { grid-row: 1; }
+.danmaku-word-review-status { grid-row: 2; }
+.danmaku-word-review-list { grid-row: 3; }
+.danmaku-word-review-toolbar {
+  display: flex;
+  min-inline-size: 0;
+  block-size: 32px;
+  align-items: center;
+  gap: .3rem;
+}
+.danmaku-word-review-toolbar > :is(button, a) {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .5rem;
+  border: 1px solid #625e70;
+  border-radius: 7px;
+  background: #393643;
+  color: #f0edf5;
+  font: 650 .73rem/1 var(--body, system-ui, sans-serif);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease, ease), border-color 150ms var(--ease, ease);
+}
+.danmaku-word-review-toolbar .danmaku-word-review-refresh { gap: .28rem; padding-inline: .4rem; }
+.danmaku-word-review-toolbar .danmaku-word-review-refresh .ui-icon { inline-size: .85rem; block-size: .85rem; }
+.danmaku-word-review-toolbar > .danmaku-word-review-link {
+  margin-inline-start: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.danmaku-word-review-filter[aria-pressed="true"] {
+  border-color: #f4a1c0;
+  background: #4a2c41;
+  color: #ffe1ed;
+}
+.danmaku-word-review-toolbar > :is(button, a):not(:disabled):is(:hover, :focus-visible) { background: #4a4557; border-color: #a9a1b5; }
+.danmaku-word-review-toolbar > :is(button, a):disabled { opacity: .6; cursor: progress; }
+.danmaku-word-review-status { margin: 0; color: #cfcad8; font-size: .72rem; line-height: 1.35; overflow-wrap: anywhere; }
+.danmaku-word-review-status:empty { display: none; }
+.danmaku-word-review-status[data-error] { color: #ffb4a2; cursor: pointer; }
+.danmaku-word-review-list {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  min-block-size: 0;
+  margin: 0;
+  padding: .05rem .15rem .05rem 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  touch-action: pan-y;
+}
+.danmaku-word-review-card {
+  --word-review-ease: cubic-bezier(.2, .65, .25, 1);
+  display: grid;
+  min-inline-size: 0;
+  gap: .35rem;
+  padding: .58rem .65rem;
+  border: 1px solid #555261;
+  border-radius: 9px;
+  background: #292832;
+  color: #e6e3ec;
+  overflow-wrap: anywhere;
+  animation: danmaku-history-item-in 200ms var(--word-review-ease) both;
+  transition: border-color 160ms var(--word-review-ease), background-color 160ms var(--word-review-ease);
+}
+.danmaku-word-review-card:not([data-review-state="pending"]) { background: #22212b; border-color: #494653; }
+.danmaku-word-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .42rem; font-size: .7rem; }
+.danmaku-word-review-meta time { margin-inline-start: auto; color: #c4bfcc; font-size: .65rem; }
+.danmaku-word-review-meta .danmaku-word-review-dismiss { inline-size: 26px; block-size: 26px; border-radius: 7px; }
+.danmaku-word-review-dismiss .ui-icon { inline-size: 13px; block-size: 13px; }
+.danmaku-word-review-badge { padding: .12rem .35rem; border-radius: 5px; background: #43414f; color: #f1eff5; font-weight: 700; }
+:is(.danmaku-word-review-text, .danmaku-word-review-detail, .danmaku-word-review-feedback) { margin: 0; line-height: 1.4; }
+.danmaku-word-review-text { color: #eeebf4; font-size: .84rem; white-space: pre-wrap; }
+:is(.danmaku-word-review-detail, .danmaku-word-review-feedback) { color: #cfcad8; font-size: .72rem; }
+:is(.danmaku-word-review-detail, .danmaku-word-review-feedback):empty { display: none; }
+.danmaku-word-review-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+.danmaku-word-review-actions :is(button, a) {
+  display: inline-flex;
+  min-block-size: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: .16rem .52rem;
+  border: 1px solid #625e70;
+  border-radius: 7px;
+  background: #393643;
+  color: #f0edf5;
+  font: 650 .73rem/1.25 var(--body, system-ui, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms var(--word-review-ease), border-color 150ms var(--word-review-ease), transform 150ms var(--word-review-ease);
+}
+.danmaku-word-review-actions button:last-child { color: #ffced4; }
+.danmaku-word-review-actions :is(button, a):not(:disabled):is(:hover, :focus-visible) { background: #4a4557; border-color: #a9a1b5; }
+.danmaku-word-review-actions :is(button, a):not(:disabled):active { transform: scale(.97); }
+.danmaku-word-review-actions button:disabled { opacity: .55; cursor: default; }
+.danmaku-word-review-actions .danmaku-word-review-link { color: #ddd6e7; text-underline-offset: .18em; }
+:is(.danmaku-word-review-link, .danmaku-word-review-list, .danmaku-word-review-card, .danmaku-word-review-actions button):focus-visible {
+  outline: 2px solid var(--accent, #ffb4a2);
+  outline-offset: 1px;
+}
+.danmaku-word-review-live {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: calc(-1 * var(--danmaku-traffic-space));
+  inset-block-end: calc(100% + 8px + var(--danmaku-quote-offset, 0px));
+  inline-size: var(--danmaku-history-width);
+  max-block-size: max(0px, calc(var(--danmaku-visual-height, 100dvh) - var(--widget-height) - var(--widget-bottom) - 16px - var(--danmaku-quote-offset, 0px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 9px;
+  box-shadow: 0 8px 22px #0b081580;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 160ms cubic-bezier(.2, .65, .25, 1), transform 180ms cubic-bezier(.2, .65, .25, 1);
+  pointer-events: none;
+}
+.danmaku-word-review-live[data-visible]:not([inert]) { opacity: 1; transform: none; pointer-events: auto; }
+@starting-style { .danmaku-word-review-live[data-visible]:not([inert]) { opacity: 0; transform: translateY(6px); } }
+@media (max-height: 425px) {
+  .danmaku-history:has(> .danmaku-word-review-history:not([hidden])) { display: block; overflow: auto; overscroll-behavior: contain; }
+  .danmaku-history:has(> .danmaku-word-review-history:not([hidden])) > :not(:first-child) { margin-block-start: .45rem; }
+  .danmaku-history:has(> .danmaku-word-review-history:not([hidden])) :is(.danmaku-word-review-list, .danmaku-history-list) { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.danmaku-word-review-live, .danmaku-word-review-card, .danmaku-word-review-actions :is(button, a), .danmaku-word-review-dismiss,
+    .danmaku-history-tab, .danmaku-word-review-toolbar > :is(button, a)) { animation: none; transition: none; }
+  .danmaku-word-review-actions :is(button, a):not(:disabled):active { transform: none; }
+}
+/* 390px drawers: the tab row, the badge and the 32px toolbar must never overflow or cover [×]. */
+@media (max-width: 640px) {
+  .danmaku-history-tabs { gap: .1rem; }
+  .danmaku-history-tab { padding: .16rem .34rem; font-size: .74rem; }
+  .danmaku-history-badge { min-inline-size: 14px; block-size: 14px; font-size: 8.5px; }
+  .danmaku-word-review-toolbar { gap: .2rem; }
+  .danmaku-word-review-toolbar > :is(button, a) { padding-inline: .34rem; font-size: .68rem; }
+  .danmaku-word-review-toolbar .danmaku-word-review-refresh { padding-inline: .3rem; }
+  .danmaku-word-review-card { padding: .5rem .55rem; }
+  .danmaku-word-review-actions :is(button, a) { padding-inline: .42rem; font-size: .7rem; }
+}
+
 .danmaku-composer {
+  position: relative;
   min-inline-size: 0;
   opacity: 0;
   pointer-events: none;
@@ -336,13 +546,15 @@
   transition-delay: 65ms;
 }
 .danmaku-form {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px;
   padding-inline-end: 4px;
-  overflow-x: clip;
 }
+.danmaku-form > .danmaku-input-shell { grid-column: 1; grid-row: 1; }
+.danmaku-form > .danmaku-send { grid-column: 2; grid-row: 1; }
 .danmaku-input-shell {
   position: relative;
   display: flex;
@@ -471,6 +683,11 @@
   overflow-wrap: anywhere;
 }
 .danmaku-status[data-tone="error"] { color: #ffb4a2; }
+.danmaku-status[data-tone="bot-reply"] {
+  /* Keep the right-aligned notice inside its composer, including narrow traffic docks. */
+  max-inline-size: 100%;
+  color: #d8ecff;
+}
 .danmaku-widget[data-open="true"]:not(:has(.danmaku-options[data-open="true"])) .danmaku-status:not(:empty, [data-tone="success"]) {
   opacity: 1;
   transform: none;
@@ -488,9 +705,9 @@
 }
 .danmaku-options[data-open="true"] { opacity: 1; transform: none; }
 .danmaku-options[data-open="true"]:not([inert]) { pointer-events: auto; }
-.danmaku-options-head { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
-.danmaku-options-head h2 { margin: 0; font-size: .86rem; line-height: 1.25; }
-.danmaku-options-actions { display: flex; flex: none; align-items: center; gap: .38rem; }
+.danmaku-options-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+.danmaku-options-head h2 { flex: none; margin: 0; font-size: .86rem; line-height: 1.25; white-space: nowrap; writing-mode: horizontal-tb; }
+.danmaku-options-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .38rem; margin-inline-start: auto; }
 .danmaku-account-link {
   display: inline-flex;
   min-block-size: 30px;
@@ -657,6 +874,9 @@
     --widget-height: 34px;
     --danmaku-display-width: 30px;
     --danmaku-history-toggle-width: 28px;
+  }
+  .floating-widget-dock:has(> .traffic-board) .danmaku-widget[data-open="true"] {
+    inline-size: min(var(--danmaku-expanded-max, 16rem), calc(100vw - var(--widget-left) - var(--widget-right) - var(--widget-width) - var(--widget-gap) - var(--danmaku-display-width) - var(--widget-gap)));
   }
   .danmaku-widget { --danmaku-expanded-max: 16rem; column-gap: 2px; }
   .danmaku-toggle[aria-expanded="true"] { inline-size: 39px; }
@@ -850,6 +1070,8 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   font-size: .85rem;
   overflow-wrap: anywhere;
 }
+.danmaku-moderation-note { margin: 0; color: var(--muted, #cfc3e9); font-size: .72rem; line-height: 1.35; overflow-wrap: anywhere; }
+.danmaku-moderation-note[hidden] { display: none; }
 .danmaku-duration-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
 .danmaku-duration-options button, .danmaku-moderation-list button, .danmaku-confirm, #danmakuModerate {
   min-height: 34px;
@@ -932,6 +1154,8 @@ html.menu-open .danmaku-layer { visibility: hidden; }
 .danmaku-account-summary { margin: 0; color: var(--muted, #cfc3e9); font-size: .72rem; }
 .danmaku-account-summary strong { margin-inline-start: .3rem; color: var(--paper, #fff1e3); }
 .danmaku-appearance-field { display: grid; min-inline-size: 0; gap: .25rem; }
+.danmaku-appearance-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.danmaku-appearance-pair:has(#danmakuRankTagField[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .danmaku-appearance-label-row { display: flex; min-inline-size: 0; align-items: baseline; justify-content: space-between; gap: .45rem; }
 .danmaku-appearance-label-row label,
 .danmaku-color-field legend { color: var(--paper, #fff1e3); font-size: .72rem; font-weight: 700; line-height: 1.3; }
@@ -971,6 +1195,47 @@ html.menu-open .danmaku-layer { visibility: hidden; }
 }
 .danmaku-appearance select:hover { border-color: rgba(244, 161, 192, .65); }
 .danmaku-appearance select:focus-visible { outline: 2px solid var(--accent, #ffb4a2); outline-offset: 2px; }
+.danmaku-rank-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.35rem, 1fr));
+  gap: .22rem;
+}
+.danmaku-rank-option {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 29px;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  padding: .2rem .28rem;
+  border: 1px solid rgba(222, 219, 255, .18);
+  border-radius: .42rem;
+  background: rgba(255, 255, 255, .035);
+  color: var(--muted, #cfc3e9);
+  font-size: .63rem;
+  font-weight: 680;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 170ms var(--ease, ease), background-color 170ms var(--ease, ease), color 170ms var(--ease, ease), transform 170ms var(--ease, ease), opacity 170ms var(--ease, ease);
+}
+.danmaku-rank-option input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.danmaku-rank-option:has(input:checked) { border-color: rgba(244, 161, 192, .62); background: rgba(244, 161, 192, .1); color: var(--paper, #fff1e3); }
+.danmaku-rank-option:has(input:focus-visible) { outline: 2px solid var(--accent, #ffb4a2); outline-offset: 2px; }
+.danmaku-rank-option:has(input:disabled) { cursor: default; }
+.danmaku-rank-option:has(input:disabled:not(:checked)) { opacity: .5; }
+.danmaku-rank-option:is(:hover, :focus-within):not(:has(input:disabled)) { border-color: rgba(244, 161, 192, .45); color: var(--paper, #fff1e3); }
+.danmaku-rank-option:active:not(:has(input:disabled)) { transform: scale(.97); }
 .danmaku-group-tag[data-group-tag="1"] { --danmaku-group-color: #c092f5; }
 .danmaku-group-tag[data-group-tag="2"] { --danmaku-group-color: #6e9ff5; }
 .danmaku-group-tag[data-group-tag="3"] { --danmaku-group-color: #81f5cc; }
@@ -993,6 +1258,53 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   line-height: 1.25;
   white-space: nowrap;
 }
+.danmaku-sponsor-tag-follow {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: .4rem;
+  margin-block-start: .15rem;
+  color: var(--muted, #cfc3e9);
+  font-size: .64rem;
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.danmaku-sponsor-tag-follow input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.danmaku-sponsor-tag-follow-switch {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 1.8rem;
+  block-size: 1rem;
+  border: 1px solid rgba(222, 219, 255, .34);
+  border-radius: 999px;
+  background: rgba(10, 8, 22, .72);
+  transition: border-color 180ms var(--ease, ease), background-color 180ms var(--ease, ease);
+}
+.danmaku-sponsor-tag-follow-switch::before {
+  position: absolute;
+  inset-block-start: .1rem;
+  inset-inline-start: .1rem;
+  inline-size: .68rem;
+  block-size: .68rem;
+  border-radius: 50%;
+  background: #cfc3e9;
+  content: "";
+  transition: background-color 180ms var(--ease, ease), transform 180ms var(--ease, ease);
+}
+.danmaku-sponsor-tag-follow input:checked + .danmaku-sponsor-tag-follow-switch { border-color: rgba(134, 177, 216, .78); background: rgba(111, 152, 189, .35); }
+.danmaku-sponsor-tag-follow input:checked + .danmaku-sponsor-tag-follow-switch::before { background: #eaf5fb; transform: translateX(.8rem); }
+.danmaku-sponsor-tag-follow input:focus-visible + .danmaku-sponsor-tag-follow-switch { outline: 2px solid var(--accent, #ffb4a2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .danmaku-sponsor-tag-follow-switch, .danmaku-sponsor-tag-follow-switch::before { transition: none; } }
 #danmakuRankPreview {
   display: flex;
   flex-wrap: wrap;
@@ -1007,9 +1319,10 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   transition: opacity 180ms cubic-bezier(.2,.75,.3,1), transform 180ms cubic-bezier(.2,.75,.3,1), color 180ms ease, border-color 180ms ease;
 }
 .danmaku-group-preview .danmaku-group-tag:not([data-group-tag]) { opacity: 0; transform: translateY(2px); }
+@media (max-width: 380px) { .danmaku-appearance-pair { grid-template-columns: minmax(0, 1fr); } }
 .danmaku-color-field { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .danmaku-color-field legend { margin-block-end: .3rem; padding: 0; }
-.danmaku-color-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .24rem; }
+.danmaku-color-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); gap: .24rem; }
 .danmaku-color-option {
   position: relative;
   display: flex;
@@ -1050,6 +1363,7 @@ html.menu-open .danmaku-layer { visibility: hidden; }
 .danmaku-color-swatch-sky { background: #a8d5ff; }
 .danmaku-color-swatch-rose { background: #dfb6e4; }
 .danmaku-color-swatch-lemon { background: #d7e69b; }
+.danmaku-color-swatch-star-scout { background: #d65bff; }
 .danmaku-appearance-status {
   margin: 0;
   color: var(--muted, #cfc3e9);
@@ -1080,8 +1394,8 @@ html.menu-open .danmaku-layer { visibility: hidden; }
 #danmakuOptions[hidden], #danmakuAppearance[hidden] { display: none; }
 
 .danmaku-message-head { display: flex; min-inline-size: 0; align-items: center; gap: .32rem; }
-.danmaku-history-meta:has(.danmaku-group-tag) { flex-wrap: wrap; row-gap: .2rem; }
 .danmaku-chip .danmaku-message-head { font-size: .74em; line-height: 1.1; }
+.danmaku-chip .danmaku-message-head:has(.danmaku-rank + .danmaku-rank) { flex-wrap: wrap; row-gap: .2rem; }
 .danmaku-message-avatar {
   position: relative;
   display: inline-grid;
@@ -1113,7 +1427,7 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
 }
-.danmaku-rank:is([data-rank="owner"], [data-rank="sponsor"]) {
+.danmaku-rank:is([data-rank="owner"], [data-rank="admin"], [data-rank="moderator"], [data-rank="sponsor"], [data-rank="star-scout"], [data-rank="ai"]) {
   background-size: auto, 240% 100%;
   animation:
     danmaku-rank-in 240ms var(--ease, ease) both,
@@ -1134,8 +1448,36 @@ html.menu-open .danmaku-layer { visibility: hidden; }
     0 0 8px rgba(210, 64, 87, .26);
   text-shadow: 0 1px 1px rgba(45, 0, 13, .68);
 }
-.danmaku-rank[data-rank="admin"] { color: #071816; background: #4c8a85; }
-.danmaku-rank[data-rank="moderator"] { color: #fff; background: #3f6b67; }
+.danmaku-rank[data-rank="admin"] {
+  color: #10243a;
+  border-color: #d4e6f2;
+  background-color: #9fc5e2;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .12) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #6f98bd 0%, #86b1d8 12%, #c7deef 24%, #eaf5fb 30%, #a9cbe5 38%,
+      #7398bc 50%, #9fc5e2 62%, #d9ebf6 70%, #6b91b8 84%, #a6c8e2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .82),
+    inset 0 -1px 0 rgba(27, 55, 80, .24),
+    0 0 8px rgba(111, 152, 189, .28);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .58);
+}
+.danmaku-rank[data-rank="moderator"] {
+  color: #2a1b38;
+  border-color: #e5d6ef;
+  background-color: #b8a0ca;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .13) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #9b82ae 0%, #b39cc3 12%, #d6c5e1 24%, #f4eef8 30%, #b8a0ca 38%,
+      #a28ab5 50%, #decee8 62%, #f0e8f5 70%, #9a80af 84%, #c8b5d7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .84),
+    inset 0 -1px 0 rgba(59, 36, 77, .22),
+    0 0 8px rgba(162, 138, 181, .30);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .62);
+}
 .danmaku-rank[data-rank="sponsor"] {
   color: #2b1a00;
   border-color: #f7e3a1;
@@ -1151,17 +1493,154 @@ html.menu-open .danmaku-layer { visibility: hidden; }
     0 0 8px rgba(255, 205, 90, .28);
   text-shadow: 0 1px 0 rgba(255, 248, 205, .40);
 }
+.danmaku-rank[data-rank="star-scout"] {
+  color: #fff0ff;
+  border-color: #e9a6ff;
+  background-color: #702b9d;
+  background-image:
+    radial-gradient(circle at 14% 28%, rgba(255, 255, 255, .96) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 66%, rgba(255, 244, 255, .88) 0 .8px, transparent 1.35px),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #3f145f 0%, #63228b 12%, #b65be0 24%, #f0b6ff 30%, #7e30ad 38%,
+      #4b176d 50%, #cf73ee 62%, #f6c9ff 70%, #5c1d83 84%, #a948ca 100%);
+  background-size: auto, auto, auto, 240% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 255, .78),
+    inset 0 -1px 0 rgba(45, 8, 66, .66),
+    0 0 9px rgba(214, 91, 255, .40);
+  text-shadow: 0 1px 1px rgba(45, 8, 66, .66);
+}
+.danmaku-rank[data-rank="vice-city"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #74334b;
+  border-color: #f3d17f;
+  background-color: #f4a1c0;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 248, 230, .20) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg, #dc7699 0%, #f4a1c0 23%, #ffe7a0 39%, #fff4d1 46%, #e994b1 58%, #f6c86f 76%, #da7899 100%);
+  background-size: auto, 240% 100%;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.86), inset 0 -1px 0 rgba(100,35,59,.22), 0 0 9px rgba(239,151,181,.36);
+  text-shadow: 0 1px 0 rgba(255,255,255,.45);
+  animation: danmaku-rank-in 240ms var(--ease, ease) both, vice-city-foil-drift 5s cubic-bezier(.22,1,.36,1) infinite alternate;
+}
+.danmaku-rank[data-rank="vice-city"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -45% -60%;
+  pointer-events: none;
+  opacity: .72;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.12) 46%, rgba(255,248,218,.88) 50%, rgba(255,255,255,.18) 54%, transparent 58%);
+  transform: translateX(-80%);
+  animation: vice-city-foil-sweep 3.8s cubic-bezier(.22,1,.36,1) infinite;
+}
+@keyframes vice-city-foil-sweep {
+  0%, 18% { transform: translateX(-80%); }
+  72%, 100% { transform: translateX(80%); }
+}
+@keyframes vice-city-foil-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 0, 100% 0; }
+}
+.danmaku-rank[data-rank="sponsor"][data-color]:not([data-color="gold"], [data-color="hatsune-green"], [data-color="kotori-red"]) {
+  color: #2a1b38;
+  border-color: color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 58%, #f7f2fb);
+  background-color: color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 58%, #33263d);
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .12) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 70%, #2b2136) 0%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 78%, #f5f0fa) 12%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 82%, #fff) 24%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 66%, #fff) 30%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 76%, #3a2a43) 38%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 78%, #211a2c) 50%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 84%, #f8f4fc) 62%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 68%, #fff) 70%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 72%, #2b2037) 84%,
+      color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 78%, #efe9f6) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .72),
+    inset 0 -1px 0 color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 42%, #261c31),
+    0 0 8px color-mix(in srgb, var(--danmaku-sponsor-foil-accent) 38%, transparent);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .44);
+}
+.danmaku-rank[data-rank="sponsor"][data-color="default"] { --danmaku-sponsor-foil-accent: #756690; }
+.danmaku-rank[data-rank="sponsor"][data-color="mint"] { --danmaku-sponsor-foil-accent: #4fa980; }
+.danmaku-rank[data-rank="sponsor"][data-color="sky"] { --danmaku-sponsor-foil-accent: #548fc6; }
+.danmaku-rank[data-rank="sponsor"][data-color="rose"] { --danmaku-sponsor-foil-accent: #ae6cb5; }
+.danmaku-rank[data-rank="sponsor"][data-color="lemon"] { --danmaku-sponsor-foil-accent: #a4b24a; }
+.danmaku-rank[data-rank="sponsor"][data-color="star-scout"] { --danmaku-sponsor-foil-accent: #f3c0ff; }
+.danmaku-rank[data-rank="sponsor"][data-color="owner-red"] { --danmaku-sponsor-foil-accent: #c55f76; }
+.danmaku-rank[data-rank="sponsor"][data-color="admin-teal"] { --danmaku-sponsor-foil-accent: #527fad; }
+.danmaku-rank[data-rank="sponsor"][data-color="moderator-teal"] { --danmaku-sponsor-foil-accent: #8666a3; }
+.danmaku-rank[data-rank="sponsor"][data-color="gold"] { --danmaku-sponsor-foil-accent: #f4cb7d; }
+.danmaku-rank[data-rank="sponsor"][data-color="hatsune-green"] { --danmaku-sponsor-foil-accent: #39c5bb; }
+.danmaku-rank[data-rank="sponsor"][data-color="orange"] { --danmaku-sponsor-foil-accent: #cf6c39; }
+.danmaku-rank[data-rank="sponsor"][data-color="hatsune-green"] {
+  color: #103b38;
+  border-color: #8ee9df;
+  background-color: #39c5bb;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #238e88 0%, #39c5bb 12%, #8ee9df 24%, #c4f7f0 30%, #55d3c9 38%,
+      #21847f 50%, #71dfd5 62%, #b5f1ea 70%, #207a76 84%, #5fd6cd 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .78),
+    inset 0 -1px 0 rgba(5, 65, 61, .56),
+    0 0 8px rgba(57, 197, 187, .34);
+  text-shadow: 0 1px 0 rgba(215, 255, 250, .48);
+}
+.danmaku-rank[data-rank="sponsor"][data-color="gold"] {
+  color: #2b1a00;
+  border-color: #f7e3a1;
+  background-color: #d9a93b;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 248, 205, .10) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #b9852d 0%, #c9942c 12%, #f6dd8a 24%, #fff4c4 30%, #d9a93b 38%,
+      #bb8831 50%, #f3d47a 62%, #ffe9a6 70%, #b07d12 84%, #e8bd55 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 192, .72),
+    inset 0 -1px 0 rgba(74, 42, 0, .60),
+    0 0 8px rgba(255, 205, 90, .28);
+  text-shadow: 0 1px 0 rgba(255, 248, 205, .40);
+}
+.danmaku-rank[data-rank="sponsor"][data-color="kotori-red"] {
+  color: #3a101c;
+  border-color: #f2c879;
+  background-color: #c83e5b;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 229, 178, .18) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg,
+      #64162c 0%, #9d263f 12%, #d34b61 24%, #f0bd78 30%, #c83e5b 38%,
+      #78203a 50%, #e27a70 62%, #f3ce85 70%, #7d1c37 84%, #cf4c60 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 234, 190, .78),
+    inset 0 -1px 0 rgba(54, 8, 22, .70),
+    0 0 8px rgba(215, 81, 95, .34);
+  text-shadow: 0 1px 0 rgba(255, 230, 190, .5);
+}
+.danmaku-rank[data-rank="sponsor"][data-color="vice-city-pink"] {
+  --danmaku-sponsor-foil-accent: #F4A1C0;
+}
 /* The grain stays fixed while the metallic gradient drifts underneath. */
 @keyframes danmaku-rank-foil-drift {
   from { background-position: 0 0, 0 0; }
   to   { background-position: 0 0, 100% 0; }
 }
 .danmaku-color-swatch-owner-red { background: #eca2b2; }
-.danmaku-color-swatch-admin-teal { background: #4c8a85; }
-.danmaku-color-swatch-moderator-teal { background: #3f6b67; }
+.danmaku-color-swatch-admin-teal { background: #6f98bd; }
+.danmaku-color-swatch-moderator-teal { background: #a28ab5; }
 .danmaku-color-swatch-gold { background: #f4cb7d; }
+.danmaku-color-swatch-kotori-red { background: #c83e5b; }
 .danmaku-color-swatch-hatsune-green { background: #39c5bb; }
 .danmaku-color-swatch-orange { background: #ed9e65; }
+.danmaku-color-swatch-vice-city-pink { background: #F4A1C0; }
 
 /* Four soft, readable presets; rose stays purple-pink and lemon stays citron, not admin gold. */
 .danmaku-chip[data-color="mint"], .danmaku-history-item[data-color="mint"] {
@@ -1185,6 +1664,13 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   --danmaku-appearance-border: rgba(199, 148, 211, .58);
   --danmaku-appearance-surface: rgba(49, 34, 55, .95);
 }
+:is(.danmaku-chip, .danmaku-history-item)[data-color="vice-city-pink"] {
+  --danmaku-appearance-accent: #F4A1C0;
+  --danmaku-badge-ink: #4c1e35;
+  --danmaku-appearance-ink: #ffd8e6;
+  --danmaku-appearance-border: rgba(244, 161, 192, .78);
+  --danmaku-appearance-surface: rgba(77, 29, 52, .96);
+}
 .danmaku-chip[data-color="lemon"], .danmaku-history-item[data-color="lemon"] {
   --danmaku-appearance-accent: #d7e69b;
   --danmaku-badge-ink: #293014;
@@ -1192,7 +1678,14 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   --danmaku-appearance-border: rgba(190, 207, 127, .58);
   --danmaku-appearance-surface: rgba(43, 47, 32, .95);
 }
-/* Legacy staff and scheduled messages keep their gold color. */
+:is(.danmaku-chip, .danmaku-history-item)[data-color="star-scout"] {
+  --danmaku-appearance-accent: #d65bff;
+  --danmaku-badge-ink: #261333;
+  --danmaku-appearance-ink: #d65bff;
+  --danmaku-appearance-border: rgba(214, 91, 255, .65);
+  --danmaku-appearance-surface: rgba(42, 17, 57, .96);
+}
+/* Unstyled legacy staff messages retain the gold fallback. */
 :is(.danmaku-chip, .danmaku-history-item):is([data-color="gold"], [data-admin]:not([data-color])) {
   --danmaku-appearance-accent: #f4cb7d;
   --danmaku-badge-ink: #31220d;
@@ -1207,6 +1700,13 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   --danmaku-appearance-border: rgba(240, 126, 155, .68);
   --danmaku-appearance-surface: rgba(58, 24, 40, .95);
 }
+:is(.danmaku-chip, .danmaku-history-item)[data-color="kotori-red"] {
+  --danmaku-appearance-accent: #c83e5b;
+  --danmaku-badge-ink: #3a101c;
+  --danmaku-appearance-ink: #ffafbd;
+  --danmaku-appearance-border: rgba(230, 112, 133, .76);
+  --danmaku-appearance-surface: rgba(69, 20, 36, .96);
+}
 :is(.danmaku-chip, .danmaku-history-item)[data-color="orange"] {
   --danmaku-appearance-accent: #ed9e65;
   --danmaku-badge-ink: #341b0f;
@@ -1215,19 +1715,51 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   --danmaku-appearance-surface: rgba(58, 35, 23, .95);
 }
 :is(.danmaku-chip, .danmaku-history-item)[data-color="admin-teal"] {
-  --danmaku-appearance-accent: #4c8a85;
-  --danmaku-badge-ink: #071816;
-  --danmaku-appearance-ink: #c5f1eb;
-  --danmaku-appearance-border: rgba(114, 195, 187, .75);
-  --danmaku-appearance-surface: rgba(21, 53, 51, .96);
+  --danmaku-appearance-accent: #6f98bd;
+  --danmaku-badge-ink: #10243a;
+  --danmaku-appearance-ink: #d8ebf7;
+  --danmaku-appearance-border: rgba(134, 177, 216, .74);
+  --danmaku-appearance-surface: rgba(27, 46, 66, .96);
 }
 :is(.danmaku-chip, .danmaku-history-item)[data-color="moderator-teal"] {
-  --danmaku-appearance-accent: #3f6b67;
-  --danmaku-badge-ink: #fff;
-  --danmaku-appearance-ink: #d2eae7;
-  --danmaku-appearance-border: rgba(111, 168, 161, .72);
-  --danmaku-appearance-surface: rgba(24, 45, 43, .96);
+  --danmaku-appearance-accent: #a28ab5;
+  --danmaku-badge-ink: #2a1b38;
+  --danmaku-appearance-ink: #eadff2;
+  --danmaku-appearance-border: rgba(179, 156, 195, .74);
+  --danmaku-appearance-surface: rgba(48, 38, 61, .96);
 }
+:is(.danmaku-chip, .danmaku-history-item)[data-color="ai-blue"] {
+  --danmaku-appearance-accent: #2f80ed;
+  --danmaku-badge-ink: #081a36;
+  --danmaku-appearance-ink: #d0e8ff;
+  --danmaku-appearance-border: #66aaff;
+  --danmaku-appearance-surface: rgba(13, 43, 88, .97);
+}
+.danmaku-rank[data-rank="ai"] {
+  color: #fff1c7;
+  border-color: #d9ad65;
+  background-color: #213993;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 205, 116, .14) 0 1px, transparent 1px 4px),
+    linear-gradient(115deg,
+      #131f59 0%, #243d9b 14%, #3955bf 26%, #5e472a 33%, #2d468e 40%,
+      #192e76 52%, #364fba 65%, #694f32 72%, #243d9b 81%, #182a70 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 146, .64),
+    inset 0 -1px 0 rgba(4, 13, 55, .64),
+    0 0 8px rgba(77, 107, 254, .40);
+  text-shadow: 0 1px 1px rgba(5, 12, 44, .70);
+}
+.danmaku-approved-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  pointer-events: auto;
+  transition: color 160ms cubic-bezier(.22, 1, .36, 1), text-decoration-thickness 160ms ease;
+}
+.danmaku-approved-link:is(:hover, :focus-visible) { color: #9cd3ff; text-decoration-thickness: .13em; }
+.danmaku-approved-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .danmaku-approved-link { transition: none; } }
 :is(.danmaku-chip, .danmaku-history-item)[data-color="hatsune-green"] {
   --danmaku-appearance-accent: #39c5bb;
   --danmaku-badge-ink: #0c2c29;
@@ -1240,18 +1772,132 @@ html.menu-open .danmaku-layer { visibility: hidden; }
   background-color: var(--danmaku-appearance-surface);
   color: var(--danmaku-appearance-ink);
 }
+:is(.danmaku-chip, .danmaku-history-item):is([data-color]:not([data-color="default"]), [data-admin]:not([data-color])) .danmaku-nickname {
+  color: var(--danmaku-appearance-ink);
+}
 .danmaku-chip[data-own][data-color]:not([data-color="default"]) { animation: none; }
 .danmaku-history-item .danmaku-history-text { color: var(--danmaku-appearance-ink, var(--paper, #fff1e3)); }
 .danmaku-history-item[data-moderation] .danmaku-history-text { color: #ff7d91; }
 @media (prefers-reduced-motion: reduce) {
   .danmaku-appearance *, .danmaku-appearance *::before, .danmaku-appearance *::after,
   .danmaku-nickname, .danmaku-rank { transition: none; animation: none; }
-  .danmaku-rank:is([data-rank="owner"], [data-rank="sponsor"]) {
+  .danmaku-rank:is([data-rank="owner"], [data-rank="admin"], [data-rank="moderator"], [data-rank="sponsor"], [data-rank="star-scout"], [data-rank="ai"]) {
     animation: none;
     background-position: 0 0, 50% 0;
   }
+  .danmaku-rank[data-rank="vice-city"] { animation: none; background-position: 0 0, 50% 0; }
+  .danmaku-rank[data-rank="vice-city"]::after { animation: none; opacity: .18; transform: none; }
 }
 /* Let fresh bubbles pass a slowed liked bubble while keeping reaction sparks above both. */
 .danmaku-chip { z-index: 1; }
 .danmaku-chip[data-slow] { z-index: 0; }
 .danmaku-like-spark { z-index: 2; }
+
+.danmaku-thinking {
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .42rem;
+  border: 1px solid #47669b;
+  border-radius: 6px;
+  background: #192742;
+  color: #d0e8ff;
+  font: 650 .68rem/1.25 var(--body, system-ui, sans-serif);
+  pointer-events: none;
+  transition: opacity 180ms cubic-bezier(.2, .75, .3, 1);
+}
+.danmaku-thinking[data-entering] { animation: danmaku-activity-enter 180ms cubic-bezier(.2, .75, .3, 1) both; }
+.danmaku-thinking[data-leaving] {
+  opacity: 0;
+}
+.danmaku-thinking-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.danmaku-thinking-whale {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  inline-size: .875rem;
+  block-size: .875rem;
+  contain: strict;
+}
+.danmaku-thinking-whale svg { inline-size: 100%; block-size: 100%; }
+/* DeepSeek Harness APNG; provenance and MIT terms in danmaku-running-whale.LICENSE.txt. */
+@supports (mask-mode: alpha) and (mask-image: url('')) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .danmaku-thinking-whale::before {
+      position: absolute;
+      inset: 0;
+      content: '';
+      background: currentColor;
+      mask: url('./danmaku-running-whale.png') center / contain no-repeat;
+      mask-mode: alpha;
+    }
+    .danmaku-thinking-whale svg { display: none; }
+  }
+}
+.danmaku-widget > .danmaku-thinking-fallback {
+  /* Match the whole composer pill, not the input column or the adjacent dock controls. */
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 6px + var(--danmaku-quote-offset, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms cubic-bezier(.2, .75, .3, 1), visibility 180ms;
+  pointer-events: none;
+}
+.danmaku-thinking-fallback:empty { display: none; }
+/* The settings, history and mention panels take priority over the summary. */
+.danmaku-widget[data-open="true"]:not(:has(> :is(.danmaku-options, .danmaku-history)[data-open="true"], .danmaku-mentions[data-open="true"])) > .danmaku-thinking-fallback {
+  opacity: 1;
+  visibility: visible;
+}
+.danmaku-widget[data-open="true"]:has(> .danmaku-thinking-fallback:not(:empty)):not(:has(> :is(.danmaku-options, .danmaku-history)[data-open="true"], .danmaku-mentions[data-open="true"])) > .danmaku-composer > .danmaku-status {
+  bottom: calc(100% + 3rem + 14px + var(--danmaku-quote-offset, 0px));
+}
+.danmaku-widget[data-open="true"]:has(> .danmaku-thinking-fallback:not(:empty)):not(:has(> :is(.danmaku-options, .danmaku-history)[data-open="true"], .danmaku-mentions[data-open="true"])) > .danmaku-composer > .danmaku-status[data-tone="bot-reply"] {
+  /* An earlier question can still be running when a separate request is skipped. */
+  z-index: 1;
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-thinking[data-entering], .danmaku-thinking, .danmaku-thinking-fallback { animation: none; transition: none; }
+}
+
+/* Ohjingjing: status layout and separately rendered, click-only answer links. */
+.danmaku-thinking-fallback > .danmaku-activity { inline-size: 100%; }
+.danmaku-chip > .danmaku-activity.is-badge { inline-size: max-content; max-inline-size: min(100%, 16rem); }
+.danmaku-answer-links, .danmaku-answer-source-list {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .48rem;
+  min-inline-size: 0;
+  font-size: .72rem;
+}
+.danmaku-answer-links { margin-block-start: .24rem; }
+.danmaku-answer-source-list { color: var(--muted, #cfc3e9); }
+.danmaku-answer-link {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: .12em .46em;
+  border: 1px solid rgba(162, 196, 248, .38);
+  border-radius: .38rem;
+  background-color: rgba(102, 152, 239, .12);
+  color: #d8ecff;
+  overflow-wrap: anywhere;
+  text-underline-offset: .2em;
+  transition: background-color 160ms cubic-bezier(.22, 1, .36, 1), color 160ms ease;
+}
+.danmaku-answer-link:is(:hover, :focus-visible) { color: #fff; background-color: rgba(102, 152, 239, .3); }
+@media (prefers-reduced-motion: reduce) { .danmaku-answer-link { transition: none; } }

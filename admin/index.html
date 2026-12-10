@@ -4,56 +4,120 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0d1a">
-  <title>LOCAL CONSOLE 账户 · 控制台</title>
+  <title>Ramirinko 账户 · 控制台</title>
+  <meta name="port-tracker-public-origin" content="" />
   <link rel="stylesheet" href="/admin/admin.css">
   <link rel="stylesheet" href="/admin/feedback.css">
   <link rel="stylesheet" href="/admin/sponsors.css">
+  <link rel="stylesheet" href="/admin/downloads.css">
   <link rel="stylesheet" href="/assets/site-topbar.css" />
+  <link rel="stylesheet" href="/assets/site-widgets.css" />
+  <link rel="stylesheet" href="/assets/danmaku.css" />
+  <link rel="stylesheet" href="/assets/danmaku-quote.css" />
+  <link rel="stylesheet" href="/assets/danmaku-mentions.css" />
+  <link rel="stylesheet" href="/assets/danmaku-activity.css" />
+  <link rel="stylesheet" href="/assets/obs-widget.css" />
+  <link rel="stylesheet" href="/assets/player.css" />
+  <link rel="stylesheet" href="/assets/feedback.css" />
+  <script defer src="/assets/vendor/opencc-cn2t-1.4.2.js"></script>
+  <script defer src="/assets/i18n.js" data-i18n-no-picker></script>
+  <script defer src="/assets/i18n-pages.js"></script>
+  <script defer src="/assets/i18n-widgets.js"></script>
   <script defer src="/assets/navigation.js"></script>
+  <script defer src="/assets/site-scrollbars.js"></script>
+  <script defer src="/assets/player.js"></script>
+  <script defer src="/assets/feedback.js"></script>
   <script src="/admin/router.js" defer></script>
+  <script src="/admin/downloads-i18n.js" defer></script>
   <script src="/admin/shell.js" defer></script>
   <script src="/admin/avatar.js" defer></script>
   <script src="/admin/account.js" defer></script>
   <script src="/admin/admin.js" defer></script>
   <script src="/admin/danmaku.js" defer></script>
-  <script src="/admin/rank-tags.js" defer></script>
   <script src="/admin/feedback.js" defer></script>
   <script src="/admin/sponsors.js" defer></script>
-<link rel="stylesheet" href="/assets/demo.css" />
+  <script src="/admin/rank-tags.js" defer></script>
+  <script src="/admin/downloads.js" defer></script>
+  <script defer src="/assets/danmaku-mount.js"></script>
+  <script defer src="/assets/traffic.js"></script>
+  <script defer src="/assets/traffic-history.js"></script>
+  <script defer src="/assets/danmaku-quote.js"></script>
+  <script defer src="/assets/danmaku-mentions-input-guards.js"></script>
+  <script defer src="/assets/danmaku-mentions.js"></script>
+  <script defer src="/assets/danmaku-renderer.js"></script>
+  <script defer src="/assets/danmaku-activity.js"></script>
+  <script defer src="/assets/danmaku-activity-view.js"></script>
+  <script defer src="/assets/danmaku-answer-links.js"></script>
+  <script defer src="/assets/danmaku.js"></script>
+  <script defer src="/assets/obs-import.js"></script>
 </head>
 <body data-admin-page="console">
   <a class="skip-link" href="#main">跳到主内容</a>
   <header class="site-topbar" data-site-topbar="console">
-      <div class="site-nav">
-      <a class="site-brand" href="/" data-site-path="/" aria-label="Port Tracker 主页">
-        <span class="brand-mark demo-brand-mark" aria-hidden="true">VI</span>
+    <aside class="feedback-site-notice" id="siteNoticeStrip" aria-label="网站通知" aria-live="polite" aria-atomic="true" hidden>
+      <div class="feedback-site-notice-inner"><p id="siteNoticeText"></p><button class="feedback-site-notice-close" id="siteNoticeClose" type="button" aria-label="关闭网站通知"><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button></div>
+    </aside>
+    <div class="site-nav">
+      <a class="site-brand" href="https://vi.ramirinko.top/" data-site-path="/" aria-label="Port Tracker 主页">
+        <img class="brand-mark" src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" />
         <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
       </a>
       <nav class="site-primary-nav" aria-label="网站主导航">
-        <a href="/" data-site-path="/">主页</a>
-        <a href="/thanks/" data-site-path="/thanks/">鸣谢</a>
-        <a href="/about/" data-site-path="/about/">关于</a>
+        <a href="https://vi.ramirinko.top/" data-site-path="/">主页</a>
+        <span class="site-forum-placeholder" role="link" aria-disabled="true">论坛 <small>未开放</small></span>
+        <a href="https://vi.ramirinko.top/thanks/" data-site-path="/thanks/">鸣谢</a>
+        <a href="https://vi.ramirinko.top/about/" data-site-path="/about/">关于</a>
       </nav>
       <div class="nav-actions">
+        <button class="nav-action music-toggle" id="musicToggle" type="button" aria-label="音乐播放器" aria-expanded="false" aria-controls="musicPanel">
+          <svg class="ui-icon music-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#music-note" /></svg>
+        </button>
+        <section class="music-panel" id="musicPanel" aria-label="音乐播放器" data-lenis-prevent hidden>
+          <div class="music-now">
+            <span class="music-art" aria-hidden="true"><svg class="ui-icon"><use href="/assets/ui/fluent.svg#music-note" /></svg><img class="music-cover" id="musicCover" width="52" height="52" alt="" referrerpolicy="no-referrer" decoding="async" hidden /></span>
+            <div class="music-meta">
+              <p class="music-title" id="musicTitle">LOADING</p>
+              <p class="music-artist" id="musicArtist">本站音频</p>
+            </div>
+          </div>
+          <div class="music-slider" id="musicProgress" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 / 0:00"><span class="music-slider-track"><span class="music-slider-fill" id="musicProgressFill"></span></span></div>
+          <div class="music-times" aria-hidden="true"><span id="musicElapsed">0:00</span><span id="musicDuration">0:00</span></div>
+          <div class="music-controls">
+            <button class="music-control" id="musicPrev" type="button" aria-label="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="2.2" height="12" rx="1" /><path d="M19 6.9v10.2a.9.9 0 0 1-1.4.75l-8-5.1a.9.9 0 0 1 0-1.5l8-5.1a.9.9 0 0 1 1.4.75Z" /></svg></button>
+            <button class="music-control music-play" id="musicPlay" type="button" aria-label="播放"><svg class="music-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.9v12.2a.9.9 0 0 0 1.37.77l9.9-6.1a.9.9 0 0 0 0-1.54l-9.9-6.1A.9.9 0 0 0 8 5.9Z" /></svg><svg class="music-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.6" height="13" rx="1" /><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" /></svg></button>
+            <button class="music-control" id="musicNext" type="button" aria-label="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.8" y="6" width="2.2" height="12" rx="1" /><path d="M5 6.9v10.2a.9.9 0 0 0 1.4.75l8-5.1a.9.9 0 0 0 0-1.5l-8-5.1A.9.9 0 0 0 5 6.9Z" /></svg></button>
+          </div>
+          <p class="music-notice" id="musicNotice" hidden></p>
+          <ol class="music-list" id="musicList" aria-label="歌单曲目"></ol>
+          <p class="music-source"><a href="https://music.163.com/playlist?id=18632512239" target="_blank" rel="noopener noreferrer">歌单来自网易云音乐</a></p>
+        </section>
+        <a class="nav-action site-account" id="siteAccount" href="/admin/#/account/profile" aria-label="我的账号">
+          <svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#person" /></svg>
+          <span id="siteAccountLabel">我的账号</span>
+          <img class="site-account-avatar" id="siteAccountAvatar" width="36" height="36" crossorigin="use-credentials" alt="" hidden />
+        </a>
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="siteMenu" aria-expanded="false">
           <span class="menu-glyph" aria-hidden="true"><span></span><span></span></span>
         </button>
       </div>
     </div>
+    <audio id="siteMusic" preload="none"></audio>
+    <span id="musicStatus" class="sr-only" aria-live="polite"></span>
   </header>
   <dialog class="chapter-menu" id="siteMenu" aria-labelledby="menuTitle">
-    <div class="menu-backdrop-brand" aria-hidden="true"><span class="brand-mark demo-brand-mark" aria-hidden="true">VI</span></div>
+    <div class="menu-backdrop-brand" aria-hidden="true"><img src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" /></div>
     <div class="menu-panel" data-lenis-prevent>
       <div class="menu-head">
         <div><p class="micro">GTA VI COMMUNITY</p><h2 id="menuTitle">PORT TRACKER</h2></div>
         <button class="menu-close menu-toggle" id="menuClose" type="button" aria-label="关闭网站菜单" autofocus><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button>
       </div>
       <nav class="menu-primary" aria-label="网站菜单链接">
-        <a href="/" data-site-path="/">主页</a>
-        <a href="/thanks/" data-site-path="/thanks/">鸣谢</a>
-        <a href="/about/" data-site-path="/about/">关于</a>
+        <a href="https://vi.ramirinko.top/" data-site-path="/">主页</a>
+        <span class="site-forum-placeholder" role="link" aria-disabled="true">论坛 <small>未开放</small></span>
+        <a href="https://vi.ramirinko.top/thanks/" data-site-path="/thanks/">鸣谢</a>
+        <a href="https://vi.ramirinko.top/about/" data-site-path="/about/">关于</a>
       </nav>
-      <div class="menu-footer"><a class="text-link" href="/feedback/" data-site-path="/feedback/">反馈说明 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></div>
+      <div class="menu-footer"><a class="text-link" href="https://vi.ramirinko.top/feedback/" data-site-path="/feedback/">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a><a class="text-link" href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer">游戏官网 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></div>
     </div>
   </dialog>
   <div class="admin-bootstrap" id="admin-loading" role="status">
@@ -63,8 +127,8 @@
   <div class="layout" id="admin-layout" hidden>
     <div class="sidebar" id="admin-sidebar" data-open="false">
       <div class="sidebar-bar">
-        <a class="brand" href="/admin/" aria-label="LOCAL CONSOLE 控制台首页">
-          <span class="brand-mark">LOCAL CONSOLE</span>
+        <a class="brand" href="/admin/" aria-label="Ramirinko 控制台首页">
+          <span class="brand-mark">RAMIRINKO</span>
           <span class="brand-caption">控制台</span>
         </a>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-drawer">
@@ -154,11 +218,11 @@
                         <label for="profile-avatar-zoom">缩放</label>
                         <input id="profile-avatar-zoom" type="range" min="100" max="400" value="100" aria-label="头像缩放比例">
                         <div class="avatar-actions">
-                          <button class="button" id="profile-avatar-reset" type="button">重置裁切</button>
+                          <button class="button primary" id="profile-avatar-submit" type="button" aria-describedby="profile-avatar-status" disabled>提交头像</button>
                           <button class="button" id="profile-avatar-remove" type="button">移除头像</button>
                         </div>
                       </div>
-                      <p class="hint" id="profile-avatar-status" role="status" aria-live="polite">正在读取头像…</p>
+                      <p class="account-status" id="profile-avatar-status" data-tone="neutral" role="status" aria-live="polite">正在读取头像…</p>
                     </fieldset>
                   </div>
                 </div>
@@ -464,11 +528,148 @@
             <p id="danmaku-scheduled-status" role="status">打开弹幕管理后读取轮播配置。</p>
           </div>
         </section>
+        <section class="danmaku-settings danmaku-inspection" data-danmaku-part="ai-inspection" aria-labelledby="danmaku-inspection-title">
+          <h2 class="visually-hidden" id="danmaku-inspection-title">AI 巡检设置</h2>
+          <form class="danmaku-inspection-form" id="danmaku-inspection-form" method="post" autocomplete="off" novalidate>
+            <div class="danmaku-settings-grid">
+              <fieldset class="danmaku-setting-card" data-inspection-fields disabled>
+                <legend>巡检范围</legend>
+                <label class="danmaku-setting-toggle">
+                  <input id="inspection-enabled" type="checkbox">
+                  <span class="danmaku-setting-copy"><strong>启用 AI 巡检</strong></span>
+                </label>
+                <div class="field danmaku-inspection-cadence">
+                  <label for="inspection-cadence">普通弹幕批次大小（条）</label>
+                  <input id="inspection-cadence" type="number" min="1" max="100" step="1" required aria-describedby="inspection-cadence-hint">
+                  <p class="hint" id="inspection-cadence-hint">每满一个批次送审；优先检查不计入批次。</p>
+                </div>
+                <label class="danmaku-setting-toggle">
+                  <input id="inspection-verify-links" type="checkbox" aria-describedby="inspection-links-hint">
+                  <span class="danmaku-setting-copy">
+                    <strong>链接验证</strong>
+                    <span id="inspection-links-hint">通过才公开。关闭验证或巡检服务不可用时拒绝链接。</span>
+                  </span>
+                </label>
+                <label class="danmaku-setting-toggle">
+                  <input id="inspection-check-digits" type="checkbox">
+                  <span class="danmaku-setting-copy"><strong>优先检查长数字串</strong></span>
+                </label>
+                <label class="danmaku-setting-toggle">
+                  <input id="inspection-check-variants" type="checkbox">
+                  <span class="danmaku-setting-copy"><strong>优先检查同音字和拆字变体</strong></span>
+                </label>
+                <label class="danmaku-setting-toggle">
+                  <input id="inspection-bot-replies" type="checkbox" aria-describedby="inspection-bot-hint">
+                  <span class="danmaku-setting-copy">
+                    <strong>允许哦鲸鲸回答</strong>
+                    <span id="inspection-bot-hint">仅回答通过检查的站点相关提问。</span>
+                  </span>
+                </label>
+              </fieldset>
+              <fieldset class="danmaku-setting-card" data-inspection-fields disabled>
+                <legend>AI 服务</legend>
+                <dl class="danmaku-inspection-key">
+                  <dt>提供方</dt>
+                  <dd id="inspection-provider">尚未读取</dd>
+                </dl>
+                <dl class="danmaku-inspection-key">
+                  <dt>API 密钥</dt>
+                  <dd id="inspection-key-state">尚未读取</dd>
+                </dl>
+                <p class="hint">在部署环境中配置密钥。</p>
+                <p class="hint danmaku-inspection-reveal" id="inspection-native-skills" hidden>巡检与问答技能随站点部署。</p>
+                <div class="field danmaku-inspection-reveal" id="inspection-dsh-address-field" hidden>
+                  <label for="inspection-dsh-address">DSH 本机地址</label>
+                  <input id="inspection-dsh-address" type="url" maxlength="96" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:10101" aria-describedby="inspection-dsh-address-hint">
+                  <p class="hint" id="inspection-dsh-address-hint">仅接受网站服务器的回环地址，不含路径。</p>
+                </div>
+                <div class="field danmaku-inspection-reveal" id="inspection-session-field" hidden>
+                  <label for="inspection-session">纪检会话 ID</label>
+                  <input id="inspection-session" type="text" maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="off">
+                </div>
+                <div class="field danmaku-inspection-reveal" id="inspection-maintenance-session-field" hidden>
+                  <label for="inspection-maintenance-session">维护 agent 会话 ID（可选）</label>
+                  <input id="inspection-maintenance-session" type="text" maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="off">
+                </div>
+              </fieldset>
+            </div>
+            <details class="api-help danmaku-inspection-details" id="inspection-policy">
+              <summary>置信度与递增禁言</summary>
+              <fieldset class="danmaku-inspection-detail-body" data-inspection-fields disabled>
+                <legend class="visually-hidden">自动处置规则</legend>
+                <p class="hint" id="inspection-policy-summary">读取后显示当前规则。</p>
+                <div class="danmaku-inspection-policy-grid">
+                  <div class="field">
+                    <label for="inspection-link-confidence">链接通过（%）</label>
+                    <input id="inspection-link-confidence" type="number" min="90" max="100" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-warn-confidence">警告（%）</label>
+                    <input id="inspection-warn-confidence" type="number" min="75" max="100" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-mute-confidence">计入违规及禁言（%）</label>
+                    <input id="inspection-mute-confidence" type="number" min="95" max="100" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-repeat-window">重复违规统计（天）</label>
+                    <input id="inspection-repeat-window" type="number" min="1" max="30" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-mute-first">首次禁言（分钟）</label>
+                    <input id="inspection-mute-first" type="number" min="1" max="1440" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-mute-second">第二次禁言（分钟）</label>
+                    <input id="inspection-mute-second" type="number" min="1" max="1440" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="inspection-mute-third">第三次及以后（分钟）</label>
+                    <input id="inspection-mute-third" type="number" min="1" max="1440" step="1" required>
+                  </div>
+                </div>
+                <p class="hint">首次高置信违规只警告。政治讨论、批评和观点分歧不构成违规；不执行永久封禁。</p>
+              </fieldset>
+            </details>
+            <p class="field-error danmaku-inspection-reveal" id="inspection-error" role="alert" hidden></p>
+            <div class="danmaku-settings-actions">
+              <span class="state" id="inspection-state" data-state="normal" role="status">尚未读取</span>
+              <button type="button" class="button" id="inspection-reload" disabled><svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-clockwise"></use></svg>重新读取</button>
+              <button type="submit" class="button primary" id="inspection-save" disabled>保存设置</button>
+            </div>
+          </form>
+          <div class="feedback danmaku-feedback danmaku-settings-feedback" id="inspection-feedback" data-tone="neutral">
+            <p id="inspection-status" role="status">尚未读取巡检设置。</p>
+            <a class="danmaku-inspection-reveal" id="inspection-login" href="/admin/login" target="_blank" rel="noopener" hidden>在新标签页重新登录</a>
+          </div>
+          <details class="api-help danmaku-inspection-details">
+            <summary>连接检查与巡检技能</summary>
+            <div class="danmaku-inspection-detail-body">
+              <div class="danmaku-inspection-tools" role="group" aria-label="AI 服务操作">
+                <button class="button" id="inspection-health" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#checkmark"></use></svg>检查连接</button>
+                <button class="button danmaku-inspection-reveal" id="inspection-install" type="button" disabled hidden><svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-down"></use></svg>安装巡检技能</button>
+                <button class="button danger danmaku-inspection-reveal" id="inspection-uninstall" type="button" disabled hidden><svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss"></use></svg>卸载巡检技能</button>
+              </div>
+              <p class="hint" id="inspection-dsh-status" role="status">读取设置后可检查连接。</p>
+            </div>
+          </details>
+          <details class="api-help danmaku-inspection-details" id="inspection-audit">
+            <summary>审核记录</summary>
+            <div class="danmaku-inspection-detail-body">
+              <div class="danmaku-inspection-audit-toolbar">
+                <p class="hint" id="inspection-audit-status" role="status" aria-atomic="true">尚未读取。</p>
+                <button class="button" id="inspection-audit-refresh" type="button" aria-controls="inspection-audit-list"><svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-clockwise"></use></svg>刷新记录</button>
+              </div>
+              <ul class="danmaku-inspection-audit-list" id="inspection-audit-list" role="list" aria-label="最近审核记录" hidden></ul>
+            </div>
+          </details>
+        </section>
         <div class="danmaku-records" data-danmaku-part="records">
         <div class="mode-switch danmaku-tabs" id="danmaku-tabs" role="tablist" aria-label="弹幕管理分区">
           <button type="button" id="danmaku-tab-mutes" role="tab" aria-selected="true" aria-controls="danmaku-panel-mutes">禁言记录</button>
           <button type="button" id="danmaku-tab-messages" role="tab" aria-selected="false" aria-controls="danmaku-panel-messages" tabindex="-1">近期弹幕</button>
           <button type="button" id="danmaku-tab-history" role="tab" aria-selected="false" aria-controls="danmaku-panel-history" tabindex="-1">历史弹幕</button>
+          <button type="button" id="danmaku-tab-review" role="tab" aria-selected="false" aria-controls="danmaku-panel-review" tabindex="-1" data-i18n="admin.danmaku.review.tab">屏蔽词复核</button>
           <button type="button" id="danmaku-tab-words" role="tab" aria-selected="false" aria-controls="danmaku-panel-words" tabindex="-1">违禁词</button>
         </div>
         <div class="feedback danmaku-feedback" id="danmaku-feedback" data-tone="neutral">
@@ -487,6 +688,25 @@
           <div class="danmaku-history-more">
             <p id="danmaku-history-status" role="status" aria-live="polite"></p>
             <button type="button" class="button" id="danmaku-history-more-button" aria-controls="danmaku-history" hidden>加载更早弹幕</button>
+          </div>
+        </div>
+        <div class="danmaku-panel" id="danmaku-panel-review" role="tabpanel" aria-labelledby="danmaku-tab-review" tabindex="0" hidden>
+          <p class="danmaku-history-note" data-i18n="admin.danmaku.review.note">命中启用词库的弹幕不会进入公开流。可在此查看待审和已处理记录；封禁会撤下弹幕，并按你选择的时长禁言。</p>
+          <div class="danmaku-review-toolbar">
+            <div class="field">
+              <label for="danmaku-review-filter" data-i18n="admin.danmaku.review.filter.label">记录状态</label>
+              <select id="danmaku-review-filter" aria-label="筛选屏蔽词复核记录" data-i18n-aria-label="admin.danmaku.review.filter.label">
+                <option value="all" data-i18n="admin.danmaku.review.filter.all">全部复核记录</option>
+                <option value="pending" data-i18n="admin.danmaku.review.filter.pending">待复核</option>
+                <option value="released" data-i18n="admin.danmaku.review.filter.released">已放行</option>
+                <option value="banned" data-i18n="admin.danmaku.review.filter.banned">已封禁</option>
+              </select>
+            </div>
+          </div>
+          <ul class="danmaku-list danmaku-review-list" id="danmaku-review" role="list" aria-label="屏蔽词复核历史" data-i18n-aria-label="admin.danmaku.review.tab"></ul>
+          <div class="danmaku-history-more">
+            <p id="danmaku-review-status" role="status" aria-live="polite">打开本页后读取最近复核记录。</p>
+            <button type="button" class="button" id="danmaku-review-more-button" aria-controls="danmaku-review" data-i18n="admin.danmaku.review.more" hidden>载入较早记录</button>
           </div>
         </div>
         <div class="danmaku-panel" id="danmaku-panel-words" role="tabpanel" aria-labelledby="danmaku-tab-words" hidden>
@@ -717,8 +937,133 @@
         </section>
       </div>
       </section>
+
+      <section id="downloads-view" data-shell-view aria-labelledby="downloads-title" hidden>
+        <header class="page-heading">
+          <p class="eyebrow" data-shell-eyebrow>CONTENT / 09 FILE LINKS</p>
+          <h1 id="downloads-title" tabindex="-1" data-shell-title>文件直链</h1>
+          <p data-downloads-text="intro">上传后会生成主站下载链接。知道链接的人都能下载，请勿上传私密文件。</p>
+        </header>
+
+        <section class="panel downloads-panel" aria-labelledby="downloads-upload-title">
+          <div class="downloads-panel-heading">
+            <h2 id="downloads-upload-title" data-downloads-text="uploadTitle">上传文件</h2>
+            <p class="hint" id="downloads-limit">每次上传一个文件，格式不限，最大 50 MiB。</p>
+          </div>
+          <form id="downloads-upload-form" method="post">
+            <input id="downloads-file" type="file" hidden>
+            <div class="downloads-upload-actions">
+              <button class="button" id="downloads-choose" type="button" aria-describedby="downloads-limit downloads-upload-status" disabled>
+                <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#document"></use></svg>
+                <span data-downloads-text="choose">选择文件</span>
+              </button>
+              <p class="downloads-selection" role="status" aria-atomic="true">
+                <bdi id="downloads-selection-name">未选择文件</bdi>
+                <span class="hint" id="downloads-selection-size" hidden></span>
+              </p>
+              <button class="button primary" id="downloads-upload" type="submit" disabled data-downloads-text="upload">上传</button>
+            </div>
+            <div class="downloads-progress downloads-reveal" id="downloads-progress-area" hidden>
+              <div class="downloads-progress-label">
+                <label for="downloads-progress" data-downloads-text="progress">上传进度</label>
+                <span id="downloads-percent" aria-hidden="true">0%</span>
+              </div>
+              <progress id="downloads-progress" max="100" value="0"></progress>
+            </div>
+            <p class="downloads-status" id="downloads-upload-status" role="status" aria-atomic="true"></p>
+          </form>
+        </section>
+
+        <section class="panel downloads-panel" aria-labelledby="downloads-list-title">
+          <div>
+            <div class="panel-heading">
+              <div>
+                <h2 id="downloads-list-title" tabindex="-1" data-downloads-text="listTitle">已上传文件</h2>
+                <p class="hint downloads-reveal" id="downloads-catalog-count" hidden></p>
+              </div>
+              <div class="downloads-list-actions">
+                <a class="button quiet downloads-catalog-link downloads-reveal" id="downloads-catalog-link" target="_blank" rel="noopener noreferrer" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right"></use></svg>
+                  <span data-downloads-text="catalogLink">公开下载页</span>
+                </a>
+                <button class="button quiet" id="downloads-refresh" type="button" aria-controls="downloads-list" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-clockwise"></use></svg>
+                  <span data-downloads-text="refresh">刷新列表</span>
+                </button>
+              </div>
+            </div>
+            <p class="downloads-status" id="downloads-list-status" role="status" aria-atomic="true"></p>
+          </div>
+          <span class="visually-hidden" id="downloads-listing-hint" data-downloads-text="listingHint">从下载页隐藏后，直链仍可用。</span>
+          <p class="empty-state downloads-empty downloads-reveal" id="downloads-empty" role="status" data-downloads-text="empty" hidden>还没有文件。上传后，可在这里复制下载链接。</p>
+          <ul class="downloads-list" id="downloads-list" role="list" aria-labelledby="downloads-list-title" aria-busy="false" hidden></ul>
+          <template id="downloads-row-template">
+            <li class="downloads-row">
+              <div class="downloads-file-info">
+                <span class="downloads-file-icon" aria-hidden="true">
+                  <svg class="icon"><use href="/assets/ui/fluent.svg#document"></use></svg>
+                </span>
+                <div class="downloads-file-details">
+                  <bdi class="downloads-file-name"></bdi>
+                  <div class="downloads-file-meta">
+                    <span class="downloads-file-size"></span><time></time>
+                    <span class="downloads-file-count" data-downloads-title="downloadCountHint"></span>
+                  </div>
+                  <label class="downloads-listing" data-downloads-title="listingHint">
+                    <input class="downloads-listed" type="checkbox">
+                    <span data-downloads-text="listingToggle">在下载页显示</span>
+                  </label>
+                </div>
+              </div>
+              <div class="downloads-row-actions">
+                <button class="button downloads-copy" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#copy"></use></svg>
+                  <span data-downloads-text="copy">复制链接</span>
+                </button>
+                <a class="button quiet downloads-download" download rel="noreferrer">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-down"></use></svg>
+                  <span data-downloads-text="download">下载</span>
+                </a>
+                <button class="button quiet downloads-delete" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss"></use></svg>
+                  <span data-downloads-text="delete">删除</span>
+                </button>
+              </div>
+            </li>
+          </template>
+        </section>
+
+        <dialog class="account-dialog downloads-dialog" id="downloads-delete-dialog" aria-labelledby="downloads-delete-title" aria-describedby="downloads-delete-name downloads-delete-description">
+          <div class="account-dialog-inner">
+            <h2 id="downloads-delete-title" data-downloads-text="deleteTitle">删除文件？</h2>
+            <p class="downloads-dialog-filename"><bdi id="downloads-delete-name"></bdi></p>
+            <p id="downloads-delete-description" data-downloads-text="deleteDescription">删除后，下载链接会失效，且无法恢复文件。</p>
+            <p class="downloads-status" id="downloads-delete-status" role="status" aria-atomic="true"></p>
+            <div class="account-dialog-actions">
+              <button class="button" id="downloads-delete-cancel" type="button" autofocus data-downloads-text="cancel">取消</button>
+              <button class="button danger" id="downloads-delete-confirm" type="button" data-downloads-text="delete">删除</button>
+            </div>
+          </div>
+        </dialog>
+
+        <dialog class="account-dialog downloads-dialog" id="downloads-copy-dialog" aria-labelledby="downloads-copy-title" aria-describedby="downloads-copy-help">
+          <div class="account-dialog-inner">
+            <h2 id="downloads-copy-title" data-downloads-text="copyTitle">手动复制链接</h2>
+            <p id="downloads-copy-help" data-downloads-text="copyHelp">无法自动复制。请选中链接，用系统的复制命令复制。</p>
+            <div class="field">
+              <label for="downloads-link" data-downloads-text="link">下载链接</label>
+              <input id="downloads-link" dir="ltr" type="text" readonly autocomplete="off" spellcheck="false">
+            </div>
+            <div class="account-dialog-actions">
+              <button class="button" id="downloads-copy-select" type="button" data-downloads-text="selectLink">全选链接</button>
+              <button class="button quiet" id="downloads-copy-close" type="button" data-downloads-text="close">关闭</button>
+            </div>
+          </div>
+        </dialog>
+      </section>
     </main>
   </div>
+  <div data-danmaku-mount data-traffic-mount></div>
   <template id="feedback-card-template">
     <li class="feedback-card" tabindex="-1">
       <div class="feedback-card-heading">

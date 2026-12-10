@@ -3,7 +3,10 @@
 
   const byId = id => document.getElementById(id);
   const endpoint = '/api/admin/session';
+  const logoutHash = '#/account/logout';
   const profileEndpoint = '/api/admin/account/profile';
+  const profileDraftMessage = '资料有未保存的修改。';
+  const avatarDraftMessage = '头像有未提交的修改。';
 
   function diagnosticId(response, body) {
     const candidates = [response?.headers?.get('X-Request-ID'), body?.requestId];
@@ -124,7 +127,7 @@
     };
   }
 
-  function applyProfile(profile, { changed = false } = {}) {
+  async function applyProfile(profile, { changed = false } = {}) {
     const value = projectProfile(profile);
     byId('profile-username').value = value.username;
     const uid = byId('account-uid');
@@ -134,9 +137,11 @@
     byId('profile-email').value = value.email;
     byId('account-role').textContent = roleLabel(value.role);
     byId('account-role').dataset.role = value.role;
-    avatarCropper?.setValue(value.avatar);
+    setStatus(byId('profile-avatar-status'), 'neutral', '');
+    await avatarCropper?.setValue(value.avatar);
     savedProfile = { nickname: value.nickname, email: value.email, avatar: value.avatar };
     byId('profile-save').disabled = true;
+    byId('profile-avatar-submit').disabled = true;
     account = { ...account, ...value };
     updateCapabilities();
     revealRoleNavigation();
@@ -404,7 +409,7 @@
     setStatus(byId('profile-status'), 'neutral', '正在读取个人资料…');
     try {
       const result = await request(profileEndpoint);
-      applyProfile(result?.account);
+      await applyProfile(result?.account);
       setStatus(byId('profile-status'), 'neutral', '资料已读取。');
     } catch (error) {
       announceError(byId('profile-status'), error, '读取个人资料失败。');
@@ -416,9 +421,13 @@
     if (!savedProfile) return false;
     const nickname = byId('profile-nickname').value.trim();
     const email = byId('profile-email').value.trim();
-    const dirty = nickname !== savedProfile.nickname || email !== savedProfile.email || avatarCropper.value !== savedProfile.avatar;
+    const avatarDirty = avatarCropper.value !== savedProfile.avatar;
+    const dirty = nickname !== savedProfile.nickname || email !== savedProfile.email || avatarDirty;
+    const status = byId('profile-status');
+    byId('profile-avatar-submit').disabled = profileBusy || !avatarDirty || !avatarCropper.value;
     byId('profile-save').disabled = profileBusy || !dirty || !nickname || !byId('profile-email').checkValidity();
-    if (dirty && byId('profile-status').dataset.tone !== 'error') setStatus(byId('profile-status'), 'neutral', '资料有未保存的修改。');
+    if (!profileBusy && dirty && status.dataset.tone !== 'error') setStatus(status, 'neutral', profileDraftMessage);
+    if (!dirty && status.textContent === profileDraftMessage) setStatus(status, 'neutral', '资料已读取。');
     return dirty;
   }
 
@@ -433,13 +442,37 @@
     if (email !== savedProfile.email) body.email = email;
     if (nextAvatar !== savedProfile.avatar) body.avatar = nextAvatar || null;
     profileBusy = true;
-    byId('profile-save').disabled = true;
+    syncProfileForm();
     setStatus(byId('profile-status'), 'neutral', '正在保存个人资料…');
     try {
       const result = await request(profileEndpoint, { method: 'PATCH', body });
-      applyProfile(result?.account, { changed: true });
+      await applyProfile(result?.account, { changed: true });
     } catch (error) {
       announceError(byId('profile-status'), error, '保存个人资料失败。');
+    } finally {
+      profileBusy = false;
+      syncProfileForm();
+    }
+  }
+
+  async function saveAvatar() {
+    const avatar = avatarCropper?.value;
+    if (!savedProfile || profileBusy || !avatar || avatar === savedProfile.avatar) return;
+    const status = byId('profile-avatar-status');
+    profileBusy = true;
+    syncProfileForm();
+    setStatus(status, 'neutral', '正在提交头像…');
+    try {
+      const result = await request(profileEndpoint, { method: 'PATCH', body: { avatar } });
+      const { avatar: storedAvatar } = projectProfile(result?.account);
+      if (!storedAvatar.startsWith('data:image/png;base64,')) throw new Error('服务器未确认这次头像修改，请重试。');
+      // Keep the current crop editable; the server may strip metadata from its PNG copy.
+      savedProfile.avatar = avatar;
+      account = { ...account, avatar: storedAvatar };
+      if (avatarCropper.value === avatar) setStatus(status, 'success', '头像已保存。');
+      else setStatus(status, 'neutral', avatarCropper.value ? avatarDraftMessage : '已移除头像。');
+    } catch (error) {
+      announceError(status, error, '提交头像失败，请重试。');
     } finally {
       profileBusy = false;
       syncProfileForm();
@@ -545,10 +578,10 @@
     }
   }
 
-  async function logout() {
+  async function logout(status = byId('shell-status')) {
     const button = byId('logout');
-    if (!button || button.disabled) return;
-    if (window.AdminShell && !window.AdminShell.confirmLeave('退出登录')) return;
+    if (!initialized || !button || button.disabled) return false;
+    if (window.AdminShell && !window.AdminShell.confirmLeave('退出登录')) return false;
     button.disabled = true;
     try {
       const response = await fetch(endpoint, {
@@ -557,11 +590,80 @@
       });
       if (!response.ok) throw new Error('退出登录未能完成。');
       window.location.replace('/admin/login');
+      return true;
     } catch (error) {
       button.disabled = false;
-      const status = byId('shell-status');
       setStatus(status, 'error', error.message || '无法确认退出，请检查连接后重试。');
+      return false;
     }
+  }
+
+  function createLogoutDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'account-logout-dialog';
+    dialog.className = 'account-dialog';
+    dialog.setAttribute('aria-labelledby', 'account-logout-title');
+    dialog.setAttribute('aria-describedby', 'account-logout-description');
+    const inner = document.createElement('div');
+    inner.className = 'account-dialog-inner';
+    const title = document.createElement('h2');
+    title.id = 'account-logout-title';
+    title.textContent = '退出登录？';
+    const description = document.createElement('p');
+    description.id = 'account-logout-description';
+    description.textContent = '退出后需要重新登录。';
+    const status = document.createElement('p');
+    status.id = 'account-logout-status';
+    status.className = 'shell-status';
+    status.setAttribute('role', 'status');
+    const actions = document.createElement('div');
+    actions.className = 'account-dialog-actions';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.autofocus = true;
+    cancel.className = 'button';
+    cancel.textContent = '取消';
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.className = 'button danger';
+    confirm.textContent = '退出登录';
+    actions.append(cancel, confirm);
+    inner.append(title, description, status, actions);
+    dialog.append(inner);
+    document.body.append(dialog);
+
+    let pending = false;
+    cancel.addEventListener('click', () => { if (!pending) dialog.close(); });
+    dialog.addEventListener('cancel', event => { if (pending) event.preventDefault(); });
+    confirm.addEventListener('click', async () => {
+      if (!dialog.open || pending) return;
+      pending = true;
+      for (const button of [cancel, confirm]) button.setAttribute('aria-disabled', 'true');
+      setStatus(status, 'neutral', '正在退出…');
+      if (await logout(status)) return;
+      pending = false;
+      for (const button of [cancel, confirm]) button.removeAttribute('aria-disabled');
+      if (status.dataset.tone !== 'error') setStatus(status, 'neutral', '');
+    });
+    return dialog;
+  }
+
+  function requestLogout() {
+    if (!initialized || !byId('logout')) return;
+    const dialog = byId('account-logout-dialog') || createLogoutDialog();
+    if (dialog.open) return;
+    setStatus(byId('account-logout-status'), 'neutral', '');
+    dialog.showModal();
+  }
+
+  function handleLogoutHash() {
+    if (!initialized || window.location?.hash !== logoutHash) return;
+    // Consume the intent before the shell resolves the view. Only the dialog button can submit it.
+    const defaultPath = capabilities.canUseProfile ? '/account/profile' : window.AdminRouter.defaultPath(capabilities);
+    const path = window.AdminShell?.current?.path || defaultPath;
+    if (path) history.replaceState(history.state, '', `#${path}`);
+    (byId('siteAccountToggle') || byId('logout'))?.focus({ preventScroll: true });
+    requestLogout();
   }
 
   function revealRoleNavigation() {
@@ -639,17 +741,30 @@
       xInput: byId('profile-avatar-x'),
       yInput: byId('profile-avatar-y'),
       zoomInput: byId('profile-avatar-zoom'),
-      resetButton: byId('profile-avatar-reset'),
       removeButton: byId('profile-avatar-remove'),
       status: byId('profile-avatar-status'),
-      onChange: () => { if (savedProfile) syncProfileForm(); },
+      onChange: () => {
+        if (!savedProfile) return;
+        const status = byId('profile-avatar-status');
+        if (avatarCropper.value !== savedProfile.avatar) {
+          const message = avatarCropper.value ? avatarDraftMessage : '已移除头像。';
+          if (status.textContent !== message) setStatus(status, 'neutral', message);
+        } else if (status.dataset.tone === 'error' || status.textContent === avatarDraftMessage) {
+          setStatus(status, 'neutral', '当前头像。选择新图片可重新裁切。');
+        }
+        syncProfileForm();
+      },
       onError: message => setStatus(byId('profile-status'), 'error', message),
     });
   }
 
   function bindConsole() {
-    byId('logout')?.addEventListener('click', logout);
+    const logoutButton = byId('logout');
+    logoutButton?.addEventListener('click', requestLogout);
+    const menuLogout = byId('siteAccountLogout');
+    if (logoutButton && menuLogout && !menuLogout.hidden) logoutButton.hidden = true;
     if (!byId('admin-layout')) return;
+    window.addEventListener('hashchange', handleLogoutHash);
     byId('accounts-reload').addEventListener('click', () => loadAccounts());
     byId('accounts-search').addEventListener('input', renderAccountRows);
     byId('account-dialog-confirm-action').addEventListener('click', performAccountAction);
@@ -676,6 +791,7 @@
     byId('create-account-form').addEventListener('submit', createAccount);
     byId('profile-form').addEventListener('input', syncProfileForm);
     byId('profile-form').addEventListener('submit', saveProfile);
+    byId('profile-avatar-submit').addEventListener('click', saveAvatar);
     byId('profile-email').addEventListener('change', () => { if (savedProfile) syncProfileForm(); });
     byId('profile-retry').addEventListener('click', () => {
       byId('profile-retry').hidden = true;
@@ -748,7 +864,10 @@
       installAvatarCropper();
       revealRoleNavigation();
       registerViews();
-      if (isIndex && accountMode && !capabilities.forced) await loadProfile();
+      if (isIndex) {
+        handleLogoutHash();
+        if (accountMode && !capabilities.forced) await loadProfile();
+      }
     } catch (error) {
       if (error.status === 401) {
         window.location.replace('/admin/login');
@@ -773,7 +892,7 @@
     ready, get initialized() { return initialized; }, get accountMode() { return accountMode; }, get account() { return account; },
     get capabilities() { return capabilities; }, get canEdit() { return canEdit; },
     get canModerate() { return canModerate; }, get canManageAccounts() { return canManageAccounts; },
-    get canCreateAccounts() { return canCreateAccounts; }, refreshAccount: loadProfile, logout,
+    get canCreateAccounts() { return canCreateAccounts; }, refreshAccount: loadProfile, logout, requestLogout,
   };
   window.AdminAccount = accountApi;
   initialize().then(initializeStandalone);

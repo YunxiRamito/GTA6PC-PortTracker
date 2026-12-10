@@ -109,7 +109,8 @@ summary::marker { color: var(--accent); }
 :is(h1, h2, h3, p, main, section, li)[tabindex='-1']:focus { outline: none; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 .icon { width: 1.125em; height: 1.125em; flex: 0 0 auto; fill: currentColor; vertical-align: -.2em; }
-.visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+.visually-hidden,
+[data-traffic-mount] .traffic-summary > .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 
 .skip-link {
   position: fixed;
@@ -481,6 +482,23 @@ input[type='checkbox']:focus-visible { outline: 2px solid var(--focus); outline-
 .extra summary, .recovery summary, .api-help summary { padding: var(--space-1) 0; font-size: var(--text-sm); }
 .extra[open] > .field-grid, .recovery-body { margin-top: var(--space-3); }
 .recovery-body > p { margin-bottom: var(--space-3); }
+.translation-editor { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--line); }
+.translation-editor > summary {
+  padding-block: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  transition: color var(--fast) var(--ease);
+}
+.translation-editor[open] > summary { color: var(--text); }
+.translation-editor-body, .external-progress-editor { display: grid; gap: var(--space-2); min-width: 0; }
+.field-grid.section-content:has(> .translation-editor) { animation: appear 200ms var(--ease) both; }
+.field-grid.section-content.is-leaving:has(> .translation-editor) { animation: depart 150ms var(--ease) both; }
+.translation-editor-body > .field-grid, .translation-language > .field-grid { gap: var(--space-3); }
+.translation-language { margin: 0; padding: 0; border: 0; }
+.translation-language > legend { margin-bottom: var(--space-2); padding: 0; color: var(--muted); }
+.translation-language:not(.field-wide) > .field-grid { grid-template-columns: minmax(0, 1fr); }
+.translation-language .field { gap: var(--space-1); }
 .port-progress { animation: appear 220ms var(--ease) both; }
 .port-progress .section-content { display: grid; gap: var(--space-3); padding-top: var(--space-2); }
 .private-repositories { min-width: 0; }
@@ -768,6 +786,7 @@ details[open]::details-content { opacity: 1; overflow: visible; }
 #danmaku-view [data-danmaku-part] { display: none; }
 #danmaku-view[data-part='records'] [data-danmaku-part='records'],
 #danmaku-view[data-part='settings'] [data-danmaku-part='settings'],
+#danmaku-view[data-part='ai-inspection'] [data-danmaku-part='ai-inspection'],
 #danmaku-view[data-part='scheduled'] [data-danmaku-part='scheduled'] { display: grid; }
 #danmaku-view[data-part='records'] .danmaku-records { display: block; }
 #danmaku-view:not([data-part='records']) .danmaku-records-only { display: none; }
@@ -824,6 +843,50 @@ details[open]::details-content { opacity: 1; overflow: visible; }
 .danmaku-scheduled-messages-field textarea { min-height: 7rem; }
 .danmaku-scheduled-count { color: var(--subtle); font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: end; }
 .danmaku-scheduled-count[data-invalid='true'] { color: var(--danger); }
+.danmaku-inspection,
+.danmaku-inspection-form { display: grid; gap: var(--space-3); min-width: 0; }
+.danmaku-inspection .danmaku-setting-card {
+  transition: border-color var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+.danmaku-inspection .danmaku-setting-card:focus-within { border-color: var(--line-strong); }
+.danmaku-inspection-cadence { max-width: 19rem; }
+.danmaku-inspection-key { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; }
+.danmaku-inspection-key dt { font-weight: 700; }
+.danmaku-inspection-key dd { margin: 0; color: var(--muted); }
+.danmaku-inspection-details { margin: 0; }
+.danmaku-inspection-detail-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 0;
+}
+.danmaku-inspection-policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3) var(--space-4); }
+.danmaku-inspection-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.danmaku-inspection-tools .button { max-width: 100%; white-space: normal; }
+.danmaku-inspection-audit-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.danmaku-inspection-audit-toolbar .hint { min-width: 0; overflow-wrap: anywhere; }
+.danmaku-inspection-audit-list { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.danmaku-inspection-audit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  animation: appear 180ms var(--ease) both;
+}
+.danmaku-inspection-audit-row strong { font-size: var(--text-sm); }
+.danmaku-inspection-audit-row time, .danmaku-inspection-audit-row code { color: var(--subtle); font-size: var(--text-xs); }
+.danmaku-inspection-audit-row code { grid-column: 1 / -1; user-select: all; }
+.danmaku-inspection-audit-row[data-result='rejected'] strong { color: var(--danger); }
+.danmaku-inspection-audit-row[data-result='approved'] strong { color: var(--success); }
+.danmaku-ai-badge { color: #8cc6ff; font-weight: 700; }
+.danmaku-inspection .hint[data-tone='error'] { color: var(--danger); }
+.danmaku-inspection .hint[data-tone='success'] { color: var(--success); }
+.danmaku-inspection-reveal:not([hidden]) { animation: appear 200ms var(--ease) both; }
+.danmaku-inspection-reveal.is-leaving { pointer-events: none; animation: depart 160ms var(--ease) both; }
 .danmaku-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 34rem); margin-bottom: var(--space-1); }
 .danmaku-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .danmaku-panel:not([hidden]) { animation: appear 220ms var(--ease) both; }
@@ -849,6 +912,12 @@ details[open]::details-content { opacity: 1; overflow: visible; }
 .danmaku-recent-row .danmaku-message { padding: 0; background: transparent; }
 .danmaku-recent-row .danmaku-meta { margin-top: var(--space-1); }
 .danmaku-recent-row[data-admin='true'] .danmaku-message, .danmaku-admin-badge { color: var(--focus); font-weight: 700; }
+.danmaku-review-row { border-color: var(--line-strong); background: var(--surface-2); }
+.danmaku-review-copy { display: grid; gap: var(--space-2); min-width: 0; }
+.danmaku-review-copy .danmaku-message { border-inline-start: 3px solid var(--warning-line); }
+.danmaku-review-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.danmaku-review-actions .button { flex: 1 1 9rem; }
+.danmaku-review-decide .danmaku-mute-choices { max-width: 32rem; }
 .danmaku-history-note { margin-top: var(--space-3); color: var(--subtle); font-size: var(--text-sm); }
 .danmaku-history-list { margin-top: var(--space-2); }
 .danmaku-history-identity { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
@@ -1016,6 +1085,8 @@ details[open]::details-content { opacity: 1; overflow: visible; }
   .danmaku-mute-choice select { grid-column: auto; }
   .danmaku-scheduled-interval { max-width: none; }
   .danmaku-settings-actions > .button { flex: 1 1 9rem; }
+  .danmaku-inspection-tools .button { flex: 1 1 8rem; }
+  .danmaku-inspection-audit-row { grid-template-columns: minmax(0, 1fr); }
   .conflict-panel { grid-template-columns: minmax(0, 1fr); }
   .account-panel-heading { flex-wrap: wrap; }
   .account-identity-meta { justify-content: flex-start; }

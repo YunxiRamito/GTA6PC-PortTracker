@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10111f" />
+<meta name="port-page-csp" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://p.qlogo.cn https://*.music.126.net; font-src 'self'; media-src 'self' https://music.163.com https://*.music.126.net; connect-src 'self' https://api.mymemory.translated.net https://api.ramirinko.top https://dl.ramirinko.top; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" />
+<meta name="description" data-i18n-content="pages.launcher.description" content="Launcher VI 是您的随身 WinUI 启动器，可通过兼容的社区移植版本在 Windows 上启动 Xbox 游戏。" />
+<title data-i18n="pages.launcher.title">Launcher VI · Ramirinko 启动器</title>
+<link rel="icon" href="/assets/ui/vi-favicon.png" type="image/png" />
+<link rel="preload" href="/assets/ui/barlow-condensed-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/styles.css" /><link rel="stylesheet" href="/assets/launcher.css" /><link rel="stylesheet" href="/assets/site-topbar.css" /><link rel="stylesheet" href="/assets/i18n.css" /><link rel="stylesheet" href="/assets/public-navigation.css" /><link rel="stylesheet" href="/assets/site-widgets.css" /><link rel="stylesheet" href="/assets/danmaku.css" /><link rel="stylesheet" href="/assets/danmaku-quote.css" /><link rel="stylesheet" href="/assets/danmaku-mentions.css" /><link rel="stylesheet" href="/assets/danmaku-activity.css" /><link rel="stylesheet" href="/assets/player.css" /><link rel="stylesheet" href="/assets/feedback.css" />
+<script defer src="/assets/vendor/opencc-cn2t-1.4.2.js"></script><script defer src="/assets/i18n.js"></script><script defer src="/assets/i18n-pages.js"></script><script defer src="/assets/i18n-widgets.js"></script><script defer src="/assets/public-navigation.js"></script><script defer src="/assets/site-scrollbars.js"></script><script defer src="/assets/traffic.js"></script><script defer src="/assets/traffic-history.js"></script><script defer src="/assets/navigation.js"></script><script defer src="/assets/player-state.js"></script><script defer src="/assets/player.js"></script><script defer src="/assets/feedback.js"></script><script defer src="/assets/danmaku-mount.js"></script><script defer src="/assets/danmaku-quote.js"></script><script defer src="/assets/danmaku-mentions-input-guards.js"></script><script defer src="/assets/danmaku-mentions.js"></script><script defer src="/assets/danmaku-renderer.js"></script><script defer src="/assets/danmaku-activity.js"></script><script defer src="/assets/danmaku-activity-view.js"></script><script defer src="/assets/danmaku-answer-links.js"></script><script defer src="/assets/danmaku.js"></script><script defer src="/assets/danmaku-translate.js"></script><script defer src="/assets/repository-catalog.js"></script><script defer src="/assets/launcher-release.js"></script>
+</head>
+<body class="launcher-page-body">
+<a class="skip-link" href="#launcherMain" data-i18n="pages.shared.skip">跳到主要内容</a>
+<header class="site-topbar" data-site-topbar="overlay"><div class="site-nav"><a class="site-brand" href="/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页"><img class="brand-mark" src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" /><span class="brand-word"><span>PORT</span><b>TRACKER</b></span></a><nav class="site-primary-nav" data-i18n-aria-label="pages.shared.primaryNav" aria-label="网站主导航"><a href="/" data-i18n="pages.shared.home">主页</a><a class="site-launcher-link" href="/launcher/" aria-current="page"><span data-i18n="pages.shared.launcher">启动</span><small class="site-nav-new" data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></a><a class="site-playtest-link" href="/playtest/" data-i18n="pages.shared.playtest">众测</a><a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a><a href="/about/" data-i18n="pages.shared.about">关于</a></nav><div class="nav-actions"><button class="nav-action music-toggle" id="musicToggle" type="button" data-i18n-aria-label="pages.shared.musicPlayer" aria-label="音乐播放器" aria-expanded="false" aria-controls="musicPanel"><svg class="ui-icon music-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#music-note" /></svg></button><section class="music-panel" id="musicPanel" data-i18n-aria-label="pages.shared.musicPlayer" aria-label="音乐播放器" data-lenis-prevent hidden><div class="music-now"><span class="music-art" aria-hidden="true"><svg class="ui-icon"><use href="/assets/ui/fluent.svg#music-note" /></svg><img class="music-cover" id="musicCover" width="52" height="52" alt="" hidden /></span><div class="music-meta"><p class="music-title" id="musicTitle">LOADING</p><p class="music-artist" id="musicArtist" data-i18n="pages.shared.siteAudio">本站音频</p></div></div><div class="music-slider" id="musicProgress" role="slider" tabindex="0" data-i18n-aria-label="pages.shared.playbackProgress" aria-label="播放进度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="music-slider-track"><span class="music-slider-fill" id="musicProgressFill"></span></span></div><div class="music-controls"><button class="music-control" id="musicPrev" type="button" data-i18n-aria-label="pages.shared.previousTrack" aria-label="上一首"><svg class="ui-icon"><use href="/assets/ui/fluent.svg#previous" /></svg></button><button class="music-control music-play" id="musicPlay" type="button" data-i18n-aria-label="pages.shared.play" aria-label="播放"><svg class="ui-icon"><use href="/assets/ui/fluent.svg#play" /></svg></button><button class="music-control" id="musicNext" type="button" data-i18n-aria-label="pages.shared.nextTrack" aria-label="下一首"><svg class="ui-icon"><use href="/assets/ui/fluent.svg#next" /></svg></button></div><ol class="music-playlist" id="musicPlaylist" data-i18n-aria-label="pages.shared.playlistTracks" aria-label="播放列表"></ol></section><audio id="siteMusic" preload="none"></audio><span id="musicStatus" class="sr-only" aria-live="polite"></span><a class="nav-action site-account" id="siteAccount" target="_blank" rel="noopener noreferrer" hidden><svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#person" /></svg><span id="siteAccountLabel" data-i18n="pages.shared.login">登录</span><img class="site-account-avatar" id="siteAccountAvatar" width="36" height="36" crossorigin="use-credentials" alt="" hidden /></a><span class="nav-action site-account site-account-unavailable" role="link" aria-disabled="true" data-i18n-aria-label="pages.shared.accountUnavailable" data-i18n-title="pages.shared.accountUnavailable" aria-label="账号暂不可用" title="账号暂不可用"><svg class="ui-icon site-account-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#person" /></svg></span><button class="menu-toggle" id="menuToggle" type="button" data-i18n-aria-label="pages.shared.openMenu" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="siteMenu" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"><span></span><span></span></span></button></div></div></header>
+<dialog class="chapter-menu" id="siteMenu" aria-labelledby="menuTitle"><div class="menu-panel" data-lenis-prevent><div class="menu-head"><div><p class="micro" data-i18n="pages.shared.community">GTA VI COMMUNITY</p><h2 id="menuTitle">PORT TRACKER</h2></div><button class="menu-close menu-toggle" id="menuClose" type="button" data-i18n-aria-label="pages.shared.closeMenu" aria-label="关闭网站菜单"><svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#dismiss" /></svg></button></div><div class="menu-body"><nav class="menu-primary" data-i18n-aria-label="pages.shared.menuLinks" aria-label="网站菜单链接"><a href="/" data-i18n="pages.shared.home">主页</a><a class="site-launcher-link" href="/launcher/" aria-current="page"><span data-i18n="pages.shared.launcher">启动</span><small class="site-nav-new" data-i18n="pages.shared.launcherBeta" aria-hidden="true">内测中</small></a><a class="site-playtest-link" href="/playtest/" data-i18n="pages.shared.playtest">众测</a><a href="/thanks/" data-i18n="pages.shared.thanks">鸣谢</a><a href="/about/" data-i18n="pages.shared.about">关于</a></nav></div><div class="menu-footer"><div class="menu-language" data-site-language></div><nav class="menu-shortcuts" data-i18n-aria-label="pages.shared.quickLinks" aria-label="页面快捷入口"><a class="menu-shortcut" href="/feedback/" data-i18n-own="pages.shared.feedback">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a><a class="menu-shortcut" href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer" data-i18n-own="pages.shared.officialGame">游戏官网 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></nav></div></div></dialog>
+<div data-port-view><main class="launcher-main" id="launcherMain" tabindex="-1">
+<section class="launcher-hero" aria-labelledby="launcherTitle">
+  <div class="launcher-hero-layout content-width">
+    <div class="launcher-hero-copy">
+      <h1 class="launcher-title launcher-enter" id="launcherTitle" data-i18n="pages.launcher.heading">Launcher VI</h1>
+      <div class="launcher-intro launcher-enter">
+        <p class="launcher-tagline" data-i18n="pages.launcher.tagline">您的随身 WinUI 启动器</p>
+        <p class="launcher-lead" data-i18n="pages.launcher.lead">启动位于 Xbox 上的游戏。需在 Windows 上使用兼容的社区移植版本。</p>
+      </div>
+      <div class="launcher-hero-actions launcher-enter">
+        <a class="launcher-download-action" href="https://dl.ramirinko.top/launcher/setup/LauncherVI-Setup-latest.exe">
+          <span data-i18n="pages.launcher.downloadAction">下载开发版</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg>
+        </a>
+        <a class="launcher-source-action" href="https://1813561458.share.123pan.cn/123pan/posSVv-tp9Z" target="_blank" rel="noopener noreferrer">
+          <span data-i18n="pages.launcher.themeCenter">主题中心</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg>
+        </a>
+        <a class="launcher-source-action" href="https://github.com/YunxiRamito/LauncherVI" target="_blank" rel="noopener noreferrer">
+          <span data-i18n="pages.launcher.sourceAction">查看公开源码</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg>
+        </a>
+        <a class="launcher-catalog-action" href="#repositoryCatalog" data-i18n="pages.launcher.catalogAction">浏览仓库</a>
+      </div>
+      <p class="launcher-download-note launcher-enter" data-i18n="pages.launcher.downloadHint">直接下载最新开发版安装程序（Windows x64），由本站分发。</p>
+      <div class="launcher-release-strip launcher-enter" data-i18n-aria-label="pages.launcher.releaseStatusAria" aria-label="Launcher VI release status">
+        <span class="launcher-release-version" data-launcher-version>0.2.0.1</span>
+        <span data-i18n="pages.launcher.releasePlatform">Windows 桌面端 · Alpha</span>
+      </div>
+    </div>
+    <figure class="launcher-desktop-preview launcher-enter">
+      <img src="/assets/launcher-home-alpha.png" width="1258" height="709" alt="Launcher VI 开发版实机截图，显示账号卡片、游戏构建选择和编译着色器按钮" data-i18n-alt="pages.launcher.screenshotAlt" />
+    </figure>
+  </div>
+</section>
+<section class="repo-catalog-section content-width" id="repositoryCatalog" aria-labelledby="repoCatalogTitle">
+  <header class="repo-catalog-heading launcher-enter">
+    <p class="launcher-kicker" data-i18n="pages.launcher.catalogKicker">COMMUNITY PORTS</p>
+    <h2 id="repoCatalogTitle" data-i18n="pages.launcher.catalogTitle">社区移植仓库</h2>
+    <p data-i18n="pages.launcher.catalogLead">按显卡厂商浏览社区项目、构建版本和逐版本使用说明。</p>
+  </header>
+  <div class="repo-catalog-tools launcher-enter">
+    <label class="repo-search-label" for="repoCatalogSearch" data-i18n="pages.launcher.catalogSearchLabel">搜索仓库</label>
+    <input id="repoCatalogSearch" class="repo-search" type="search" autocomplete="off" data-i18n-placeholder="pages.launcher.catalogSearchPlaceholder" placeholder="仓库名称或说明" />
+    <div class="repo-category-filter" role="group" data-i18n-aria-label="pages.launcher.catalogCategoryLabel" aria-label="按显卡分类筛选">
+      <button type="button" class="repo-filter is-active" data-category="all" aria-pressed="true" data-i18n="pages.launcher.catalogAll">全部</button>
+      <button type="button" class="repo-filter" data-category="Nvidia" aria-pressed="false">Nvidia</button>
+      <button type="button" class="repo-filter" data-category="AMD" aria-pressed="false">AMD</button>
+      <button type="button" class="repo-filter" data-category="Intel" aria-pressed="false">Intel</button>
+    </div>
+  </div>
+  <p class="repo-catalog-status" id="repoCatalogStatus" role="status" aria-live="polite" data-i18n="pages.launcher.catalogLoading">正在读取仓库目录…</p>
+  <div class="repo-catalog-grid" id="repoCatalogGrid" aria-live="polite"></div>
+  <button type="button" class="repo-retry launcher-enter" id="repoCatalogRetry" hidden data-i18n="pages.launcher.catalogRetry">重试</button>
+</section>
+<section class="launcher-preview content-width" aria-labelledby="launcherPreviewTitle">
+  <header class="launcher-section-heading launcher-enter">
+    <p class="launcher-kicker" data-i18n="pages.launcher.previewKicker">MADE FOR YOUR DESKTOP</p>
+    <h2 id="launcherPreviewTitle" data-i18n="pages.launcher.previewTitle">把常用的社区入口，放在桌面上。</h2>
+    <p data-i18n="pages.launcher.previewLead">连接账号、配置网络与界面，并从启动器查看网站动态。每项能力以实际客户端版本为准。</p>
+  </header>
+  <div class="launcher-feature-grid">
+    <article class="launcher-feature launcher-enter">
+      <span class="launcher-feature-index">01</span>
+      <h3 data-i18n="pages.launcher.featureAccount">网站账号与身份样式</h3>
+      <p data-i18n="pages.launcher.featureAccountDesc">通过网站授权登录，查看账号资料，并选择账号已拥有的弹幕颜色和身份标签。</p>
+    </article>
+    <article class="launcher-feature launcher-enter">
+      <span class="launcher-feature-index">02</span>
+      <h3 data-i18n="pages.launcher.featureAppearance">跟随账号的个性化</h3>
+      <p data-i18n="pages.launcher.featureAppearanceDesc">主题颜色与账号样式同步；界面缩放可跟随系统或自定义，窗口支持 16:9 与 16:10。</p>
+    </article>
+    <article class="launcher-feature launcher-enter">
+      <span class="launcher-feature-index">03</span>
+      <h3 data-i18n="pages.launcher.featureConnection">连接与下载路线</h3>
+      <p data-i18n="pages.launcher.featureConnectionDesc">测速选择连接源，分别设置下载加速和网站代理。</p>
+    </article>
+    <article class="launcher-feature launcher-enter">
+      <span class="launcher-feature-index">04</span>
+      <h3 data-i18n="pages.launcher.featureNotice">桌面信息窗</h3>
+      <p data-i18n="pages.launcher.featureNoticeDesc">接收网站通知和更新信息，减少来回切换页面。</p>
+    </article>
+  </div>
+</section>
+<section class="launcher-status-section content-width" aria-labelledby="launcherStatusTitle">
+  <div class="launcher-status-card launcher-enter">
+    <div>
+      <p class="launcher-kicker" data-i18n="pages.launcher.statusKicker">CURRENT BUILD</p>
+      <h2 id="launcherStatusTitle" data-i18n="pages.launcher.statusTitle">Alpha 阶段</h2>
+      <p data-i18n="pages.launcher.statusDescription">客户端与页面仍在持续完善；我们会在发布页提供经过验证的安装包。</p>
+    </div>
+    <div class="launcher-status-list">
+      <p><span class="launcher-status-dot" aria-hidden="true"></span><span><span data-i18n="pages.launcher.statusVersionLabel">当前版本：</span><span data-launcher-version>0.2.0.1</span></span></p>
+      <p><span class="launcher-status-dot is-muted" aria-hidden="true"></span><span data-i18n="pages.launcher.statusRepository">仓库安装、游戏路径与存档目前是界面预览</span></p>
+    </div>
+  </div>
+</section>
+</main><footer class="footer"><div class="footer-inner content-width" data-reveal><a class="site-brand" href="/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页"><img class="brand-mark" src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" /><span class="brand-word"><span>PORT</span><b>TRACKER</b></span></a><section class="footer-text" aria-labelledby="launcherFooterTitle"><h2 id="launcherFooterTitle" data-i18n="pages.launcher.heading">Launcher VI</h2><p data-i18n="pages.shared.independentTracker">独立社区观测站，仅收录公开项目与活动。</p><p data-i18n="pages.shared.noAffiliation">本站与 Rockstar Games 无关联。</p><p class="footer-links"><a class="text-link footer-feedback" href="/feedback/" data-i18n-own="pages.shared.feedback">反馈建议 <svg class="ui-icon" aria-hidden="true"><use href="/assets/ui/fluent.svg#arrow-up-right" /></svg></a></p></section><a class="text-link footer-top" href="#launcherMain" data-i18n-own="pages.home.backToTop">返回顶部</a></div></footer></div><div data-danmaku-mount data-traffic-mount></div>
+</body></html>

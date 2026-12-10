@@ -1,14 +1,17 @@
 {
-  "name": "gtavi-port-tracker-demo",
+  "name": "gta6-pc-port-tracker",
   "version": "1.0.0",
   "private": true,
-  "description": "Public source edition of the unofficial GTA VI PC port tracker.",
+  "description": "Unofficial local GTA VI community project tracker.",
   "scripts": {
     "start": "node server.js",
-    "preview": "node preview.js",
-    "test": "node --test",
-    "audit": "node tools/check-release.js",
-    "sync-review": "node tools/sync-from-site.cjs --review"
+    "dev": "node server.js",
+    "test": "node --test"
   },
-  "engines": { "node": ">=18" }
+  "dependencies": {
+    "mysql2": "3.26.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

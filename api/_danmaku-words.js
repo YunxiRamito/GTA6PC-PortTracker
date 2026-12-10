@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ContentError } = require('./_content');
 const { cleanDanmakuText, createDanmakuFilter, defaultDanmakuFilter, listBuiltInDanmakuWords, danmakuWordKey } = require('./_danmaku-filter');
+const { danmakuPinyinSyllable } = require('./_danmaku-presence');
 
 const MAX_CUSTOM = 1000;
 const MAX_WORD_FILE = 2 * 1024 * 1024;
@@ -35,12 +36,13 @@ function createWordStore({ filePath } = {}) {
   let custom = new Map();
   let disabled = new Set();
   let matches = defaultDanmakuFilter();
+  let phonetic;
   let queue = Promise.resolve();
   let corrupt = false;
 
   function compile(customWords, disabledWords) {
     const enabled = [];
-    // Rebuild from the built-in list so existing matches keep their behavior.
+    // Rebuild from the complete license-pinned list so existing matches keep their behavior.
     for (const word of listBuiltInDanmakuWords()) {
       if (!disabledWords.has(danmakuWordKey(word))) enabled.push(word);
     }
@@ -144,6 +146,7 @@ function createWordStore({ filePath } = {}) {
       custom = nextCustom;
       disabled = nextDisabled;
       matches = nextFilter;
+      phonetic = undefined;
       return enable ? { term: defaultTerm || term, source: defaultTerm ? 'builtin' : 'custom', enabled: true } : { removed: true };
     });
     queue = work.catch(() => {});
@@ -155,6 +158,33 @@ function createWordStore({ filePath } = {}) {
     matches(text) {
       checkStorage();
       return matches(text);
+    },
+    matchKey(text) {
+      checkStorage();
+      return matches.matchKey(text);
+    },
+    variantMatches(text) {
+      checkStorage();
+      const key = danmakuWordKey(text);
+      if (!/\p{Script=Han}{3}/u.test(key) || !danmakuPinyinSyllable) return false;
+      // Only multi-character whole phrases from the active lexicon. Matches prioritize AI review, not a ban.
+      if (!phonetic) {
+        phonetic = new Map();
+        for (const term of [...builtin.keys()].filter(entry => !disabled.has(entry)).concat([...custom.keys()])) {
+          if (!/^\p{Script=Han}{3,12}$/u.test(term)) continue;
+          const parts = [...term].map(danmakuPinyinSyllable);
+          if (parts.some(syllable => !syllable)) continue;
+          if (!phonetic.has(parts.length)) phonetic.set(parts.length, new Set());
+          phonetic.get(parts.length).add(parts.join('-'));
+        }
+      }
+      const syllables = [...key].map(danmakuPinyinSyllable);
+      for (const [length, terms] of phonetic) {
+        for (let i = 0; i + length <= syllables.length; i++) {
+          if (terms.has(syllables.slice(i, i + length).join('-'))) return true;
+        }
+      }
+      return false;
     },
   };
 }

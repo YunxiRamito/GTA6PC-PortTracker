@@ -21,6 +21,21 @@
   const registrationNickname = document.getElementById('registration-nickname');
   const showRegistration = document.getElementById('show-registration');
   const endpoint = '/api/admin/session';
+  const MIRROR_LOGIN_URLS = new Set([
+    'https://account.vi.ramirinko.top/?return=mirror',
+    'https://vix.ramirinko.top/account/?return=mirror',
+  ]);
+  const MIRROR_ACCESS_URL = 'https://vix.ramirinko.top/access/';
+  const returnToMirror = MIRROR_LOGIN_URLS.has(window.location.href);
+  const launcherReturn = (() => {
+    const params = new URLSearchParams(window.location.search);
+    const resume = params.get('resume');
+    const lang = params.get('lang');
+    return params.getAll('return').length === 1 && params.get('return') === 'launcher' &&
+      params.getAll('resume').length === 1 && /^[A-Za-z0-9_-]{43}$/.test(resume || '') &&
+      params.getAll('lang').length === 1 && ['zh-CN', 'zh-Hant', 'en', 'ja'].includes(lang) &&
+      [...params.keys()].every(key => ['return', 'resume', 'lang'].includes(key)) ? { resume, lang } : null;
+  })();
   const loopback = (hostname) => ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
   const sameOrigin = { mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'error' };
   function diagnosticId(response, body) {
@@ -203,23 +218,25 @@
         }
         // 保留后台路由（#/danmaku/history 等）和旧锚点 #danmaku-scheduled；其余由后台按角色选择首页。
         const returnHash = /^#(?:\/[a-z0-9/-]{1,64}|danmaku-scheduled)$/.test(window.location.hash) ? window.location.hash : '';
-        let destination = `/admin/${returnHash}`;
+        const needsPasswordChange = session?.account?.needsPasswordChange === true;
+        let consoleOrigin = '';
+        let exchangeBody = null;
         if (session.loginCode !== undefined || session.consoleOrigin !== undefined) {
           exchanging = true;
           if (typeof session.loginCode !== 'string' || !session.loginCode || typeof session.consoleOrigin !== 'string') {
             throw new Error('Incomplete console handoff');
           }
-          const origin = exchangeOrigin(session.consoleOrigin);
+          consoleOrigin = exchangeOrigin(session.consoleOrigin);
           showFeedback('neutral', '正在进入后台…');
-          diagnosticHost = new URL(origin).host;
+          diagnosticHost = new URL(consoleOrigin).host;
           waitingForResponse = true;
-          const exchange = await fetch(`${origin}${endpoint}/exchange`, {
+          const exchange = await fetch(`${consoleOrigin}${endpoint}/exchange`, {
             method: 'POST', mode: 'cors', credentials: 'include', cache: 'no-store', redirect: 'error',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ code: session.loginCode }),
           });
           waitingForResponse = false;
-          const exchangeBody = await exchange.json().catch(() => null);
+          exchangeBody = await exchange.json().catch(() => null);
           lastResponse = exchange;
           lastResponseBody = exchangeBody;
           if (!exchange.ok) {
@@ -227,9 +244,17 @@
             showFeedback('error', withDiagnostic(message, exchange, exchangeBody));
             return;
           }
-          destination = `${origin}${destination}`;
-        } else if (session.account) {
-          destination = session.account.needsPasswordChange ? '/admin/#/account/password' : destination;
+        }
+        let destination = `${consoleOrigin}/admin/${returnHash}`;
+        if (needsPasswordChange || exchangeBody?.account?.needsPasswordChange === true) {
+          destination = `${consoleOrigin}/admin/#/account/password`;
+        } else if (launcherReturn && exchangeBody?.authenticated === true) {
+          const resumeUrl = new URL('/launcher/authorize', consoleOrigin);
+          resumeUrl.searchParams.set('resume', launcherReturn.resume);
+          resumeUrl.searchParams.set('lang', launcherReturn.lang);
+          destination = resumeUrl.href;
+        } else if (returnToMirror && exchangeBody?.authenticated === true) {
+          destination = MIRROR_ACCESS_URL;
         }
         window.location.replace(destination);
         navigating = true;

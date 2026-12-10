@@ -1,11 +1,22 @@
 (function (root, factory) {
   'use strict';
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.ProjectGameplayProgress = api;
-})(typeof globalThis === 'undefined' ? this : globalThis, function () {
+  const window = root.window ?? root;
+  if (typeof module === 'object' && module.exports) module.exports = factory(window);
+  else if (window.PortPage?.register) {
+    window.PortPage.register(['home'], ({ signal }) => {
+      if (signal.aborted) return;
+      const api = window.ProjectGameplayProgress = factory(window);
+      signal.addEventListener('abort', () => {
+        if (window.ProjectGameplayProgress === api) delete window.ProjectGameplayProgress;
+      }, { once: true });
+    });
+  } else window.ProjectGameplayProgress = factory(window);
+})(typeof globalThis === 'undefined' ? this : globalThis, function (window) {
   'use strict';
 
+  const t = (key, fallback, params) => window.SiteI18n?.t?.(key, fallback, params) ??
+    (params ? fallback.replace(/\{(\w+)\}/g, (token, name) => Object.hasOwn(params, name) ? params[name] : token) : fallback);
+  const localizedUrl = url => window.SiteI18n?.url?.(url) ?? url;
   // Repository gameplay track: one segment per roadmap milestone, coloured by that segment's own record.
   const DEFAULT_SCALE = Object.freeze([
     { id: 'boot', label: '启动游戏' },
@@ -21,6 +32,7 @@
     completed: '已核实',
     blocked: '受阻',
   };
+  const statusLabel = status => t('home.status.' + status, STATUS_LABELS[status]);
   const RECORD_STATUSES = new Set(['reported', 'completed', 'blocked']);
   const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -31,7 +43,9 @@
   function text(value, maximum) {
     if (typeof value !== 'string' || value.includes('\0')) return '';
     const trimmed = value.trim();
-    return trimmed && value.length <= maximum ? trimmed : '';
+    // The public API can supply longer editorial translations in the same fields.
+    const textLimitFactor = /^(en|ja)$/.test(window.SiteI18n?.locale) ? 4 : 1;
+    return trimmed && value.length <= maximum * textLimitFactor ? trimmed : '';
   }
 
   function escapeHtml(value) {
@@ -106,19 +120,28 @@
     return { notApplicable: notApplicable, stages: result, farthest: farthest };
   }
 
+  function stageLabel(stage) {
+    const builtin = DEFAULT_SCALE.find(item => item.id === stage.id);
+    return stage.label === builtin?.label ? t('home.projectGame.stage.' + stage.id, stage.label) : stage.label;
+  }
+
   function renderTrack(gameplay, scale) {
     const model = normalize(gameplay, scale);
     if (model.notApplicable) {
-      return '<div class="card-gameplay is-not-applicable"><p class="card-gameplay-summary">不适用：' + escapeHtml(model.notApplicable) + '</p></div>';
+      return '<div class="card-gameplay is-not-applicable"><p class="card-gameplay-summary">' +
+        escapeHtml(t('home.projectGame.notApplicable', '不适用：{reason}', { reason: model.notApplicable })) + '</p></div>';
     }
-    const spoken = model.stages.map(function (stage) { return stage.label + '：' + STATUS_LABELS[stage.status]; }).join('；');
-    const label = '仓库游戏里程碑。' + spoken + '。各段只按本段记录着色，不是完成率。';
+    const spoken = model.stages.map(function (stage) {
+      return t('home.projectGame.stageStatus', '{stage}：{status}', { stage: stageLabel(stage), status: statusLabel(stage.status) });
+    }).join(t('home.projectGame.separator', '；'));
+    const label = t('home.projectGame.track', '仓库游戏里程碑。{stages}。各段只按本段记录着色，不是完成率。', { stages: spoken });
     const segments = model.stages.map(function (stage) {
       return '<span class="card-gameplay-segment is-' + stage.status + '"></span>';
     }).join('');
     const summary = model.farthest
-      ? '最远记录：' + escapeHtml(model.farthest.label) + ' · <span class="card-gameplay-state is-' + model.farthest.status + '">' + STATUS_LABELS[model.farthest.status] + '</span>'
-      : '待核实';
+      ? escapeHtml(t('home.projectGame.farthest', '最远记录：{stage}', { stage: stageLabel(model.farthest) })) +
+        ' · <span class="card-gameplay-state is-' + model.farthest.status + '">' + escapeHtml(statusLabel(model.farthest.status)) + '</span>'
+      : escapeHtml(statusLabel('unknown'));
     return '<div class="card-gameplay">' +
       '<div class="card-gameplay-track" role="img" aria-label="' + escapeHtml(label) + '">' + segments + '</div>' +
       '<p class="card-gameplay-summary">' + summary + '</p>' +
@@ -130,17 +153,19 @@
     const recorded = model.stages.filter(function (stage) { return stage.recorded; });
     if (model.notApplicable || !recorded.length) return '';
     const items = recorded.map(function (stage) {
-      const claimed = STATUS_LABELS[stage.claimed];
+      const claimed = statusLabel(stage.claimed);
       return '<li class="card-gameplay-record is-' + stage.status + '">' +
-        '<p class="card-gameplay-record-head"><b>' + escapeHtml(stage.label) + '</b> <span class="card-gameplay-state is-' + stage.status + '">' + STATUS_LABELS[stage.status] + '</span></p>' +
-        (stage.testedOn ? '<p>测试对象：' + escapeHtml(stage.testedOn) + '</p>' : '') +
+        '<p class="card-gameplay-record-head"><b>' + escapeHtml(stageLabel(stage)) + '</b> <span class="card-gameplay-state is-' + stage.status + '">' + escapeHtml(statusLabel(stage.status)) + '</span></p>' +
+        (stage.testedOn ? '<p>' + escapeHtml(t('home.gameplay.testedOn', '测试对象：{target}', { target: stage.testedOn })) + '</p>' : '') +
         (stage.evidence ? '<p>' + escapeHtml(stage.evidence) + '</p>' : '') +
-        (stage.downgraded ? '<p class="card-gameplay-caution">原标记为“' + claimed + '”，缺少证据或 HTTPS 来源，已降为待核实。</p>' : '') +
-        (stage.sourceUrl ? '<a class="card-gameplay-link" href="' + escapeHtml(stage.sourceUrl) + '" target="_blank" rel="noopener noreferrer">查看来源</a>' : '') +
+        (stage.downgraded ? '<p class="card-gameplay-caution">' +
+          escapeHtml(t('home.projectGame.missingEvidence', '原标记为“{status}”，缺少证据或 HTTPS 来源，已降为待核实。', { status: claimed })) + '</p>' : '') +
+        (stage.sourceUrl ? '<a class="card-gameplay-link" href="' + escapeHtml(localizedUrl(stage.sourceUrl)) +
+          '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('home.source.view', '查看来源')) + '</a>' : '') +
       '</li>';
     }).join('');
     return '<details class="card-evidence card-gameplay-details"' + (open ? ' open' : '') + '>' +
-      '<summary class="card-gameplay-toggle">里程碑依据</summary>' +
+      '<summary class="card-gameplay-toggle">' + escapeHtml(t('home.projectGame.evidence', '里程碑依据')) + '</summary>' +
       '<div class="card-evidence-body"><ol class="card-gameplay-records">' + items + '</ol></div>' +
     '</details>';
   }

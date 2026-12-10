@@ -1,0 +1,1113 @@
+{
+  "updatedAt": "2026-11-22T18:47:16.586Z",
+  "content": {
+    "home": {
+      "latestUpdate": "大葱哥称已发布 208 GB 游戏素材。"
+    },
+    "countdown": {
+      "label": "距 Cyberleek 公开 game_scarlett_master.exe 还有",
+      "target": "2026-11-24T01:00:00+08:00",
+      "source": "社区公开信息（Cyberleek 声称），非官方承诺；仅为社区关注的时间节点",
+      "officialUrl": "https://wayfinder.ar.io/?q=cyberleek",
+      "enabled": true,
+      "buttons": [
+        {
+          "label": "Cyberleek 官网",
+          "url": "https://wayfinder.ar.io/?q=cyberleek"
+        }
+      ]
+    },
+    "roadmap": {
+      "currentStep": 5,
+      "note": "仅记录社区进展，不代表 Rockstar 的 PC 版计划。",
+      "steps": [
+        {
+          "title": "发现主机版文件"
+        },
+        {
+          "title": "能读游戏资源"
+        },
+        {
+          "title": "能导出模型和图片"
+        },
+        {
+          "title": "适配画面效果"
+        },
+        {
+          "title": "等待主程序"
+        },
+        {
+          "title": "启动游戏"
+        },
+        {
+          "title": "稳定游玩"
+        }
+      ],
+      "playability": {
+        "summary": "本站暂未收录可核实的 GTA VI 在电脑上启动记录。",
+        "sourceUrl": "https://github.com/ItsNotRexed/Leonida"
+      }
+    },
+    "announcements": {
+      "source": "https://cyberleek-mirror.github.io/cyberleek/#card-anns",
+      "checkedOn": "2026-11-22",
+      "items": [
+        {
+          "datetime": "2026-11-21T07:43:16.000Z",
+          "title": "提前公开 Xbox 版主程序的门槛下调",
+          "summary": "CYBERLEEK 称，提前公开主程序的代币市值门槛降至 600 万；该程序面向模拟器开发，并非可直接运行的 PC 版。"
+        },
+        {
+          "datetime": "2026-11-19T18:42:08.000Z",
+          "title": "称已开始分发 Xbox 版文件（1/2）",
+          "summary": "CYBERLEEK 声称已开始分发《GTA VI》2026 年 11 月的 Xbox 版文件，但暂不公开主程序。对模拟运行的说法只是预测。"
+        },
+        {
+          "datetime": "2026-11-19T18:41:52.000Z",
+          "title": "说明 Xbox 版主程序的公开条件（2/2）",
+          "summary": "CYBERLEEK 称主程序计划在倒计时归零时公开，若代币市值先达到 1500 万则会提前公开；寻找 PS5 版仅是备选设想。"
+        },
+        {
+          "datetime": "2026-10-14T12:08:57.000Z",
+          "title": "回应代币抛售质疑（1/3）",
+          "summary": "CYBERLEEK 声称两次卖出的都只是手续费所得的代币，并重申其代币不承诺投资回报。"
+        },
+        {
+          "datetime": "2026-10-14T12:08:45.000Z",
+          "title": "称不会主动公开游戏结局（2/3）",
+          "summary": "CYBERLEEK 称手中有游戏结局，但不打算主动公开；此前放出的片段据称来自最终任务，未透露剧情背景。"
+        },
+        {
+          "datetime": "2026-10-14T12:08:30.000Z",
+          "title": "称未达门槛，暂停披露（3/3）",
+          "summary": "CYBERLEEK 称代币市值未达到 3000 万，因此当时不公开游戏版本，并表示将暂停披露更多游戏内容。"
+        },
+        {
+          "datetime": "2026-10-12T10:34:50.000Z",
+          "title": "修订游戏内容公开计划",
+          "summary": "CYBERLEEK 在新版计划中增加了两个片段档位，并把公开完整版本列为代币市值达到 3000 万后的计划。"
+        },
+        {
+          "datetime": "2026-10-12T09:54:51.000Z",
+          "title": "列出首版游戏片段公开计划",
+          "summary": "CYBERLEEK 称将按代币市值分阶段公开《GTA VI》片段；若同时达到多个档位，则按顺序每天公开一段。"
+        }
+      ]
+    },
+    "downloads": {
+      "note": "本站未核验这个链接的内容或授权。",
+      "items": [
+        {
+          "title": "由Cyberleek提供的游戏美术资源",
+          "description": "磁力链接 · 需要下载软件打开",
+          "url": "magnet:?xt=urn:btih:465d6a0eac381e68ca77115f44f19f0c968b9590&tr=udp://open.tracker.cl:1337/announce",
+          "channels": [
+            {
+              "label": "磁力链接",
+              "url": "magnet:?xt=urn:btih:465d6a0eac381e68ca77115f44f19f0c968b9590&tr=udp://open.tracker.cl:1337/announce"
+            }
+          ]
+        }
+      ]
+    },
+    "news": [
+      {
+        "repo": "jadeowaowa/scarlett-layer",
+        "date": "2026-11-22",
+        "title": "scarlett-layer 新增图形指令对照测试与真实镜像布局样本",
+        "id": "2026-11-22-8aac5bdca74e982e"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "date": "2026-11-22",
+        "title": "PercyStar 新版可直接解码部分 Xbox 压缩贴图",
+        "id": "2026-11-22-b4fba3beffda0eb0"
+      },
+      {
+        "repo": "R0Y00/Xbox2Windows",
+        "date": "2026-11-22",
+        "title": "Xbox2Windows 称绘图测试已能读取显卡计算结果",
+        "id": "2026-11-22-4c42272a9c410c0c"
+      },
+      {
+        "repo": "californiaAlmonds/OpenScarlett",
+        "date": "2026-11-22",
+        "title": "OpenScarlett 报告着色器样本通过验证，并在七台真机实测",
+        "id": "2026-11-22-360cbb91b93d3763"
+      },
+      {
+        "repo": "Freminet/ScarlettX",
+        "date": "2026-11-22",
+        "title": "ScarlettX 项目称，第二款商业游戏《Unicorn Overlord》已可玩",
+        "id": "2026-11-22-40e8738f80c15d98"
+      },
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "date": "2026-11-22",
+        "title": "Leonida 星标破万，新增一键构建脚本",
+        "id": "2026-11-22-0e075a5d1e737af5"
+      },
+      {
+        "repo": "Ahmet-Dedeler/rage9-re",
+        "date": "2026-11-22",
+        "title": "新收录 rage9-re，可读取 GTA VI 脚本并导出部分动画",
+        "id": "2026-11-22-421119516ca7c048"
+      },
+      {
+        "repo": "Ahmet-Dedeler/bcpack-rs",
+        "date": "2026-11-22",
+        "title": "bcpack-rs 报告多种贴图格式的部分数据已能解码",
+        "id": "2026-11-22-40612d01b2d1a2d5"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "date": "2026-11-22",
+        "title": "PercyStar 新版改进资源解析，可在应用内直接更新",
+        "id": "2026-11-22-8a7f850a68395af9"
+      },
+      {
+        "repo": "R0Y00/Xbox2Windows",
+        "date": "2026-11-22",
+        "title": "Xbox2Windows 称自建测试程序已能从启动跑到退出",
+        "id": "2026-11-22-b9b139cd51cc9707"
+      },
+      {
+        "repo": "omonkeyz/xbox-emulator",
+        "date": "2026-11-22",
+        "title": "omonkeyz 称《Fortnite》已完成登录并进入大逃杀大厅",
+        "id": "2026-11-22-2a97063d7d4da692"
+      },
+      {
+        "repo": "SentinelInteractive/0x52504639",
+        "date": "2026-11-22",
+        "title": "清单新增六个项目，涵盖资源工具和 PS5 模拟器",
+        "id": "2026-11-22-6e8c4dae3b254092"
+      },
+      {
+        "repo": "Ahmet-Dedeler/bcpack-rs",
+        "date": "2026-11-22",
+        "title": "bcpack-rs 报告该批贴图样本全部通过解码验证",
+        "id": "2026-11-22-72577e7eb64619cb"
+      },
+      {
+        "repo": "R0Y00/Xbox2Windows",
+        "date": "2026-11-22",
+        "title": "Xbox2Windows 称翻译后的绘图程序已显示测试模型",
+        "id": "2026-11-22-9f044bf7701a2ffd"
+      },
+      {
+        "repo": "brcly/TuxBox",
+        "date": "2026-11-22",
+        "title": "TuxBox 称《The Matrix Awakens》演示可体验追车和城市漫游",
+        "id": "2026-11-22-8934194e9a8da1fd"
+      },
+      {
+        "repo": "realdody/americas-recomp",
+        "date": "2026-11-22",
+        "title": "americas-recomp 公布像素与顶点着色器的翻译通过率",
+        "id": "2026-11-22-a8a66cbb9412d5bc"
+      },
+      {
+        "repo": "Freminet/ScarlettX",
+        "date": "2026-11-22",
+        "title": "ScarlettX 称《Concept Destruction》可全速游玩，支持手柄、音效和存档",
+        "id": "2026-11-22-e445679b1049aa74"
+      },
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "date": "2026-11-22",
+        "title": "Leonida 称已在多种显卡上测试着色器翻译",
+        "id": "2026-11-22-d9c7ca0941442af8"
+      },
+      {
+        "repo": "Ahmet-Dedeler/bcpack-rs",
+        "date": "2026-11-22",
+        "title": "新收录 bcpack-rs，可解码一种 Xbox 压缩贴图格式",
+        "id": "2026-11-22-e0f40d14a405f35f"
+      },
+      {
+        "repo": "jadeowaowa/scarlett-layer",
+        "date": "2026-11-22",
+        "title": "scarlett-layer 称微软的三角形示例已能显示画面",
+        "id": "2026-11-22-13ff76066c5d0adb"
+      },
+      {
+        "repo": "boykopovar/AnyPS5",
+        "date": "2026-11-22",
+        "title": "新收录 AnyPS5，辅助将 PS5 游戏程序移植到电脑",
+        "id": "2026-11-22-0316a61834d20f4e"
+      },
+      {
+        "repo": "Freminet/ScarlettX",
+        "date": "2026-11-22",
+        "title": "新收录 ScarlettX，项目称《Concept Destruction》已能进入实际游玩环节",
+        "id": "2026-11-22-04b4b0827a050ce3"
+      },
+      {
+        "repo": "omonkeyz/xbox-emulator",
+        "date": "2026-11-22",
+        "title": "omonkeyz 将兼容性跟踪范围扩大到六款游戏",
+        "id": "2026-11-22-ba19448db68d3a10"
+      },
+      {
+        "repo": "nullbrik/RageForge",
+        "date": "2026-11-22",
+        "title": "RageForge 新版可随视角移动分批加载地图",
+        "id": "2026-11-22-76cf076e9efe7fee"
+      },
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "date": "2026-11-22",
+        "title": "Leonida 星标超过六千五百，贡献者达九十位",
+        "id": "2026-11-22-ca652481d24d0e7e"
+      },
+      {
+        "repo": "brcly/TuxBox",
+        "date": "2026-11-22",
+        "title": "TuxBox 称《The Matrix Awakens》技术演示可在 Linux 上互动体验",
+        "id": "2026-11-22-adeebf96e7357735"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "date": "2026-11-21",
+        "title": "PercyStar 报告已能解析部分光线追踪数据",
+        "id": "2026-11-21-95ec2c782ef29797"
+      },
+      {
+        "repo": "californiaAlmonds/OpenScarlett",
+        "date": "2026-11-21",
+        "title": "OpenScarlett 称用微软官方示例完成全流程测试",
+        "id": "2026-11-21-4aa772f519cd1890"
+      },
+      {
+        "repo": "realdody/americas-recomp",
+        "date": "2026-11-21",
+        "title": "americas-recomp 用处理器核对部分着色器的显卡计算结果",
+        "id": "2026-11-21-55fc59b6b63c81eb"
+      },
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "date": "2026-11-21",
+        "title": "Leonida 称已翻译 GTA VI 样本中的全部着色器",
+        "id": "2026-11-21-46e11baf76844fe3"
+      },
+      {
+        "repo": "R0Y00/Xbox2Windows",
+        "date": "2026-11-21",
+        "title": "Xbox2Windows 星标快速增长，转向社区协作",
+        "id": "2026-11-21-56a515db381da282"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "date": "2026-11-20",
+        "title": "SixNG 等工具陆续出现，可查看或提取 GTA VI 资源",
+        "id": "2026-11-20-00f980b76c8cf865"
+      },
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "date": "2026-11-20",
+        "title": "社区项目 Leonida 发布，尝试让 GTA VI 在电脑上运行",
+        "id": "2026-11-20-82b399e1a7c1d17e"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "date": "2026-11-19",
+        "title": "PercyStar 项目启动，着手制作 GTA VI 资源浏览器",
+        "id": "2026-11-19-f6b3feb888e8c137"
+      },
+      {
+        "repo": "drycheetah84/TomBox",
+        "date": "2026-11-17",
+        "title": "TomBox 项目上线，称《Fortnite》已能进入游戏大厅",
+        "id": "2026-11-17-b00d8aa1a8655776"
+      }
+    ],
+    "projects": [
+      {
+        "repo": "ItsNotRexed/Leonida",
+        "type": "runner",
+        "status": "progress",
+        "title": "仍未启动游戏的运行项目",
+        "summary": "持续完善运行所需功能；项目说明称 GTA VI 目前还不能启动。",
+        "logo": "/assets/logos/ItsNotRexed__Leonida.png",
+        "highlight": "当前最活跃",
+        "approach": "x86-64 原生加载 + RDNA2 GPU 程序经 LLVM 反汇编翻译为 SPIR-V，走 Vulkan；资源从玩家自有副本读取。",
+        "state": "全生态更新与协作最活跃：星标突破 10,000 达约 10,190★（较上次 7,400★ 大幅增长）、90+ 位贡献者、1,600+ PR、持续每日提交（11-22 多次合并，如 #1542/#1541/#1425）。26,503 着色器全部翻译成 SPIR-V 并通过 spirv-val：LLVM 23.1.5 于 c432cdc 全量通过，43d4703 修复 SPIR-V ID bound 后全语料复验通过；另完成 wave64-emulate 全量语料校验（2,236 VS/12,101 PS/2,689 CS/9,282 mesh/195 geometry，21,545 为 wave64，32 宽 subgroup 上 compute/mesh 精确、vertex/pixel/geometry 跨半 wave 操作仍近似）。翻译器在 30+ GPU/驱动组合实测（NVIDIA Turing~Blackwell/AMD GCN3~RDNA4/Intel Gen9/Apple M1/llvmpipe）。新增 find-your-copy 自动检测 + Build.bat 双击构建、Wine CI artifact 纳入 occlusion shader fixtures、BCPack 已从 rpf9-explorer 子模块接入纹理导出。资产导出含 BCPack DDS；音频配置 1,589 条；GameInput(SDL3) 手柄；--trace-d3d12 启动调用追踪。PE loader 端到端跑通替代可执行文件（gta6rt --run）。Xbox D3D12→Vulkan 持续推进：barrier/clear/upload/copy/颜色 resolve/predication/CPU 侧纹理读写/occlusion/timestamp 已在单卡运行；仍缺 buffer view、root signature、pipeline、draw、placed resource、1D 纹理与 swapchain。README 明确：Early. The game does not boot yet。",
+        "tags": [
+          "当前最活跃",
+          "静态重编译",
+          "Vulkan",
+          "GTA VI"
+        ],
+        "game": "GTA VI 1.0.2.1",
+        "progress": "着色器样本已全部翻译并通过校验，项目称 GTA VI 仍不能启动。",
+        "evidence": {
+          "tested": "GTA VI 的图形样本通过校验。",
+          "level": "self-reported",
+          "blocker": "项目说明写明游戏还不能启动。",
+          "sourceUrl": "https://github.com/ItsNotRexed/Leonida"
+        }
+      },
+      {
+        "repo": "R0Y00/Xbox2Windows",
+        "type": "runner",
+        "status": "progress",
+        "title": "验证主机程序转换的项目",
+        "summary": "用于测试程序和图形功能；项目说明称完整游戏仍未启动验证。",
+        "approach": "合成 fixture 验证 CPU 叶函数翻译、跨 DLL 导入、gfx1013 像素着色器→DXIL、BC7 mip 回退与脚本状态回放。",
+        "state": "star 从 6★ 暴涨至约 1,158★，转入社区协作。最新进展（11-22）：PR #555 验证 GPU compute buffer 被翻译后的 pixel shader 消费（跨阶段数据流闭环）；PR #498 索引化 mesh 顶点抓取翻译并验证可见几何；pixel_aot 批处理整数与 SDWA 谓词绘制、x87 FCOMI/FCMOVU 语义建模、BC7 非法模式校验、FFX dispatch AOT 拒绝不支持 ALU。851/12,101 PS 记录在 RTX 4060 Laptop 与 WARP 上编译成 D3D12 管线并匹配参考输出。GPU 硬件覆盖 40+ 型号（RX 6750/6800/9070/9070 XT、RTX 3080 Ti/4070 SUPER/4090/5060/5070 Ti/5090、Intel Arc B390、WARP 等），每款 408 条 BVH 差分查询；AMD 卡通过强制 wave64 组。声明：源码构建的 x64 程序从入口跑到进程退出，但 main executable 缺失、title CPU code / full-game startup / 帧率仍未验证。PR 编号达 #568。",
+        "tags": [
+          "静态重编译",
+          "CPU 语义",
+          "GPU 验证",
+          "社区协作"
+        ],
+        "game": "合成 fixture（非真实游戏）",
+        "progress": "已在测试程序中验证着色器间的数据流，尚未验证完整游戏启动。",
+        "evidence": {
+          "tested": "自建测试程序从启动跑到了退出。",
+          "level": "self-reported",
+          "blocker": "还未验证完整游戏能否启动。",
+          "sourceUrl": "https://github.com/R0Y00/Xbox2Windows"
+        }
+      },
+      {
+        "repo": "omonkeyz/xbox-emulator",
+        "type": "runner",
+        "status": "progress",
+        "title": "运行演示与游戏兼容项目",
+        "summary": "项目报告称 Fortnite 到达大厅；GTA VI 尚未运行，这只是其他游戏演示。",
+        "approach": "通用 Xbox Series 兼容层：系统函数 shim + D3D12.x 兼容 DLL + RDNA2 指令翻译，模拟器内置联机后端。",
+        "state": "系统函数 671/671、D3D12 194/200（11-21 新增 CommandList 64/70 验证）、RDNA2 769/779、控制台导出 2110/2155，着色器 105,506 全翻译。11-22 新增 wldp/hix_xs/netprofmsvc_c/xtffileio #4/xtfconsolecontrol #4 等控制台库验证、34 条固定返回值导出核验（xcrdapi/mflnmhelp/pixevt/xbsc_xs/d3d12_x_xs 等）、scdxil loader-ref 修复与 gamecoreclient 主机应答。Fortnite 完成登录→hotfix→模式选择→Battle Royale 大厅（7 个运行里程碑）；XDefiant dump 已映射（新增 XCurl/Bink2Scarlett/chad/xapu），Minecraft 等共 6 标题。GTA VI 1.0.2.1：未运行（dump 无 exe），4,000 着色器样本全部反汇编，约 1/3 VS 可翻译；阻塞为 mesh shader 与无 root signature。里程碑 9/18，3D/输入/音频/可玩未达成。已开放 CONTRIBUTING 与 MIT/Apache-2.0 许可。",
+        "tags": [
+          "兼容层",
+          "Fortnite",
+          "D3D12.X",
+          "逐 DLL 对照验证"
+        ],
+        "game": "Fortnite Ch2 S4 → 大厅",
+        "progress": "项目称 Fortnite 已进大厅但未展示对局，GTA VI 未运行。",
+        "evidence": {
+          "tested": "《Fortnite》进入了大逃杀大厅。",
+          "level": "self-reported",
+          "blocker": "未展示对局，也没有运行 GTA VI。",
+          "sourceUrl": "https://github.com/omonkeyz/xbox-emulator"
+        }
+      },
+      {
+        "repo": "realdody/americas-recomp",
+        "type": "runner",
+        "status": "progress",
+        "title": "研究主机程序转换的项目",
+        "summary": "研究主机程序和图形转换；目前没有可运行游戏的执行文件。",
+        "url": "https://github.com/realdody/americas-recomp/tree/xbox-series",
+        "approach": "二进制重链接器 + UMA 运行时 + AOT 重编译器；着色器翻译结果与独立 CPU 参考实现逐位比对。",
+        "state": "有效代码位于 xbox-series 分支（上方仓库链接已直接指向该分支）。有效 SPIR-V（11-22 细分）：compute 2,650/2,689（98.6%）、mesh 9,145/9,282（98.5%）、pixel 严格 7,046/12,098（58.2%；开启 barycentric 7,295，再开 f16 近似 12,063/99.7%）、vertex 1,402/2,233（62.8%）、geometry 195/195。242 compute + 157 pixel 着色器在 GPU 上逐位比对 CPU 参考：pixel 零差异、compute 修复 1 个重编译器 bug + 1 处 1-ulp 硬件倒数差异。游戏自带 16 个 DLL 的 611 个导入全部在 PC 上解析（6 个需 xmem/d3d12_xs 替身），Bink 解码器经 xmem 替身解出真实视频；xgameruntime 替身已实现 388/398 方法。BVH builder：53 个 RT 构建着色器中 22 个已降级为标准 DXIL 并在 RX 7800 XT 编译派发。无可执行文件、无帧渲染。",
+        "tags": [
+          "重编译",
+          "逐位验证",
+          "GPU",
+          "xbox-series 分支"
+        ],
+        "game": "GTA VI 着色器包（无可执行）",
+        "progress": "部分着色器已在显卡上验证，但仍缺游戏主程序，未渲染游戏画面。",
+        "evidence": {
+          "tested": "部分 GTA VI 图形样本已在显卡上测试。",
+          "level": "self-reported",
+          "blocker": "仍缺游戏主程序，没有显示游戏画面。",
+          "sourceUrl": "https://github.com/realdody/americas-recomp/tree/xbox-series"
+        }
+      },
+      {
+        "repo": "drycheetah84/TomBox",
+        "type": "runner",
+        "status": "progress",
+        "title": "运行其他游戏的演示项目",
+        "summary": "项目报告称 Fortnite 可进入大厅但仍不可玩；这不是 GTA VI 的运行结果。",
+        "approach": "Rust 10+ crates；游戏 x86-64 代码原生跑，兼容 DLL 满足主机导入；RDNA2 微码→HLSL→DXC 编译为 DXIL 并磁盘缓存。",
+        "state": "Fortnite Ch2 S4（2.0.1461.7919）启动→登录私服→Battle Royale 大厅，2D UI 正确、3D 点亮但材质错误、无音频。README：Not playable。新增 UE importer 插件、地图查看器、meshlet 解码、PSO 感知资源翻译。GTA VI 未运行。",
+        "tags": [
+          "兼容层",
+          "Fortnite",
+          "RDNA2→DXIL",
+          "TSX 生态上游"
+        ],
+        "game": "Fortnite → 大厅；GTA VI 未运行",
+        "progress": "项目称 Fortnite 可进大厅但不可玩，GTA VI 未运行。",
+        "evidence": {
+          "tested": "《Fortnite》进入了大厅。",
+          "level": "self-reported",
+          "blocker": "还不能对局，也没有运行 GTA VI。",
+          "sourceUrl": "https://github.com/drycheetah84/TomBox"
+        }
+      },
+      {
+        "repo": "brcly/TuxBox",
+        "type": "runner",
+        "status": "progress",
+        "title": "展示其他游戏运行效果的项目",
+        "summary": "项目报告称《黑客帝国：觉醒》可进入城市演示；不是 GTA VI。",
+        "approach": "原生优先兼容层：Rust XMem/kernelx/D3D12.x/GameInput/ACP/media 适配器 + 游戏自带 Xbox 系统 DLL + TomBox 派生图形补丁栈。",
+        "state": "The Matrix Awakens（Frosty，UE5.3）从主菜单→高速追逐→开放城市可交互：射击追车、街道步行、转视角；11-22 新提交进一步跑通 highway chase 与 city free roam，并渲染 Frosty 菜单代码、绘制 Xbox shader coverage map。RTX 4070 Ti SUPER 上 Start Chase 后 4:04 出教程、7:43 进 Sandbox、11:02 街道行走。NVIDIA + Radeon 双厂商验证，192 个 Nanite mesh shader 全创建；新增 Nanite mesh/culling 着色器翻译和 d3d12_xs mesh dispatch。另有自研小游戏 Lanes（键盘/鼠标/手柄）用于验证图形/内存/输入栈。缺陷：部分建筑/车辆缺表面、管线创建卡顿。README 现表述 Windows 支持也在开发中（此前全部 Pending）。",
+        "tags": [
+          "兼容层",
+          "Linux/Proton",
+          "The Matrix Awakens",
+          "可交互"
+        ],
+        "game": "The Matrix Awakens → 可玩（Linux）",
+        "progress": "项目称《黑客帝国：觉醒》可在 Linux 上探索城市，未展示 GTA VI。",
+        "evidence": {
+          "tested": "《黑客帝国：觉醒》演示可在 Linux 上探索城市。",
+          "level": "self-reported",
+          "blocker": "尚未展示 GTA VI 运行。",
+          "sourceUrl": "https://github.com/brcly/TuxBox"
+        }
+      },
+      {
+        "repo": "JamesCicada/GTAVI-Recomp",
+        "type": "runner",
+        "status": "early",
+        "title": "面向另一主机版本的研究",
+        "summary": "目标是另一主机版本；项目尚未声明能够兼容或运行 GTA VI。",
+        "approach": "重链接器 + 413 个系统库 + 着色器重编译器，源自 AnyPS5。",
+        "state": "roadmap 75/138 完成（54%），15 项因\"无法合法研究游戏文件\"被阻；README 明确 makes no compatibility claims。从 Xbox Series 口径看属旁支（目标 PS5 build）。",
+        "tags": [
+          "静态重编译",
+          "PS5 方向",
+          "AnyPS5 派生"
+        ],
+        "game": "GTA VI PS5 build",
+        "progress": "PS5 版的研究路线已有部分节点完成，尚无 GTA VI 运行声明。"
+      },
+      {
+        "repo": "Ender-0001/GDKScarlett",
+        "type": "runner",
+        "status": "early",
+        "title": "仍在早期开发的兼容项目",
+        "summary": "目前可运行部分二维内容，三维画面和完整游戏仍未实现。",
+        "approach": "重写 d3d12_x.dll / xmem.dll / PIXEvt.dll / AcpHal.dll；核心为着色器重编译器（原生 GPU 微码→HLSL→d3dcompiler_47）；CREATE_SUSPENDED + 内存 IAT 重定向。",
+        "state": "README：Early development. boots titles and renders 2D content correctly; full 3D rendering is the current focus. It is not yet playable, and there is no release. 链接 d3d12_xs.dll 的 Series 独占标题不支持。",
+        "tags": [
+          "GDK 兼容层",
+          "C++",
+          "着色器重编译",
+          "IAT 重定向"
+        ],
+        "game": "通用 GDK 标题（Series 独占不支持）",
+        "progress": "项目称部分程序已能显示二维画面，完整三维渲染仍在开发。"
+      },
+      {
+        "repo": "californiaAlmonds/OpenScarlett",
+        "type": "runner",
+        "status": "progress",
+        "title": "可运行小型演示的兼容层",
+        "summary": "可运行自带演示程序；项目说明称大型商业游戏还不能运行。",
+        "logo": "/assets/logos/californiaAlmonds__OpenScarlett.png",
+        "approach": "loader（suspended-process APC 注入 + IAT 重定向 + G:/T:/S: 虚拟盘）、kernelx 内存别名、GDeflate v1/BCPack BC1–BC7/XMA2/Bink2 编解码、RDNA2→SPIR-V 与 DXIL SM6.5（含 mesh/amplification、wave64→wave32）、d3d12_xs→Vulkan 1.4 直连路由。",
+        "state": "v0.5.0-alpha：57/57 自动化测试通过、30 个 shim DLL（982 PE 导出）、292/292 GDK thunk。RDNA2/GFX10.3 已解码 774/779 opcode（99.4%，CPU 参照 + 真机校验），3,120/3,120 五阶段（CS/VS/PS/MS/AS）着色器语料经 spirv-val + dxc SM6.5 验证；wave64-on-wave32 精确模拟 448/448 dword。13 个 d3d12_xs COM 代理 + 多队列同步、Vulkan 1.4 直连路由、64 位 Title-VA 显存镜像与 bindless 描述符、GPU compute untiling、mfplat H.264/HEVC、64+ XAudio2 声道、BCPack BC1–BC7、RDNA2 BVH4、FSR 1.0。7 台真机验证（GTX 1650 Ti/RTX 2060S/3080Ti/5070、RX 7600/7900XTX/9070XT）+ WARP；带原生 OpenScarlettLauncher.exe GUI。仍能跑 Freedoom/ScarlettArena 与 GDK samples，大型商业 Xbox 游戏不可玩。",
+        "tags": [
+          "C++20",
+          "MIT",
+          "774/779 opcode",
+          "全栈"
+        ],
+        "game": "微软官方 GDK Samples",
+        "progress": "新版已验证着色器转换，可运行 GDK 示例，但大型商业游戏仍不可玩。",
+        "evidence": {
+          "tested": "可运行自带演示和微软的示例程序。",
+          "level": "self-reported",
+          "blocker": "项目称大型商业游戏还不能运行。",
+          "sourceUrl": "https://github.com/californiaAlmonds/OpenScarlett"
+        }
+      },
+      {
+        "repo": "edupode/anyxboxseries",
+        "type": "runner",
+        "status": "early",
+        "title": "仍卡在游戏启动前的项目",
+        "summary": "项目称 GTA VI 尚未启动；Signal Run 是自测样例，并非真实游戏运行。",
+        "approach": "C#/.NET 查看器 + Python 导入审计 + native bootstrap + d3d12_xs.cpp 桥接 + DXGI swap chain 帧呈现与像素回读。",
+        "state": "README：The GTA VI build examined remains blocked before the game starts. 缺 game_scarlett_master.exe。Signal Run 是自研 D3D12 自测样例，不是真实游戏。有可下载 ZIP 与 7/7 CTest 记录。Release 注明 The code is AI assisted。",
+        "tags": [
+          "转译层",
+          "D3D12 桥接",
+          "GTA VI",
+          "AI 辅助"
+        ],
+        "game": "GTA VI（受阻）",
+        "progress": "Signal Run 是自测样例，项目称 GTA VI 仍卡在启动前。"
+      },
+      {
+        "repo": "Dark3581/AnyBox",
+        "type": "runner",
+        "status": "early",
+        "title": "用于运行测试程序的兼容层",
+        "summary": "可端到端运行测试程序，图形功能仍多为占位，尚非完整模拟。",
+        "approach": "core/relinker 把导入表指向自研 DLL（core/libs/xdll），切换子系统为 Windows；xgameruntime / d3d12_x / xaudio2 / gameinput / kernelx 分层实现。",
+        "state": "README：Early. The relinker, the library build, the run reports and the progress tracking work end to end on a test title. Most system functions are still stubs. 图形层 d3d12_x/d3d12_xs 全 stub。XGameSave/XSystemGetConsoleId/XThread 等已由 stub 转为真实实现，外部贡献者加入。",
+        "tags": [
+          "重链接",
+          "C++",
+          "GDK",
+          "报告驱动"
+        ],
+        "game": "通用 GDK 标题（多为 stub）",
+        "progress": "已在测试程序中跑通流程并实现部分系统函数，图形层仍为占位。"
+      },
+      {
+        "repo": "rpatty-dev/PercyScarlett",
+        "type": "runner",
+        "status": "early",
+        "title": "仍在开发中的运行兼容层",
+        "summary": "已测试部分附带组件和程序执行；没有真实游戏启动的报告。",
+        "approach": "8 个 Rust shim DLL（xmem/kernelx/d3d12_xs/xg_xs/xgameruntime/dstorage/winrt_xs/GameInput）+ G:/T:/S: VFS 重写 + VEH 崩溃日志 + NTFS junction/hardlink 实现 0GB 重复磁盘开销。",
+        "state": "6/6 游戏自带 sidecar DLL（FidelityFX、Bink2Scarlett、libHttpClient.GDK、XboxBvhBuilder、XCurl）在 Windows 11 上 LoadLibraryW 实机加载通过；端到端 PE32+ guest 执行测试 12/12；16MiB Scarlett 物理内存池分配成功。无真实游戏启动声明。",
+        "tags": [
+          "Rust",
+          "MIT",
+          "GDK shim",
+          "Windows x64"
+        ],
+        "game": "Codename G6（无启动声明）",
+        "progress": "已在 Windows 上验证附带组件加载与测试程序执行，未报告游戏启动。"
+      },
+      {
+        "repo": "Freminet/ScarlettX",
+        "type": "runner",
+        "status": "progress",
+        "title": "可运行其他游戏的兼容项目",
+        "summary": "项目报告称两款其他主机游戏可玩；这不代表 GTA VI 已能运行。",
+        "approach": "C++ 高层模拟（HLE）：PE64 loader + DirectStorage/XVD（仅未加密）+ d3d12_xs→D3D12 + GameInput/XGameSave/XAudio2 + XboxBvhBuilder/DXR 光追；测试全部用自源码构建的合成 PE。",
+        "state": "模拟器状态 66.6%（281/422 跟踪函数）、Concept Destruction bring-up 91.3%（42/46）、导出 269、测试 26/26 全通过。README 分类 In-game：Concept Destruction 与 Unicorn Overlord 两款商业 Scarlett 标题在硬件 GPU 上可玩——后者靠新增 DirectStorage guest shim + 后期 SDK 的 D3D12/渲染路径支持达成。Alt+Enter 切换无边框全屏、手柄震动（rumble）已可用，--fcap N 替代原 --uncapped 做帧率锁定。真实标题运行在硬件 GPU 上验证，音频经主机输出可闻。仍限未加密 XVD、无 license 文件；与 GTA VI 无直接关联。",
+        "tags": [
+          "HLE 模拟器",
+          "C++",
+          "双标题可玩",
+          "DXR 光追"
+        ],
+        "game": "独立游戏 Concept Destruction / Unicorn Overlord（非 GTA VI）",
+        "progress": "项目称 Unicorn Overlord 已可玩，未展示 GTA VI。",
+        "evidence": {
+          "tested": "《Unicorn Overlord》等两款其他游戏可玩。",
+          "level": "self-reported",
+          "blocker": "尚未展示 GTA VI 运行。",
+          "sourceUrl": "https://github.com/Freminet/ScarlettX"
+        }
+      },
+      {
+        "repo": "jadeowaowa/scarlett-layer",
+        "type": "runner",
+        "status": "early",
+        "title": "尚未跑通完整游戏的兼容层",
+        "summary": "可启动并显示自带示例；项目称尚未完整运行商业游戏。",
+        "approach": "C++；loader.exe 挂起目标进程、改写导入表（含 delay-load/ordinal）并注入 scarlett_hook.dll 拦截 LoadLibrary/GetProcAddress；挂载 G:/T:/S: 虚拟盘；路由到 d3d12_xs/DirectStorage/xmem/xg_xs/xgameruntime/音频 shim。",
+        "state": "当前 Sprint 71：新增 RDNA2 独立 oracle 差分测试套件（28 例）与 255 个 ELF 的 gfx103 ISA 扫描；Sprint 70 迁移了真实 12 KiB XVD 几何并加固 PE/GameOS 解析器。此前 72/72 CTest（40 cpu + 32 gpu）在 RTX 5070 与 WARP 上通过、/W4 无警告、零 D3D12 debug-layer 错误，未修改的 GDK SimpleTriangleDesktop.exe 可启动渲染并正常退出。文档已按 Sprint 69 事实全面校正（truth reset）。README 明确：No commercial title has been run end-to-end yet；拒绝加密包、不做 DRM 绕过。Apache-2.0。",
+        "tags": [
+          "兼容层",
+          "C++",
+          "Apache-2.0",
+          "RDNA2 oracle"
+        ],
+        "game": "GDK Samples（无商业游戏）",
+        "progress": "新增图形指令对照测试，GDK 三角形示例可运行，尚未跑通商业游戏。"
+      },
+      {
+        "repo": "boykopovar/AnyPS5",
+        "type": "runner",
+        "status": "progress",
+        "title": "面向另一主机的程序转换工具",
+        "summary": "用于转换另一主机的游戏程序；资料称 GTA VI 本体尚未运行。",
+        "approach": "C++/GPL-2.0；relinker 把 PS5 可执行文件转为目标系统原生格式 + 系统 prx 库实现，无模拟、无独立运行时进程；含 RDNA2/gfx1013→SPIR-V 着色器重编译器。提供 Web converter（文件留在本机）与多语言文档。",
+        "state": "本次调研 star 最高（59,949★/5,800+ fork，今日仍高频推送），但目标是 PS5 而非 Xbox Series：是 realdody/americas-recomp 与 JamesCicada/GTAVI-Recomp 的上游基础。非 GTA 专属，属\"PS5 同方向\"参考项目；GTA VI 本体未运行。",
+        "tags": [
+          "PS5 重链接器",
+          "RDNA2→SPIR-V",
+          "GPL-2.0",
+          "生态上游"
+        ],
+        "game": "通用 PS5 标题（非 GTA VI）",
+        "progress": "已作为部分 PS5 重编译研究的基础，尚无 GTA VI 本体运行结果。"
+      },
+      {
+        "repo": "rpatty-dev/PercyStar",
+        "type": "tool",
+        "status": "tool",
+        "title": "查看与导出资源的桌面工具",
+        "summary": "用于浏览归档、查看模型贴图和音频；不负责运行游戏。",
+        "logo": "/assets/logos/rpatty-dev__PercyStar.png",
+        "approach": "Rust；归档解析、TTPF 纹理去 tiling（BC1–BC7）、AWC/Opus 解码、3D 模型查看、SGD5/FSSM 着色器组 lifting、世界流式渲染。",
+        "state": "约 71★，迭代至 v1.4.4（11-22）：新增原生 BCPack BC1 纹理解码（bcpack::bc1::decode + OnceLock 表缓存）、通道隔离与法线 Z 重建，AWC Opus 声道检测优化，Bink 播放器停靠告警与 Explorer 多选/复制/导出修复；此前 v1.3.8 含 core_bvh4.rpf 的 RDNA2 RT BVH4 BLAS 突破（30,683 项 RSC9 指针表）、SGD5/DXBC 管线、应用内自更新。解析 21,522 个 RDNA2 着色器 / 25,471 Graphics PSO / 2,693 Compute PSO；357,115 张 TTPF 纹理 100% 格式识别；144,000+ 模型（10 类查看器）；CNavMesh 3D、纯 Rust ADAT Opus、D3D11 Bink2、HLSL/SPIR-V lifter、world_gpu 世界渲染；macOS Universal 构建。不运行游戏、不解密。许可为 Source-Available（No Modifications）。",
+        "tags": [
+          "Rust",
+          "RPF9",
+          "着色器反汇编",
+          "世界预览"
+        ],
+        "game": "GTA VI 资源解析",
+        "progress": "新版可解码 BCPack 的 BC1 贴图并改进声道识别，不运行游戏。",
+        "evidence": {
+          "tested": "可解码部分 Xbox 版游戏贴图。",
+          "level": "self-reported",
+          "blocker": "这是资源工具，不能启动游戏。",
+          "sourceUrl": "https://github.com/rpatty-dev/PercyStar"
+        }
+      },
+      {
+        "repo": "holdmysocks/SixNG",
+        "type": "tool",
+        "status": "tool",
+        "title": "提取模型贴图音频等资源",
+        "summary": "可提取并导出模型、贴图、地图等内容；不运行游戏。",
+        "logo": "/assets/logos/holdmysocks__SixNG.png",
+        "approach": "RPF9/TTPF 解析 + RDNA2 detiling + BC1–BC7 + glTF 导出；224 万实体地图、7,160 音库、碰撞与路网。",
+        "state": "新增逐实例 tint palette → GLB COLOR_0、Ped 头部面部纹理、服装体形选项、内容包 ttdb 纹理读取、真实 mip 数恢复、R16F 数组异常布局破解。明确只提取不运行游戏。",
+        "tags": [
+          "Rust",
+          "glTF",
+          "纹理",
+          "地图"
+        ],
+        "game": "GTA VI 资源提取",
+        "progress": "新增模型配色导出和角色面部贴图读取，不运行游戏。"
+      },
+      {
+        "repo": "breadbbbb/rpf9-explorer",
+        "type": "tool",
+        "status": "tool",
+        "title": "浏览游戏归档内容的工具",
+        "summary": "用于浏览归档并预览多类资源；不负责运行游戏。",
+        "approach": "C#；模型、纹理、音频、视频预览与资产导出，RPF9 数据结构解析。",
+        "state": "新增 TTPF 2D 数组/流式 cubemap/3D 体积解码、DXGI 11 纹理支持、外部 drawable 骨架与骨骼调色板解析、32kHz Opus 预览。是 Leonida 的 rpf9dump 依赖。",
+        "tags": [
+          "C#",
+          "RPF9",
+          "子模块",
+          "归档浏览"
+        ],
+        "game": "GTA VI 归档解析",
+        "progress": "新增贴图数组和体积贴图解码，可预览部分归档音频，不运行游戏。"
+      },
+      {
+        "repo": "nullbrik/RageForge",
+        "type": "tool",
+        "status": "tool",
+        "title": "查看资源和地图的桌面工具",
+        "summary": "可查看并导出模型、音频和地图场景；项目称无法读取加密目录。",
+        "approach": "C#/.NET 10，GUI + CLI；RPF9/TTPF 解析、模型 glTF 导出、RDNA2 detiling + BC1–BC7、AWC/Opus→WAV、Bink2 提取、GFX10.3 着色器反汇编与伪 HLSL。",
+        "state": "约 48★，迭代至 v0.4.3（11-22）：批量音频导出为 WAV 并按每轨声明采样率、资源每场景只加载一次、并行构建预算控制、昼夜/水面菜单命令化；此前 v0.4.1 实现游戏 LOD 地图流式渲染。World 视图按 HD/LOD/SLOD1–3 四叉树流送地图、6km 视距、天空/日夜/雾/海、室内 3D 场景；3D 查看器支持 glTF 导出与法线贴图，CLI 提供 export-area 整区导出。诚实声明：RPF9 目录 AES-CBC 加密、密钥未公开，靠 carving 读取。有自包含 Windows release 包。",
+        "tags": [
+          "C#/.NET",
+          "LGPL-3.0",
+          "世界地图",
+          "GUI+CLI"
+        ],
+        "game": "GTA VI 资源浏览",
+        "progress": "新版可按音轨声明的采样率批量导出音频，仍不能解密归档目录。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/Percy6Stars",
+        "type": "tool",
+        "status": "tool",
+        "title": "浏览多类游戏资源的工具",
+        "summary": "提供苹果电脑支持和资源预览功能；基于其他项目，不运行游戏。",
+        "logo": "/assets/logos/Ahmet-Dedeler__Percy6Stars.png",
+        "approach": "Rust；在 PercyStar 基础上增加 macOS 支持与内置媒体预览、3D 浏览。",
+        "state": "仓库体积 54MB（含预览素材），20★。与 PercyStar 生态同源。",
+        "tags": [
+          "Rust",
+          "跨平台",
+          "媒体预览",
+          "fork"
+        ],
+        "game": "GTA VI 资源浏览",
+        "progress": "已提供苹果电脑上的资源预览，暂未看到可核验的功能更新。"
+      },
+      {
+        "repo": "offs/rpf9-extract",
+        "type": "tool",
+        "status": "tool",
+        "title": "提取归档文件内容的小工具",
+        "summary": "用于从归档中提取文件；资料未说明更多功能，也不运行游戏。",
+        "approach": "RPF9 归档内容提取。",
+        "state": "11KB 小型工具，10★/4 fork，最近推送 2026-11-20。",
+        "tags": [
+          "RPF9",
+          "提取器",
+          "轻量"
+        ],
+        "game": "GTA VI 归档",
+        "progress": "现有资料只列出归档文件提取，未说明其他功能。"
+      },
+      {
+        "repo": "woreksami/ttpf-studio",
+        "type": "tool",
+        "status": "tool",
+        "title": "贴图查看导出与替换工具",
+        "summary": "可查看和导出贴图，也支持替换写回；不是游戏运行器。",
+        "logo": "/assets/logos/woreksami__ttpf-studio.png",
+        "approach": "Python；.ttpf 贴图库解析、PNG 导出、替换回写、损坏包头扫描恢复。",
+        "state": "6★/1 fork，MIT，最近推送 2026-11-21。含视频工具能力。",
+        "tags": [
+          "Python",
+          "TTPF",
+          "mod 工具",
+          "贴图"
+        ],
+        "game": "GTA VI 贴图",
+        "progress": "已有贴图预览、导出和替换写回功能，不是游戏运行器。"
+      },
+      {
+        "repo": "paryzius/ttpf-viewer",
+        "type": "tool",
+        "status": "tool",
+        "title": "多平台贴图库查看工具",
+        "summary": "用于打开并浏览贴图文件；资料未说明编辑或运行游戏功能。",
+        "approach": "跨平台贴图库查看器。",
+        "state": "6★/1 fork，MIT，1.9MB，最近推送 2026-11-21。",
+        "tags": [
+          "跨平台",
+          "TTPF",
+          "查看器"
+        ],
+        "game": "GTA VI 贴图",
+        "progress": "现有资料显示可跨平台查看贴图，未说明是否支持编辑。"
+      },
+      {
+        "repo": "jaylikesbunda/rpf9-audio",
+        "type": "tool",
+        "status": "tool",
+        "title": "读取游戏归档音频的工具",
+        "summary": "用于解析和解码归档中的音频；不负责运行游戏。",
+        "approach": "AWC 音频流解析与解码。",
+        "state": "4★/1 fork，MIT，73KB，最近推送 2026-11-20。",
+        "tags": [
+          "音频",
+          "AWC",
+          "RPF9"
+        ],
+        "game": "GTA VI 音频",
+        "progress": "现有资料显示可解析和解码归档音频，未涉及游戏运行。"
+      },
+      {
+        "repo": "zeozeozeo/rpf9",
+        "type": "tool",
+        "status": "tool",
+        "title": "解析游戏归档的轻量工具",
+        "summary": "提供读取归档格式的基础功能；资料未说明可提取哪些内容。",
+        "approach": "RPF9 格式解析。",
+        "state": "3★/1 fork，Unlicense，38KB，最近推送 2026-11-21。",
+        "tags": [
+          "RPF9",
+          "库",
+          "Unlicense"
+        ],
+        "game": "GTA VI 归档",
+        "progress": "现有资料显示可读取归档格式，未说明能提取哪些资源。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/bcpack-rs",
+        "type": "tool",
+        "status": "tool",
+        "title": "解码压缩贴图数据的工具",
+        "summary": "用于解码部分压缩贴图格式；尚有格式未完成，不负责运行游戏。",
+        "approach": "Rust crate + CLI + stdlib-only Python 参考解码器 + 格式文档（docs/BCPACK_SPEC.md）；解码 Xbox Series MDU 的 rANS 熵编码 BC1–BC7 纹理流。MIT OR Apache-2.0。",
+        "state": "BC1 可解码（bcpack decode-bc1 / ttpf-export 输出 PNG/DDS）：rANS 熵层精确（逐时钟移植微软 silicon-rans），5,162/5,162 块精确收敛（97.9M blocks）、Rust 与 Python 参考实现 520/520 + 12/12 逐字节一致、600/600 mip 配对解码（中位 35.4 dB vs 37.9 dB 上限）、留出拟合 34.7/34.0 dB；速度 34–40 MB/s/核。BC7 熵层 4,600+ 块收敛、模式层已解；BC6H/BC5/BC4/BC3 熵层已解，块映射进行中。仓库无任何游戏数据，全用合成流测试。",
+        "tags": [
+          "BCPack",
+          "rANS",
+          "Rust",
+          "纹理解码"
+        ],
+        "game": "Xbox Series 纹理压缩格式",
+        "progress": "已用合成数据验证 BC1 解码，部分其他压缩格式仍未完成。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/rage9-re",
+        "type": "tool",
+        "status": "tool",
+        "title": "读取脚本与动画资源的工具",
+        "summary": "可读取脚本和动画并导出模型；项目称仍有内容未解析，不运行游戏。",
+        "approach": "Rust CLI + Python 包；clean-room 从文件结构观测编写，解析 script.rpf 的 PSIN（PSO v122）二进制 XML 脚本 DOM 与对象图，以及 anim.rpf 的 crClip→crAnimation→crAnimSequence 通道类，导出 .glb 供 Blender 查看。MIT OR Apache-2.0。",
+        "state": "2026-11-22 新收录（清单维护者 Ahmet-Dedeler 新作，1★，当日仍推送）。script.rpf：1,057/1,057 zlib 流解压、1,012/1,012 PSIN 文件解析、30,683 条对象记录与 483 个根树、0x71717171 指针解析，DOM 导出 XML/JSON。anim.rpf：解码静态/量化/四元数/64 帧 zigzag delta 等通道类，21,084 条 class-10 曲线全部精确落在 superblock 位偏移，样本片段 30Hz 中位旋转变化 0.85°/帧。已知缺口：glTF 仅映射少量命名骨骼、约 1% 步长跳变 >20°、4.4GB 归档未全量解码、多数字段名未解析。测试用合成数据，不含任何游戏数据。",
+        "tags": [
+          "RAGE9",
+          "Rust",
+          "glTF",
+          "动画/脚本解码"
+        ],
+        "game": "GTA VI 脚本与动画归档",
+        "progress": "已能读取脚本和部分动画，动画归档仍未完整解码。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/bink-player-mac",
+        "type": "tool",
+        "status": "tool",
+        "title": "苹果电脑视频播放工具",
+        "summary": "用于播放 Bink 格式视频；不包含游戏文件，也不负责运行游戏。",
+        "approach": "Objective-C / Apple Silicon（macOS 12+）；封装 RAD 免费播放器并加 QuickTime 式 HUD：进度条、±5s、音量、循环、全屏、逐帧，支持多音轨与单关键帧精确寻址。",
+        "state": "1★，MIT，2026-11-20 创建。仅播放器，不含任何游戏文件或视频。VLC/IINA/mpv/FFmpeg 均无法解码 Bink2，此工具填补 macOS 生态空白。非运行器。",
+        "tags": [
+          "Bink2",
+          "macOS",
+          "Objective-C",
+          "视频播放"
+        ],
+        "game": "GTA VI 过场视频格式",
+        "progress": "已提供 macOS 上的 Bink 视频播放工具，不含游戏素材。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/awesome-gta6-reverse-engineering",
+        "type": "resource",
+        "status": "reference",
+        "title": "游戏研究工具与资料索引",
+        "summary": "整理相关工具、格式资料和研究项目，方便查找；本身不运行游戏。",
+        "logo": "/assets/logos/Ahmet-Dedeler__awesome-gta6-reverse-engineering.png",
+        "approach": "CC0；分档列出归档浏览器、贴图/音频工具、翻译层、格式文档。",
+        "state": "24★，最近推送 2026-11-22，本轮新增收录 frenzy42069/RPF9-tools。是发现新项目的重要入口。索引总结：GTA VI itself does not boot in any open-source project yet.",
+        "tags": [
+          "索引",
+          "CC0",
+          "Awesome"
+        ],
+        "game": "GTA VI 逆向生态",
+        "progress": "索引新增了 RPF9-tools，仍未列出开源项目启动 GTA VI 的案例。"
+      },
+      {
+        "repo": "TrinitronClient/GTA6-Asset-Info",
+        "type": "resource",
+        "status": "reference",
+        "title": "游戏资源格式研究笔记",
+        "summary": "收录资源格式说明和工具指南；属于资料项目，不负责运行游戏。",
+        "approach": "Python + 17 篇格式文档，SixNG 工具指南。",
+        "state": "5★/2 fork，GPL-3.0，最近推送 2026-11-22 03:00，持续更新中。",
+        "tags": [
+          "格式文档",
+          "逆向笔记",
+          "GPL-3.0"
+        ],
+        "game": "GTA VI 格式",
+        "progress": "已有资源格式说明和工具指南，现有记录未说明具体更新。"
+      },
+      {
+        "repo": "walkthestars/GTA6-Asset-Info",
+        "type": "resource",
+        "status": "reference",
+        "title": "游戏资源格式研究笔记",
+        "summary": "整理格式笔记与工具指南；与另一份资料同源，不负责运行游戏。",
+        "approach": "格式笔记与工具指南。",
+        "state": "6★/2 fork，GPL-3.0，最近推送 2026-11-20。与 TrinitronClient 版本同源。",
+        "tags": [
+          "格式文档",
+          "工具指南"
+        ],
+        "game": "GTA VI 格式",
+        "progress": "与同名资料库同源，现有记录未说明独立新增的内容。"
+      },
+      {
+        "repo": "Ahmet-Dedeler/weather-study",
+        "type": "resource",
+        "status": "reference",
+        "title": "天气与时间变化展示页面",
+        "summary": "用网页展示天气和时间变化效果；不连接游戏，也不运行游戏。",
+        "logo": "/assets/logos/Ahmet-Dedeler__weather-study.jpg",
+        "approach": "WebGL2 实现游戏天气与时间周期可视化。",
+        "state": "3★，MIT，433KB，最近推送 2026-11-20。",
+        "tags": [
+          "WebGL2",
+          "可视化",
+          "天气系统"
+        ],
+        "game": "GTA VI 天气",
+        "progress": "网页可独立演示天气和时间变化，不是游戏内运行结果。"
+      },
+      {
+        "repo": "oguzhanozfe/gta-vi-port-research",
+        "type": "resource",
+        "status": "reference",
+        "title": "游戏移植研究资料与脚本",
+        "summary": "整理文件格式说明和可复查脚本；这是研究资料，不运行游戏。",
+        "approach": "Markdown 格式文档 + tools/ 下可复现 Python 文件检查脚本；含引擎证据评估、工具图谱、离线媒体浏览器与\"从字节到可验证结论\"的实验指南。",
+        "state": "3★，2026-11-20 创建。被 awesome 索引收录为格式研究类资源。属文档/研究集合，非运行器、不含游戏文件。",
+        "tags": [
+          "研究手册",
+          "文件格式",
+          "Python 工具",
+          "文档"
+        ],
+        "game": "GTA VI 格式研究",
+        "progress": "文件格式说明和研究脚本已被收录进索引，不是游戏运行器。"
+      },
+      {
+        "repo": "WinDurango/WinDurango",
+        "type": "adjacent",
+        "status": "reference",
+        "title": "面向上一代主机的兼容层",
+        "summary": "目标是上一代主机游戏；部分作品可运行，不代表新一代主机支持。",
+        "logo": "/assets/logos/WinDurango__WinDurango.png",
+        "approach": "通过 UWP 运行 ERA 游戏，实现 Xbox WinRT 接口、KernelX、D3D11.X。",
+        "state": "唯一带明确可玩清单的相邻项目：Sonic Mania / Minecraft: Xbox One Edition / LIMBO 标为 Playable；Forza Horizon 2 等标为 Boots。但目标是 Xbox One，非 Series X|S。多个二手文章误传。",
+        "tags": [
+          "Xbox One",
+          "ERA",
+          "兼容层"
+        ],
+        "game": "Xbox One（非 Series）",
+        "progress": "兼容表列出部分可玩的 Xbox One 游戏，并非 GTA VI 兼容结果。"
+      },
+      {
+        "repo": "Shagg88/COGBox",
+        "type": "adjacent",
+        "status": "reference",
+        "title": "旧主机游戏的电脑移植项目",
+        "summary": "针对旧一代主机游戏的电脑移植；不涉及 GTA VI，也不能证明其可运行。",
+        "approach": "静态重编译 + 自研联机。",
+        "state": "作者自述 Fully playable with a few hiccups。属 Xbox 360 代际，不计入 Series 核心。",
+        "tags": [
+          "Xbox 360",
+          "静态重编译",
+          "Gears of War"
+        ],
+        "game": "Xbox 360（非 Series）",
+        "progress": "作者称该 Xbox 360 移植项目可玩但仍有小问题，与 GTA VI 无关。"
+      },
+      {
+        "repo": "XWine1/SlimEra",
+        "type": "adjacent",
+        "status": "reference",
+        "title": "旧主机系统组件参考实现",
+        "summary": "提供旧主机系统组件实现；项目说明称不能单独运行较复杂游戏。",
+        "approach": "combase / EtwPlus / kernelx / pixEvt / toolhelpx 等 DLL 实现。",
+        "state": "README：They do not (on their own) enable more complex ERA applications such as games to run on desktop. 连游戏运行器都不是，只是组件库。仓库公开（168★），XWine1 完整移植项目派生自 SlimEra。",
+        "tags": [
+          "Xbox One",
+          "ERA",
+          "组件库"
+        ],
+        "game": "Xbox One（非 Series）",
+        "progress": "已提供 Xbox One 系统组件，项目说明称无法单独运行复杂游戏。"
+      },
+      {
+        "repo": "frenzy42069/RPF9-tools",
+        "type": "tool",
+        "status": "tool",
+        "title": "游戏归档格式说明与脚本",
+        "summary": "提供归档格式说明和音频处理脚本；属于研究工具，不运行游戏。",
+        "approach": "C + Python；逐字节 format_desc.md、PSIN 校验、Bink2 区间 carving、ADAT Opus 提取（rpf9_extract_audio.c）与头解析/目录恢复脚本。",
+        "state": "3★，Unlicense。README 通篇自嘲式免责声明（称内容为 AI 幻觉、不可用），但 awesome 索引明确注明“忽略 README 中的讽刺性声明”后收录；实际 scripts/ 下有完整的 Opus→Ogg muxer（CRC/OggS 分页/多声道流），属可用 clean-room 研究代码，非运行器。",
+        "tags": [
+          "RPF9",
+          "格式文档",
+          "ADAT Opus",
+          "C/Python"
+        ],
+        "game": "GTA VI 归档研究",
+        "progress": "仓库包含将 Opus 音频封装为 Ogg 的脚本，不用于运行游戏。"
+      },
+      {
+        "repo": "SentinelInteractive/0x52504639",
+        "type": "resource",
+        "status": "reference",
+        "title": "游戏归档数据整理与研究",
+        "summary": "整理归档和资源的研究记录；不发布游戏内容，也不负责运行游戏。",
+        "logo": "/assets/logos/SentinelInteractive__0x52504639.png",
+        "approach": "RPF9/RDS5/ETPF 头文件 + 数据目录 + 小工具；按 16 字节种子对 zlib/容器签名做 carving，不依赖加密的目录表。",
+        "state": "3★，MIT，更新于 2026-11-22。已测绘 4,330 个 RPF9 头、2,090,676 条 stream、357,115 个纹理描述符、224 万实体记录、69,679 音库与 797 段视频；确认载荷为纯 zlib，排除 GTA V NG cipher；BC7/BC6H 软件解码覆盖 88.91% texel 字节。每周工作流只校验快照不发布游戏资产。",
+        "tags": [
+          "RPF9 测绘",
+          "格式文档",
+          "MIT",
+          "数据目录"
+        ],
+        "game": "GTA VI 归档测绘",
+        "progress": "已记录归档结构与多类资源，目前只校验研究快照，不发布游戏素材。"
+      },
+      {
+        "repo": "shrewbrewsh/OpenRPF9",
+        "type": "tool",
+        "status": "tool",
+        "title": "浏览并提取归档内容的工具",
+        "summary": "可查看归档条目、预览和导出内容；不运行游戏，也不解密目录。",
+        "logo": "/assets/logos/shrewbrewsh__OpenRPF9.png",
+        "approach": "C#/.NET WinForms；校验 9FPR magic，按 16 字节对齐扫描 zlib 载荷并 Inflate，跳转已消费字节避免误报，标注 text/binary。",
+        "state": "6★，更新于 2026-11-22。提供 stream 列表（偏移/类型/解压大小）、hex dump、实时文本/XML 预览、导出单个或全部 stream；附带单元测试项目。不运行游戏、不解密目录。",
+        "tags": [
+          "C#",
+          "RPF9",
+          "carving",
+          "WinForms"
+        ],
+        "game": "GTA VI 归档解析",
+        "progress": "已能预览文本并导出归档条目，但不解密目录，也不运行游戏。"
+      },
+      {
+        "repo": "Albotterin/AWC_from_RPF9_Extractor",
+        "type": "tool",
+        "status": "tool",
+        "title": "提取并播放归档音乐的工具",
+        "summary": "用于提取和播放归档音乐；不解析完整归档，也不运行游戏。",
+        "approach": "Python/tkinter；扫描 ADAT 头（28GB 归档约 6 分钟，带缓存），解析 block→声道→Opus 包，纯 Python Ogg muxer（zlib CRC）无损 remux，可选 ffmpeg 转 FLAC/WAV/MP3。",
+        "state": "1★，MIT，更新于 2026-11-22。样例 28.5GB audio.rpf 找到 4,153 个 AWC 头、2,684 个音乐容器、2,700 条 48kHz Opus 流（约 90 小时音频）；支持树形浏览、按归档位置聚类分组并自定义命名、直接播放、时长过滤、可取消任务。仅处理音乐容器，不解析 RPF9 目录。",
+        "tags": [
+          "Python",
+          "AWC/Opus",
+          "音频",
+          "GUI"
+        ],
+        "game": "GTA VI 音频提取",
+        "progress": "可提取、筛选并播放归档音乐，但不解析完整归档目录。"
+      },
+      {
+        "repo": "KytyPS5/KytyPS5",
+        "type": "adjacent",
+        "status": "reference",
+        "title": "面向另一主机的电脑兼容项目",
+        "summary": "面向另一主机游戏的兼容项目；资料称 GTA VI 尚未测试。",
+        "approach": "基于改造版 Kyty 的 PS5 translation layer；RDNA2 着色器重编译→SPIR-V（Vulkan 1.3），guest_gpu/host_gpu 分层，PSSR 可用用户提供的 FidelityFX DLL 放大，支持 ZArchive(.zar) 只读流式挂载。",
+        "state": "约 12k★，更新于 2026-11-18。多款 PS5 商业游戏（Cyberpunk 2077、Astro Bot、Demon’s Souls、Saros 等）有运行截图与兼容列表；提供官方更新器与图形启动器。第三方 GTA 6 PC tracker 记录其对 GTA VI 的状态为 Not tested（三款 PS5 模拟器均未测），属“PS5 同方向”长期参考，不计入 Series 核心进度。",
+        "tags": [
+          "PS5 翻译层",
+          "RDNA2→SPIR-V",
+          "Vulkan",
+          "GTA VI 未测"
+        ],
+        "game": "通用 PS5 标题（GTA VI 未测试）",
+        "progress": "已有部分 PS5 游戏的运行截图，资料将 GTA VI 标为未测试。"
+      },
+      {
+        "repo": "sharpemu/sharpemu",
+        "type": "adjacent",
+        "status": "reference",
+        "title": "仍在开发的另一主机模拟器",
+        "summary": "可运行部分其他主机游戏；GTA VI 尚未测试，不能据此推断可玩。",
+        "logo": "/assets/logos/sharpemu__sharpemu.png",
+        "approach": "C#/.NET；加载 eboot.bin、执行原生 CPU 指令、部分 GPU 功能，Vulkan 输出；含 PS4 向后兼容模式，macOS 由 sharpemu/sharpemu-mac 单独维护。",
+        "state": "约 6.7k★，持续更新。已能加载真实游戏 eboot.bin 并运行部分 3D 标题（Demon’s Souls、Astro Bot、GT7 等）；官方强调当前重心是准确性与基础设施而非单游戏兼容。第三方 tracker 记录 GTA VI 状态为 Not tested；整体 GTA 6 模拟就绪度约 29%，其中“可复制/启动/进菜单”均为 0。属 PS5 同方向参考。",
+        "tags": [
+          "PS5 模拟器",
+          "C#",
+          "Vulkan",
+          "GTA VI 未测"
+        ],
+        "game": "通用 PS5 标题（GTA VI 未测试）",
+        "progress": "项目称已运行部分 PS5 三维游戏，资料仍将 GTA VI 标为未测试。"
+      }
+    ],
+    "community": {
+      "groups": [
+        {
+          "name": "一群",
+          "number": "551580802",
+          "full": true,
+          "url": "https://qm.qq.com/q/6qG4zSyj4s"
+        },
+        {
+          "name": "二群",
+          "number": "1137384629",
+          "full": false,
+          "url": "https://qm.qq.com/q/VEUZcclRS2"
+        }
+      ]
+    }
+  }
+}

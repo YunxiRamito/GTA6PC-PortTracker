@@ -138,7 +138,6 @@
 .community-rating-board-join:is(:hover, :focus-visible) { color: var(--accent); }
 .community-rating-board-join:is(:hover, :focus-visible) .ui-icon { transform: translate(1px, -1px); }
 .community-rating-board-join:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.community-rating-project:focus-visible,
 .community-rating-submit:focus-visible,
 .community-rating-range-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .community-rating-page { padding-block: clamp(6.5rem, 12svh, 9rem) clamp(4rem, 8vw, 7rem); }
@@ -146,6 +145,74 @@
 .community-rating-page-kicker { margin: 0 0 .6rem; color: var(--accent); font-weight: 700; letter-spacing: .08em; }
 .community-rating-page-heading h1 { margin: 0; color: var(--paper); font-size: clamp(2.4rem, 6.4vw, 4.8rem); line-height: 1.04; letter-spacing: -.04em; }
 .community-rating-page-intro { max-inline-size: 52rem; margin: 1rem 0 0; color: var(--muted); font-size: clamp(.93rem, 1.55vw, 1.08rem); line-height: 1.7; }
+.community-rating-participation,
+.community-rating-unrated {
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+.community-rating-participation {
+  margin-block-end: 1.2rem;
+  animation: community-rating-enter 420ms var(--ease, cubic-bezier(.2,.8,.2,1)) both;
+}
+.community-rating-section-title,
+.community-rating-unrated-label {
+  display: block;
+  margin: 0 0 .6rem;
+  color: var(--paper);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.community-rating-participation-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.community-rating-list-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  inline-size: 100%;
+  min-block-size: 2.6rem;
+  padding: .5rem .7rem;
+  border: 1px solid rgba(222, 202, 242, .18);
+  border-radius: 6px;
+  background: rgba(22, 20, 34, .58);
+  color: var(--paper);
+  text-align: start;
+  cursor: pointer;
+  animation: community-rating-enter 320ms var(--ease, cubic-bezier(.2,.8,.2,1)) both;
+  transition: border-color 180ms var(--ease), background-color 180ms var(--ease), transform 180ms var(--ease);
+}
+.community-rating-list-choice[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 184, 161, .09); }
+.community-rating-list-choice:hover,
+.community-rating-list-choice:focus-visible {
+  border-color: rgba(255, 194, 215, .55);
+  background: rgba(37, 30, 50, .9);
+  transform: translateY(-1px);
+}
+.community-rating-list-choice:focus-visible,
+.community-rating-unrated-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.community-rating-list-repo { min-inline-size: 0; overflow-wrap: anywhere; font-size: .84rem; font-weight: 650; }
+.community-rating-list-count { flex: none; color: var(--accent); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.community-rating-list-status { min-block-size: 1.5em; margin: .65rem 0 0; color: var(--muted); font-size: .82rem; }
+.community-rating-list-status[data-state="error"] { color: #ffb5b9; }
+.community-rating-list-retry { margin-block-start: .55rem; }
+.community-rating-page :is(.community-rating-list-retry, .community-rating-retry)[hidden] { display: none !important; }
+.community-rating-list-retry {
+  min-block-size: 2.4rem;
+  padding: .45rem .8rem;
+  border: 1px solid rgba(255, 194, 215, .5);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease), color 180ms var(--ease), transform 180ms var(--ease);
+}
+.community-rating-list-retry:is(:hover, :focus-visible) { background: var(--pink); color: #251827; transform: translateY(-1px); }
 .community-rating-page-card {
   max-inline-size: 58rem;
   margin-inline: auto;
@@ -156,52 +223,9 @@
   box-shadow: 0 18px 55px rgba(0, 0, 0, .22);
   animation: community-rating-enter 480ms var(--ease, cubic-bezier(.2,.8,.2,1)) 70ms both;
 }
-.community-rating-picker {
-  max-inline-size: 58rem;
-  margin: 1rem auto;
-  padding: clamp(.9rem, 3vw, 1.5rem);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, .025);
-  animation: community-rating-enter 380ms var(--ease, cubic-bezier(.2,.8,.2,1)) both;
-}
-.community-rating-directory {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .5rem;
-  margin: .75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.community-rating-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .25rem .65rem;
-  inline-size: 100%;
-  min-block-size: 2.5rem;
-  padding: .5rem .7rem;
-  border: 1px solid var(--line);
-  border-radius: .6rem;
-  background: #211e2d;
-  color: var(--paper);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color 180ms var(--ease), background-color 180ms var(--ease), transform 180ms var(--ease);
-}
-.community-rating-choice-repo { min-inline-size: 0; overflow-wrap: anywhere; }
-.community-rating-choice[aria-pressed="true"] { border-color: var(--accent); background: #372e46; }
-.community-rating-choice:is(:hover, :focus-visible) { border-color: var(--pink); }
-.community-rating-choice:active { transform: translateY(1px); }
-.community-rating-choice:focus-visible,
-.community-rating-selected:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.community-rating-selected { color: var(--accent); margin: .6rem 0 0; overflow-wrap: anywhere; }
-.community-rating-picker label { display: block; }
-.community-rating-picker select { margin-block-start: .65rem; }
-.community-rating-picker-note { color: var(--muted); font-size: .82rem; margin: .6rem 0 0; }
 .community-rating-form-title { margin: 0; color: var(--paper); font-size: clamp(1.2rem, 2.7vw, 1.55rem); line-height: 1.25; }
+.community-rating-selected-repo { margin-block-start: .45rem; color: var(--accent); font-size: .86rem; font-weight: 650; overflow-wrap: anywhere; }
+.community-rating-selected-repo[hidden] { display: none !important; }
 .community-rating-status { margin: 1rem 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; transition: color 180ms var(--ease), opacity 180ms var(--ease), transform 180ms var(--ease); }
 .community-rating-status[data-state="error"] { color: #ffb5b9; }
 .community-rating-status[data-state="warning"] { color: #ffe096; }
@@ -235,7 +259,11 @@
 .community-rating-page :is(.community-rating-login, .community-rating-retry):is(:hover, :focus-visible) { transform: translateY(-2px); background: #ffd7e6; color: #251827; }
 .community-rating-page :is(.community-rating-login, .community-rating-retry):active { transform: translateY(1px); }
 .community-rating-page :is(.community-rating-login, .community-rating-retry):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.community-rating-project {
+.community-rating-unrated {
+  margin-block-start: 1.25rem;
+  animation: community-rating-enter 420ms var(--ease, cubic-bezier(.2,.8,.2,1)) 110ms both;
+}
+.community-rating-unrated-select {
   display: block;
   inline-size: 100%;
   min-block-size: 2.9rem;
@@ -245,10 +273,12 @@
   background: #171522;
   color: var(--paper);
   font: inherit;
-  transition: border-color 200ms var(--ease), background-color 200ms var(--ease), box-shadow 200ms var(--ease);
+  transition: border-color 200ms var(--ease), background-color 200ms var(--ease), box-shadow 200ms var(--ease), opacity 180ms var(--ease);
 }
-.community-rating-project:hover { border-color: rgba(255, 194, 215, .58); }
-.community-rating-project:disabled { cursor: not-allowed; opacity: .65; }
+.community-rating-unrated-select:hover:not(:disabled) { border-color: rgba(255, 194, 215, .58); }
+.community-rating-unrated-select:disabled { cursor: not-allowed; opacity: .65; }
+.community-rating-unrated-empty,
+.community-rating-unrated-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .community-rating-dimensions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-block-start: 1rem; }
 .community-rating-dimension { min-inline-size: 0; margin: 0; padding: .85rem; border: 1px solid rgba(222, 202, 242, .17); border-radius: 9px; background: rgba(14, 14, 25, .36); transition: border-color 220ms var(--ease), background-color 220ms var(--ease), transform 220ms var(--ease); }
 .community-rating-dimension:focus-within { border-color: rgba(255, 194, 215, .55); background: rgba(34, 28, 48, .76); transform: translateY(-1px); }
@@ -300,12 +330,12 @@
   to { opacity: 0; transform: translateY(-5px); }
 }
 @media (max-width: 760px) {
-  .community-rating-directory,
   .community-rating-dimensions { grid-template-columns: 1fr; }
   .community-rating-dimension { padding: .8rem .9rem; }
   .community-rating-page { padding-block-start: 5.75rem; }
   .community-rating-page-heading h1 { font-size: clamp(2.15rem, 10vw, 3.2rem); }
   .community-rating-leaderboard-details { align-items: start; flex-direction: column; gap: .12rem; }
+  .community-rating-participation-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {
   .community-rating-leaderboard-item { padding-inline: .38rem; }
@@ -317,19 +347,19 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .community-rating-leaderboard-item,
-  .community-rating-picker,
   .community-rating-page-heading,
   .community-rating-page-card,
   .community-rating-page :is(.community-rating-form, .community-rating-gate, .community-rating-retry):is(.is-entering, .is-leaving) { animation-duration: 1ms; animation-delay: 0ms; }
   .community-rating-meter-fill { transition: none; }
   .community-rating-board-join,
   .community-rating-board-join .ui-icon,
-  .community-rating-choice,
-  .community-rating-project,
+  .community-rating-unrated-select,
+  .community-rating-list-choice,
+  .community-rating-list-retry,
   .community-rating-dimension,
   .community-rating-range-row output,
   .community-rating-submit,
-  .community-rating-page :is(.community-rating-login, .community-rating-retry),
+  .community-rating-page :is(.community-rating-login, .community-rating-retry, .community-rating-list-retry),
   .community-rating-save-status { transition-duration: 1ms; }
 }
 

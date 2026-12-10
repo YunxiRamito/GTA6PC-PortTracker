@@ -45,7 +45,6 @@
   width: min(var(--traffic-width), calc(100vw - var(--traffic-left) - var(--traffic-right)));
   max-height: calc(100dvh - var(--traffic-gap) - env(safe-area-inset-bottom, 0px) - 49px);
   overflow-y: auto;
-  scrollbar-width: thin;
   display: grid;
   gap: .55rem;
   padding: .65rem .75rem;
@@ -170,19 +169,31 @@ body:has(.qq-menu[open]) .traffic-board {
 /* Keep the footer links clear at the bottom of the scroll range. */
 @media (max-width: 1600px) {
   .footer:has(~ .traffic-board) { padding-block-end: calc(3.25rem + env(safe-area-inset-bottom, 0px)); }
+  :is(.about-footer, .thanks-footer):has(~ [data-traffic-mount] > .traffic-board) {
+    padding-block-end: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 680px) {
+  .feedback-footer:has(~ [data-traffic-mount] > .traffic-board) .feedback-footer-inner {
+    padding-block-end: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .qq-popover:has(.qq-group-list) {
   inline-size: min(19rem, calc(100vw - 2 * var(--gutter, 20px)));
   max-block-size: min(34rem, var(--qq-menu-height, 55dvh));
+  overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
   padding: .7rem;
   background: rgba(32, 26, 49, .96);
   backdrop-filter: blur(16px);
 }
 
 .qq-popover[data-placement="below"] { inset-block: calc(100% + 9px) auto; }
+.qq-popover:focus-visible { outline-offset: -3px; }
 
 .qq-group-list {
   display: grid;
@@ -193,8 +204,8 @@ body:has(.qq-menu[open]) .traffic-board {
 }
 
 .qq-group-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .4rem .6rem;
   padding: .42rem .5rem;
@@ -211,7 +222,6 @@ body:has(.qq-menu[open]) .traffic-board {
 
 .qq-group-info {
   display: flex;
-  flex: 1 1 6.5rem;
   flex-wrap: wrap;
   align-items: center;
   gap: .2rem .4rem;
@@ -226,7 +236,7 @@ body:has(.qq-menu[open]) .traffic-board {
 
 .qq-menu .qq-group-info strong { color: inherit; }
 
-.qq-group-number { display: inline-flex; flex: none; align-items: center; gap: .35rem; }
+.qq-group-number { display: inline-flex; flex: none; align-items: center; gap: .35rem; max-inline-size: 100%; }
 .qq-group-avatar {
   flex: none;
   inline-size: 22px;
@@ -237,19 +247,31 @@ body:has(.qq-menu[open]) .traffic-board {
   object-fit: cover;
   animation: rise-in 220ms var(--ease) both;
 }
+.qq-group-occupancy {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .4rem;
+  min-block-size: 21px;
+}
+
 .qq-group-status {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 21px;
-  block-size: 21px;
+  min-inline-size: 21px;
+  min-block-size: 21px;
+  margin-inline-start: auto;
+  padding: .15rem .35rem;
   border: 1px solid #f17885;
   border-radius: 5px;
   background: #ab263d;
   color: #fff6f5;
   font-size: .71rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.15;
+  white-space: nowrap;
   animation: rise-in 220ms var(--ease) both;
 }
 
@@ -265,16 +287,17 @@ body:has(.qq-menu[open]) .traffic-board {
   color: #d5ffdf;
 }
 
-.qq-group-count { flex-basis: 100%; color: var(--muted, #cfc3e9); font-size: .7rem; font-weight: 550; }
+.qq-group-count { color: var(--muted, #cfc3e9); font-size: .7rem; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .qq-join {
+  grid-area: 1 / 2;
+  justify-self: end;
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   gap: .24rem;
+  min-inline-size: 3.25rem;
   min-block-size: 2.125rem;
-  margin-inline-start: auto;
   padding: .25rem .55rem;
   border: 1px solid rgba(244, 161, 192, .4);
   border-radius: 6px;
@@ -283,6 +306,7 @@ body:has(.qq-menu[open]) .traffic-board {
   font-size: .78rem;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
   transition: background-color 190ms var(--ease, ease), color 190ms var(--ease, ease), border-color 190ms var(--ease, ease), transform 190ms var(--ease, ease);
 }
 

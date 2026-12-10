@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#15111e" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Port Tracker · OBS Browser Source</title>
+  <link rel="stylesheet" href="/assets/danmaku.css" />
+  <link rel="stylesheet" href="/assets/obs-widget.css" />
+</head>
+<body class="obs-page" data-obs-layout="viewport">
+  <main class="obs-stage">
+    <section class="obs-widget" id="obsWidget" data-obs-widget="progress" aria-describedby="obsSubtitle" aria-live="polite" aria-busy="true">
+      <header class="obs-header">
+        <p class="obs-kicker" id="obsKicker">PORT TRACKER / OBS</p>
+        <h1 class="obs-title" id="obsTitle">移植进度</h1>
+        <p class="obs-subtitle" id="obsSubtitle">正在读取公开数据…</p>
+      </header>
+      <div class="obs-body" id="obsBody" tabindex="0">
+        <div class="obs-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <p class="obs-status" id="obsStatus" role="status"></p>
+      <footer class="obs-footer" id="obsFooter">
+        <div class="obs-presence" id="obsPresence" hidden>
+          <span class="obs-presence-dot" aria-hidden="true"></span>
+          <span id="obsPresenceLabel">在线 —</span>
+        </div>
+        <p class="obs-source" id="obsSource" data-obs-source="vi.ramirinko.top">数据来源: vi.ramirinko.top</p>
+      </footer>
+    </section>
+  </main>
+  <script defer src="/assets/danmaku-renderer.js"></script>
+  <script defer src="/assets/obs-widget.js"></script>
+  <script defer src="/assets/site-scrollbars.js"></script>
+</body>
+</html>

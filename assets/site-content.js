@@ -3,7 +3,30 @@ function homeTranslator(window) {
     (params ? fallback.replace(/\{(\w+)\}/g, (token, name) => Object.hasOwn(params, name) ? params[name] : token) : fallback);
 }
 
-function createGameplayProgressRenderer(document, window) {
+// Shared by the V5 leader panel and project cards. The ranked row supplies the evidence type.
+function formatV5Benchmark(row, number, t) {
+  const { benchmarkFps: lower, benchmarkFpsUpper: upper, benchmarkFpsMethod: method } = row;
+  if (!Number.isFinite(lower) || lower < 0) return '';
+  const fps = number.format(lower);
+  if (method === 'normalized') {
+    if (!Number.isFinite(upper) || upper < lower) return '';
+    return t('home.port.factor.benchmarkEstimate', '{low}–{high} FPS（参考机估算）', { low: fps, high: number.format(upper) });
+  }
+  // Older V5 rows carried only the reference PC measurement.
+  if (method !== 'direct' && !(method == null && upper == null)) return '';
+  return t('home.port.factor.benchmarkFps', '{fps} FPS（原生 1080p 实测）', { fps });
+}
+
+function qqPageRange(itemCount, requestedPage, pageSize = 3) {
+  const count = Number.isSafeInteger(itemCount) && itemCount > 0 ? itemCount : 0;
+  const size = Number.isSafeInteger(pageSize) && pageSize > 0 ? pageSize : 3;
+  const totalPages = Math.max(1, Math.ceil(count / size));
+  const page = Number.isSafeInteger(requestedPage)
+    ? Math.min(totalPages, Math.max(1, requestedPage)) : 1;
+  return { page, totalPages, start: (page - 1) * size, end: Math.min(count, page * size) };
+}
+
+function createGameplayProgressRenderer(document, window, signal) {
   'use strict';
 
   const t = homeTranslator(window);
@@ -43,9 +66,9 @@ function createGameplayProgressRenderer(document, window) {
   let selectedId = null;
   let detailSignature = null;
   let hasRendered = false;
+  let publishedMilestones;
 
   function safeHttpsSource(value) {
-    if (typeof value === 'string' && /^#[a-z0-9][a-z0-9-]*$/i.test(value)) return new URL(value, document.baseURI);
     if (typeof value !== 'string' || value.length > 2048 ||
         !/^https:\/\//i.test(value) || /[\u0000-\u0020\u007f\\]/.test(value)) return null;
     try {
@@ -134,8 +157,8 @@ function createGameplayProgressRenderer(document, window) {
     button.addEventListener('click', () => {
       choice = selectedId === record.id ? '' : record.id;
       applySelection(true);
-    });
-    button.addEventListener('keydown', moveFocus);
+    }, { signal });
+    button.addEventListener('keydown', moveFocus, { signal });
 
     row.append(segment, button);
     buttons.set(record.id, button);
@@ -209,6 +232,7 @@ function createGameplayProgressRenderer(document, window) {
   }
 
   function removeRow(id, row, animation) {
+    if (signal?.aborted) return;
     if (animation && exiting.get(id)?.animation !== animation) return;
     if (animation) exiting.delete(id);
     if (rows.get(id) === row) return;
@@ -257,7 +281,7 @@ function createGameplayProgressRenderer(document, window) {
     if (typeof document.dispatchEvent !== 'function' || typeof window.CustomEvent !== 'function') return;
     const detailValue = records.map(record => ({ id: record.id, label: record.label }));
     // Kept for listeners that attach after the first poll has already rendered.
-    window.PortGameplayMilestones = detailValue;
+    window.PortGameplayMilestones = publishedMilestones = detailValue;
     document.dispatchEvent(new window.CustomEvent('gameplay-milestones', { detail: detailValue }));
   }
 
@@ -316,6 +340,7 @@ function createGameplayProgressRenderer(document, window) {
   }
 
   function render(progress) {
+    if (signal?.aborted) return;
     records = parse(progress);
 
     const gameplayTitle = validText(progress?.title, 24, 64) ? progress.title.trim() : '';
@@ -377,6 +402,7 @@ function createGameplayProgressRenderer(document, window) {
   }
 
   render.setError = function setError() {
+    if (signal?.aborted) return;
     setText(answer, t('home.gameplay.failed', '暂时无法读取'));
     setText(count, t('home.gameplay.unavailable', '暂不可用'));
     setText(note, '');
@@ -386,13 +412,36 @@ function createGameplayProgressRenderer(document, window) {
     syncVisibility();
   };
 
+  signal?.addEventListener('abort', () => {
+    for (const { row, animation } of exiting.values()) {
+      animation.cancel();
+      row.remove();
+    }
+    exiting.clear();
+    if (publishedMilestones && window.PortGameplayMilestones === publishedMilestones) delete window.PortGameplayMilestones;
+  }, { once: true });
   return render;
 }
 
 if (typeof module === 'object' && module.exports) {
   module.exports = createGameplayProgressRenderer;
-} else (() => {
+  module.exports.qqPageRange = qqPageRange;
+} else (function (initHomeContent) {
+  if (window.PortPage?.register) window.PortPage.register(['home'], initHomeContent);
+  else {
+    const start = () => initHomeContent({ signal: new AbortController().signal });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+  }
+})(function (context) {
   'use strict';
+  const { signal } = context;
+  if (signal.aborted || !document.getElementById('siteUpdatedAt')) return;
+
+  function listen(target, type, listener, options) {
+    target?.addEventListener(type, listener, { ...options, signal });
+  }
+
   const t = homeTranslator(window);
   const localizedUrl = url => window.SiteI18n?.url?.(url) ?? url;
   const locale = window.SiteI18n?.locale || 'zh-CN';
@@ -408,20 +457,25 @@ if (typeof module === 'object' && module.exports) {
   const countdownPanel = document.querySelector('section.countdown-wrap');
   const countdownMenuLabel = document.querySelector('.menu-chapters a[href="#community-event"] strong');
   const countdownMenuText = countdownMenuLabel?.textContent;
+  let appliedCountdownMenuText;
   const rendered = new Map();
-  const renderGameplayProgress = createGameplayProgressRenderer(document, window);
+  const renderGameplayProgress = createGameplayProgressRenderer(document, window, signal);
   let gameplayProgressStamp;
   let target = NaN;
   let countdownLabel = '';
   let countdownTimer;
   let countdownExit;
-  let homeNewsSignature;
-  let announcementRows = [];
-  let announcementsExpanded = false;
+  let downloadsExpanded = false;
+  let downloadResizeObserver;
   let busy = false;
   let timer;
   let resolveInitialLayout;
-  window.PortInitialLayout = new Promise(resolve => { resolveInitialLayout = resolve; });
+  const initialLayout = new Promise(resolve => { resolveInitialLayout = resolve; });
+  window.PortInitialLayout = initialLayout;
+  function finishInitialLayout() {
+    resolveInitialLayout?.();
+    resolveInitialLayout = undefined;
+  }
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -440,16 +494,10 @@ if (typeof module === 'object' && module.exports) {
     return svg;
   }
 
-  function link(el, value) {
-    if (typeof value === 'string' && /^#[a-z0-9][a-z0-9-]*$/i.test(value)) {
-      el.href = value;
-      el.removeAttribute('target');
-      el.removeAttribute('rel');
-      return true;
-    }
+  function link(el, value, allowMagnet = false) {
     try {
       const url = new URL(value);
-      if (!url.username && !url.password && url.protocol === 'https:') {
+      if (!url.username && !url.password && (url.protocol === 'https:' || (allowMagnet && url.protocol === 'magnet:'))) {
         el.href = localizedUrl(value);
         if (url.protocol === 'https:') {
           el.target = '_blank';
@@ -499,7 +547,7 @@ if (typeof module === 'object' && module.exports) {
     });
     countdownExit = exit;
     exit.finished.then(() => {
-      if (countdownExit !== exit) return;
+      if (signal.aborted || countdownExit !== exit) return;
       countdownPanel.hidden = true;
       countdownExit = undefined;
     }, () => { /* Re-enabling can cancel the exit. */ });
@@ -510,6 +558,7 @@ if (typeof module === 'object' && module.exports) {
     if (countdownMenuLabel) {
       const label = enabled ? countdownMenuText : t('home.countdown.portOnly', '移植进度');
       if (countdownMenuLabel.textContent !== label) countdownMenuLabel.textContent = label;
+      appliedCountdownMenuText = label;
     }
     if (!enabled) {
       target = NaN;
@@ -538,7 +587,7 @@ if (typeof module === 'object' && module.exports) {
   function renderCountdownActions(cfg) {
     const actions = $('cdActions');
     const focused = actions.contains(document.activeElement) ? document.activeElement.getAttribute('href') : null;
-    const buttons = Array.isArray(cfg.buttons) ? cfg.buttons.slice(0, 3) : [{ label: t('home.countdown.cyberleek', '活动来源'), url: cfg.officialUrl }];
+    const buttons = Array.isArray(cfg.buttons) ? cfg.buttons.slice(0, 3) : [{ label: t('home.countdown.cyberleek', 'Cyberleek 官网'), url: cfg.officialUrl }];
     const links = [];
     for (const item of buttons) {
       if (typeof item?.label !== 'string' || !item.label.trim()) continue;
@@ -555,39 +604,6 @@ if (typeof module === 'object' && module.exports) {
     }
   }
 
-  function renderHome(data) {
-    $('homeLatestUpdate').textContent = data.latestUpdate;
-    const list = $('homeNewsLinks');
-    const items = [];
-    const seen = new Set();
-    for (const entry of Array.isArray(data.latestNews) ? data.latestNews : []) {
-      if (typeof entry?.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(entry.id) || seen.has(entry.id)) continue;
-      const title = typeof entry.title === 'string' ? entry.title.trim() : '';
-      if (!title) continue;
-      items.push([`#news-${entry.id}`, title, entry.correction === true]);
-      seen.add(entry.id);
-      if (items.length === 2) break;
-    }
-    const signature = JSON.stringify(items);
-    if (homeNewsSignature === signature) return;
-    homeNewsSignature = signature;
-    const focused = list.contains(document.activeElement) ? document.activeElement.getAttribute('href') : null;
-    const links = items.map(([href, title, correction]) => {
-      const anchor = node('a', 'poster-news-link');
-      anchor.setAttribute('href', href);
-      anchor.title = correction ? t('home.timeline.correctedTitle', '更正：{title}', { title }) : title;
-      if (correction) anchor.classList.add('is-correction');
-      anchor.append(node('span', 'poster-news-link-title', anchor.title), icon('arrow-right'));
-      return anchor;
-    });
-    if (links.length) list.replaceChildren(...links);
-    list.inert = list.hidden = !links.length;
-    if (focused) {
-      const next = links.find(anchor => anchor.getAttribute('href') === focused);
-      (next || $('homeNewsSummary')).focus({ preventScroll: true });
-    }
-  }
-
   const playabilityLabels = new Map([
     ['unplayable', t('home.playability.unplayable', '不能玩')],
     ['unstable', t('home.playability.unstable', '能进入游戏，运行不稳定')],
@@ -599,15 +615,17 @@ if (typeof module === 'object' && module.exports) {
     const summary = typeof playability?.summary === 'string' ? playability.summary.trim() : '';
     // The saved summary is the verdict. The status sets the indicator and supplies a fallback.
     const answer = summary || label;
+
     const copy = $('routePlayabilitySummary');
     if (!copy) return;
     $('routePlayability')?.setAttribute('data-status', label ? playability.status : 'neutral');
     if (copy.textContent !== (answer || fallback)) copy.textContent = answer || fallback;
   }
 
-  function alignInitialPlayabilityAnchor() {
-    if (window.location?.hash !== '#port-progress') return;
-    const section = $('port-progress');
+  function alignInitialHeroAnchor() {
+    const anchor = window.location?.hash;
+    if (anchor !== '#port-progress' && anchor !== '#qqMenu') return;
+    const section = $(anchor.slice(1));
     const heroContent = section?.closest('.hero-opening-content');
     const nav = document.querySelector('.site-nav');
     if (!heroContent || !nav) return;
@@ -617,11 +635,13 @@ if (typeof module === 'object' && module.exports) {
     const listeners = new AbortController();
     let frame = 0;
     const queue = () => {
-      if (frame || listeners.signal.aborted) return;
+      if (frame || signal.aborted || listeners.signal.aborted) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        if (window.location.hash !== '#port-progress') return;
-        const offset = nav.offsetHeight + 10;
+        if (signal.aborted || listeners.signal.aborted || window.location.hash !== anchor) return;
+        if (anchor === '#qqMenu' && !section.open) return;
+        const offset = anchor === '#qqMenu'
+          ? (nav.closest('[data-site-topbar]') || nav).getBoundingClientRect().bottom + 12 : nav.offsetHeight + 10;
         const top = section.getBoundingClientRect().top;
         if (top < offset - 1 || top >= window.innerHeight) {
           window.scrollTo({ top: window.scrollY + top - offset, behavior: 'instant' });
@@ -632,18 +652,20 @@ if (typeof module === 'object' && module.exports) {
     observer?.observe(heroContent);
     observer?.observe(section);
     const stop = () => {
+      signal.removeEventListener('abort', stop);
       listeners.abort();
       observer?.disconnect();
       window.cancelAnimationFrame(frame);
       window.clearTimeout(deadline);
     };
     const deadline = window.setTimeout(stop, 25_000);
+    signal.addEventListener('abort', stop, { once: true });
     const options = { passive: true, signal: listeners.signal };
     for (const event of ['hashchange', 'pointerdown', 'wheel', 'touchstart', 'keydown']) {
       window.addEventListener(event, stop, options);
     }
     window.addEventListener('pageshow', queue, options);
-    window.PortInitialLayout.then(queue);
+    initialLayout.then(queue);
   }
 
   function renderRoadmap({ playability, gameplayProgress } = {}) {
@@ -659,87 +681,60 @@ if (typeof module === 'object' && module.exports) {
     gameplayProgressStamp = stamp;
   }
 
-  function announcementDate(value) {
-    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-    if (dateOnly && !formatChinaDay) return value;
-    const date = new Date(value);
-    if (Number.isNaN(+date)) return t('home.time.missing', '时间未记录');
-    return (dateOnly ? formatChinaDay : formatChina).format(date);
-  }
+  function downloadRowLimit(forceMeasure = false) {
+    // The resize callback belongs to one mounted grid.
+    if (!downloadList || downloadList !== $('downloadList')) return;
+    const entries = [...downloadList.children];
 
-  function showAnnouncements() {
-    announcementRows.forEach((row, index) => { row.hidden = !announcementsExpanded && index >= 3; });
-    const toggle = $('announcementsToggle');
-    toggle.hidden = announcementRows.length <= 3;
-    toggle.setAttribute('aria-expanded', String(announcementsExpanded));
-    $('announcementsToggleLabel').textContent = announcementsExpanded ? t('home.announcements.collapse', '收起公告') :
-      t('home.announcements.expand', '再看 {count} 条公告', { count: Math.max(0, announcementRows.length - 3) });
-  }
-
-  function announcementButton(button) {
-    const label = typeof button?.label === 'string' ? button.label.trim() : '';
-    const url = button?.url;
-    if (!label || typeof url !== 'string' || /[\u0000-\u0020\u007f\\]/.test(url)) return null;
-    const internal = /^#.+|^\/(?!\/)/.test(url);
-    if (!internal && !/^https?:\/\/[^/?#]/i.test(url)) return null;
-    try {
-      const destination = new URL(url, location.origin);
-      if (destination.username || destination.password || (internal && destination.origin !== location.origin)) return null;
-      const anchor = node('a', 'announcement-button');
-      anchor.href = localizedUrl(url);
-      if (!internal && destination.origin !== location.origin) {
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-      }
-      const iconName = anchor.target === '_blank' ? 'arrow-up-right' : url === '#downloads' ? 'arrow-down' : 'arrow-right';
-      anchor.append(node('span', '', label), icon(iconName));
-      return anchor;
-    } catch { return null; }
-  }
-
-  function renderAnnouncements(data) {
-    $('announcementSource').hidden = !link($('announcementSource'), data.source);
-    announcementRows = data.items.slice().sort((a, b) => Date.parse(b.datetime) - Date.parse(a.datetime)).map(item => {
-      const row = node('li', 'announcement-item');
-      const date = node('time', '', announcementDate(item.datetime));
-      date.dateTime = item.datetime;
-      const copy = node('div');
-      copy.append(node('h3', '', item.title), node('p', '', item.summary));
-      if (Array.isArray(item.buttons)) {
-        const buttons = item.buttons.slice(0, 3).map(announcementButton).filter(Boolean);
-        if (buttons.length) {
-          const actions = node('div', 'announcement-buttons');
-          actions.append(...buttons);
-          copy.append(actions);
-        }
-      }
-      row.append(date, copy);
-      return row;
+    let rowLimit = Number(downloadList.dataset.rowLimit) || 0;
+    if (forceMeasure || !rowLimit) {
+      // Measure only the compact layout. Expanding all rows needs no layout read.
+      entries.forEach(entry => { if (entry.hidden) entry.hidden = false; });
+      const firstRowTop = entries[0]?.getBoundingClientRect().top;
+      const columns = firstRowTop === undefined ? 0
+        : entries.filter(entry => entry.getBoundingClientRect().top === firstRowTop).length;
+      rowLimit = columns * 3;
+      downloadList.dataset.rowLimit = String(rowLimit);
+    }
+    const active = document.activeElement;
+    const focusedOverflow = !downloadsExpanded && entries.some((entry, index) => index >= rowLimit && entry.contains(active));
+    entries.forEach((entry, index) => {
+      const hidden = !downloadsExpanded && index >= rowLimit;
+      if (entry.hidden !== hidden) entry.hidden = hidden;
     });
-    $('announcementsList').replaceChildren(...announcementRows);
-    $('announcementNote').textContent = announcementRows.length
-      ? t('home.announcements.notice', '公告为发布者自述，未独立核实。时间为北京时间。')
-      : t('home.announcements.empty', '暂无已收录的公告。');
-    showAnnouncements();
+
+    const toggle = $('downloadToggle');
+    toggle.hidden = entries.length <= rowLimit;
+    if (focusedOverflow && !toggle.hidden) toggle.focus({ preventScroll: true });
+    toggle.setAttribute('aria-expanded', String(downloadsExpanded));
+    const label = $('downloadToggleLabel');
+    const text = downloadsExpanded
+      ? t('home.downloads.collapse', '收起')
+      : t('home.downloads.expand', '展开全部（{count}）', { count: entries.length });
+    if (label.textContent !== text) label.textContent = text;
+    return rowLimit;
   }
+
+  const downloadList = $('downloadList');
 
   function renderDownloads(data) {
-    const list = $('downloadList');
-    const opened = new Set([...list.querySelectorAll('.download-entry[open]')].map(el => el.dataset.key));
+    if (window.SiteI18n?.locale === 'en' || !downloadList) return;
+    const list = downloadList;
+    const existing = new Map([...list.querySelectorAll('.download-entry')].map(el => [el.dataset.key, el.open]));
     const active = list.contains(document.activeElement) ? document.activeElement : null;
     const activeKey = active?.closest('.download-entry')?.dataset.key;
     const activeHref = active?.getAttribute('href');
     const items = data.items.map((item, index) => {
       const key = `${index}:${item.title}`;
       const channels = Array.isArray(item.channels) ? item.channels : [{
-        label: t('home.downloads.resource', '查看资源'), url: item.url,
+        label: item.url?.startsWith('magnet:') ? t('home.downloads.magnet', '磁力链接') : t('home.downloads.resource', '下载资源'), url: item.url,
       }];
       const channelList = node('ul', 'download-channel-list');
       channelList.setAttribute('aria-label', t('home.downloads.channels', '下载渠道'));
       for (const channel of channels) {
         if (typeof channel?.label !== 'string' || !channel.label.trim()) continue;
         const anchor = node('a', 'download-channel');
-        if (!link(anchor, channel.url)) continue;
+        if (!link(anchor, channel.url, true)) continue;
         anchor.append(node('span', '', channel.label), icon('arrow-down'));
         const row = node('li');
         row.append(anchor);
@@ -748,37 +743,198 @@ if (typeof module === 'object' && module.exports) {
       if (!channelList.childElementCount) return null;
       const entry = node('details', 'download-entry');
       entry.dataset.key = key;
-      entry.open = opened.has(key);
+      entry.open = existing.has(key) ? existing.get(key) : false;
       const trigger = node('summary', 'download-card');
       const mark = node('span', 'download-card-icon');
       mark.append(icon('arrow-down'));
-      const copy = node('span', 'download-card-copy');
+      const description = typeof item.description === 'string' ? item.description.trim() : '';
+      const copy = node('span', description ? 'download-card-copy has-description' : 'download-card-copy');
       copy.append(node('strong', '', item.title));
-      if (item.description) copy.append(node('span', '', item.description));
-      copy.append(node('span', 'download-card-action', t('home.downloads.chooseChannel', '选择下载渠道')));
+      if (description) copy.append(node('span', 'download-card-description', description));
+      copy.append(node('span', 'download-card-action download-card-hint', t('home.downloads.chooseChannel', '选择下载渠道')));
       trigger.append(mark, copy, icon('chevron-down', 'download-card-arrow'));
       entry.append(trigger, channelList);
       return entry;
     }).filter(Boolean);
     list.replaceChildren(...items);
+    delete list.dataset.rowLimit;
+    if (!items.length) downloadsExpanded = false;
+    list.dataset.expanded = String(downloadsExpanded);
     list.hidden = !items.length;
+    downloadRowLimit();
     if (activeKey) {
       const entry = items.find(item => item.dataset.key === activeKey);
       const channel = activeHref && entry && [...entry.querySelectorAll('.download-channel')].find(anchor => anchor.getAttribute('href') === activeHref);
       (channel || entry?.querySelector('summary') || $('downloads')).focus({ preventScroll: true });
     }
-    $('downloadNote').textContent = items.length ? (data.note || '') : (data.note || t('home.downloads.empty', '暂无示例资源。'));
+    $('downloadNote').textContent = items.length ? (data.note || '') : t('home.downloads.empty', '暂无下载条目。');
     $('downloadNote').hidden = !$('downloadNote').textContent;
+    downloadResizeObserver?.disconnect();
+    downloadResizeObserver = undefined;
+    if (window.ResizeObserver && items.length) {
+      downloadResizeObserver = new ResizeObserver(() => downloadRowLimit(true));
+      downloadResizeObserver.observe(list);
+    }
   }
 
-  const renderers = { home: renderHome, countdown: renderCountdown, roadmap: renderRoadmap, announcements: renderAnnouncements, downloads: renderDownloads };
-  $('announcementsToggle').addEventListener('click', () => { announcementsExpanded = !announcementsExpanded; showAnnouncements(); });
+  function toggleDownloads() {
+    const list = downloadList;
+    downloadsExpanded = !downloadsExpanded;
+    list.dataset.expanded = String(downloadsExpanded);
+
+    downloadRowLimit();
+  }
+  $('downloadToggle')?.addEventListener('click', toggleDownloads);
+
+  function groupAvatar(group) {
+    const img = node('img', 'qq-group-avatar');
+    const fallback = '/assets/qq-logo.png';
+    const auto = /^\d{5,15}$/.test(group.number) ? `https://p.qlogo.cn/gh/${group.number}/${group.number}/100` : fallback;
+    const custom = typeof group.avatar === 'string' && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(group.avatar);
+    img.alt = '';
+    img.width = img.height = 26;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    listen(img, 'error', () => {
+      const src = img.getAttribute('src');
+      if (src === fallback) return;
+      img.src = src === auto ? fallback : auto;
+    });
+    img.src = custom ? group.avatar : auto;
+    return img;
+  }
+
+  const qqGroupTtlMs = 20 * 60_000;
+  const qqNearFullPercent = 98;
+  let qqGroupExpiryTimer;
+  const qqMenu = $('qqMenu');
+  const qqPopover = $('qqGroup');
+  const qqTopbar = document.querySelector('[data-site-topbar]');
+  function positionQQPopover() {
+    if (!qqMenu.open) return;
+    const trigger = qqMenu.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const topbarBottom = qqTopbar?.getBoundingClientRect().bottom ?? 0;
+    const top = Math.max(viewportTop, topbarBottom) + 12;
+    const bottom = viewportTop + (viewport?.height ?? window.innerHeight) - 12;
+    // Keep the disclosure open when the page scrolls the anchor offscreen.
+    if (trigger.bottom <= top || trigger.top >= bottom) return;
+    const above = trigger.top - top - 9;
+    const below = bottom - trigger.bottom - 9;
+    qqPopover.dataset.placement = above >= below ? 'above' : 'below';
+    qqPopover.style.setProperty('--qq-menu-height', `${Math.max(above, below, 0)}px`);
+  }
+  if (qqMenu && qqPopover) {
+    listen(qqMenu, 'toggle', positionQQPopover);
+    listen(window, 'resize', positionQQPopover);
+    listen(window, 'scroll', positionQQPopover, { passive: true });
+    listen(window.visualViewport, 'resize', positionQQPopover);
+    listen(window.visualViewport, 'scroll', positionQQPopover, { passive: true });
+    if (qqTopbar && window.ResizeObserver) {
+      const observer = new window.ResizeObserver(positionQQPopover);
+      observer.observe(qqTopbar);
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    }
+    positionQQPopover();
+  }
+
+  function renderCommunity(data, responseTime, receivedAt) {
+    const list = $('qqGroupList');
+    if (!list || !qqMenu || !qqPopover || !Array.isArray(data?.groups)) return;
+    receivedAt ??= performance.now();
+    clearTimeout(qqGroupExpiryTimer);
+    const now = responseTime + performance.now() - receivedAt;
+    let nextExpiry = Infinity;
+    const freshGroups = data.groups.map(group => {
+      const { occupancy, ...base } = group;
+      const expiresAt = Date.parse(occupancy?.observedAt) + qqGroupTtlMs;
+      if (!Number.isFinite(expiresAt) || expiresAt <= now) return base;
+      nextExpiry = Math.min(nextExpiry, expiresAt);
+      return group;
+    });
+    // Expire a cached count even if the browser loses its connection to the site.
+    if (Number.isFinite(nextExpiry)) {
+      qqGroupExpiryTimer = setTimeout(() => renderCommunity(data, responseTime, receivedAt), Math.ceil(nextExpiry - now));
+    }
+    const stamp = JSON.stringify(freshGroups, (property, value) => property === 'observedAt' ? undefined : value);
+    if (stamp === rendered.get('community')) return;
+    rendered.set('community', stamp);
+
+    const scrollTop = qqPopover.scrollTop;
+    const focusedGroup = list.contains(document.activeElement)
+      ? document.activeElement.closest('.qq-group-row')?.dataset.groupNumber : undefined;
+    const groups = freshGroups.map(group => {
+      const count = group.occupancy?.memberCount;
+      const capacity = group.capacity;
+      const hasCount = Number.isSafeInteger(count) && count >= 0;
+      const hasCapacity = Number.isSafeInteger(capacity) && capacity > 0;
+      const occupancy = hasCount && hasCapacity ? count * 100 / capacity : null;
+      const full = occupancy !== null && occupancy >= 100;
+      const status = occupancy === null ? null : occupancy >= qqNearFullPercent
+        ? ['full', full ? t('home.qq.full', '满') : t('home.qq.nearFull', '满', { percent: qqNearFullPercent }),
+          full ? t('home.qq.atCapacity', '已达群容量') : t('home.qq.nearCapacity', '即将满员')]
+        : occupancy >= 75 ? ['busy', t('home.qq.busy', '爆'), t('home.qq.busyDescription', '群人数达到容量的 75%')]
+        : occupancy < 20 ? ['available', t('home.qq.available', '空'), t('home.qq.availableDescription', '群人数低于容量的 20%')] : null;
+      const li = node('li', 'qq-group-row');
+      li.dataset.groupNumber = group.number;
+      const info = node('span', 'qq-group-info');
+      const number = node('span', 'qq-group-number');
+      number.append(groupAvatar(group), node('span', '', group.number));
+      info.append(node('strong', '', group.name), number);
+      li.append(info);
+      if (hasCount) {
+        const details = node('span', 'qq-group-occupancy');
+        const people = node('span', 'qq-group-count', hasCapacity
+          ? t('home.qq.countWithCapacity', '{count} / {capacity} 人', { count, capacity })
+          : t('home.qq.count', '当前 {count} 人', { count }));
+        details.append(people);
+        if (status) {
+          const [level, label, description] = status;
+          const badge = node('span', `qq-group-status is-${level}`, label);
+          badge.title = description;
+          badge.setAttribute('aria-label', description);
+          details.append(badge);
+        }
+        li.append(details);
+      }
+      const join = node(full ? 'button' : 'a', 'qq-join', t('home.qq.join', '加入'));
+      if (full) {
+        join.type = 'button';
+        join.disabled = true;
+        join.title = t('home.qq.groupFull', '群已满');
+      } else if (!link(join, group.url)) return null;
+      const groupLabel = { name: group.name, number: group.number };
+      join.setAttribute('aria-label', full ? t('home.qq.joinFullLabel', '加入 QQ {name} {number}（已满）', groupLabel) :
+        t('home.qq.joinLabel', '加入 QQ {name} {number}', groupLabel));
+      li.append(join);
+      return li;
+    }).filter(Boolean);
+    list.replaceChildren(...groups);
+    list.hidden = !groups.length;
+    $('qqGroupNote').textContent = t('home.qq.empty', '暂无可显示的群聊。');
+    $('qqGroupNote').hidden = groups.length > 0;
+    if (focusedGroup) {
+      const next = groups.find(row => row.dataset.groupNumber === focusedGroup)?.querySelector('a.qq-join');
+      (next || qqMenu.querySelector('summary'))?.focus({ preventScroll: true });
+    }
+    positionQQPopover();
+    qqPopover.scrollTop = scrollTop;
+  }
+
+  const renderers = { countdown: renderCountdown, roadmap: renderRoadmap, downloads: renderDownloads, community: renderCommunity };
 
   // ---- Port progress renderer (homepage total-progress block) ----
   const portScoreApi = window.PortScore;
-  const pinBox = $('portProgressAvatars');
-  let latestPins;
-  let pinSignature;
+  const scoreDialog = $('portScoreDialog');
+  const scoreRuleTriggers = [...document.querySelectorAll('.port-score-trigger[aria-controls="portScoreDialog"]')];
+  const chipBox = $('portProgressAvatars');
+  const subscorePanel = $('portProgressSubscores');
+  const subscoreNumber = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 1 });
+  let scoreRulesProgress;
+  let scoreRulesOpener;
+  let chipsSignature;
 
   function setProgressValue(track, fill, score) {
     if (score === null) {
@@ -821,13 +977,19 @@ if (typeof module === 'object' && module.exports) {
       }
     }
     return result.sort((a, b) => a.at - b.at)
-      .map(item => ({ ...item, label: builtinMilestoneLabel(item.key, item.label) }));
+      .map(item => ({ ...item, label: builtinMilestoneLabel(item.key, item.label, progress?.modelVersion) }));
   }
 
-  function builtinMilestoneLabel(key, label) {
-    // Older dashboards can still use these built-in names during a rolling update.
+  function builtinMilestoneLabel(key, label, version) {
+    // Keep the end label correct even if API and static assets roll out at different times.
     if (key === 'menu' && label === '主菜单') return t('home.port.stage.mainMenu', label);
-    if (key === 'stable' && label === '稳定游玩') return t('home.port.stage.stableGameplay', label);
+    if (key === 'stable') {
+      if (label === '稳定游玩') return t('home.port.stage.stableGameplay', label);
+      if (['stable', '画面与帧率达标', '完整可玩'].includes(label)) {
+        const qualityTarget = (Number.isFinite(version) && version >= 5) || (version !== 4 && label === '画面与帧率达标');
+        return qualityTarget ? t('home.port.stage.qualityTarget', '画面与帧率达标') : t('home.port.stage.stable', '完整可玩');
+      }
+    }
     const builtin = key === 'rendered' ? '完全渲染' : portScoreApi?.MILESTONES?.find(item => item.key === key)?.label;
     // The built-in names can arrive from the score library or in the API payload.
     return builtin && (label === builtin || label === key) ? t('home.port.stage.' + key, label) : label;
@@ -840,17 +1002,155 @@ if (typeof module === 'object' && module.exports) {
   }
 
   function mobileMilestoneKeys(milestones) {
-    const keys = new Set();
-    if (!milestones.length) return keys;
-    keys.add(milestones[0].key);
-    keys.add(milestones[milestones.length - 1].key);
-    const middle = milestoneByKey(milestones, 'prison') || milestoneByKey(milestones, 'ingame');
-    if (middle) keys.add(middle.key);
-    return keys;
+    const middle = milestoneByKey(milestones, 'prison') || milestoneByKey(milestones, 'ingame') ||
+      milestones[Math.floor(milestones.length / 2)];
+    return new Set([milestones[0]?.key, middle?.key, milestones.at(-1)?.key]);
   }
 
-  function renderHomeProgress(dashboardData, score) {
-    const progress = dashboardData?.progress;
+  function chartMilestoneLabel(milestone) {
+    if (locale !== 'en' && locale !== 'ja') return milestone.label;
+    if (milestone.key === 'stable' && milestone.label === t('home.port.stage.qualityTarget', '画面与帧率达标')) {
+      return t('home.port.stage.qualityTargetShort', '画面与帧率达标');
+    }
+    const original = portScoreApi?.MILESTONES?.find(item => item.key === milestone.key)?.label;
+    const builtins = [original];
+    if (milestone.key === 'menu') builtins.push('主菜单');
+    if (milestone.key === 'stable') builtins.push('稳定游玩', '完整可玩');
+    if (milestone.key === 'rendered') builtins.push('完全渲染');
+    if (!builtins.some(label => label &&
+      (milestone.label === label || milestone.label === builtinMilestoneLabel(milestone.key, label)))) return milestone.label;
+
+    const compact = {
+      groundwork: ['Prep', '基盤'], loads: ['Load', '読込'], boots: ['1st frame', '初描画'],
+      menu: ['Menu', 'メニュー'], ingame: ['In-game', 'ゲーム内'], prison: ['Prologue', '序章'],
+      rendered: ['Rendered', '描画済'], stable: ['Playable', 'プレイ可'],
+    }[milestone.key];
+    return compact?.[locale === 'en' ? 0 : 1] || milestone.label;
+  }
+
+  function renderScoreRules(progress) {
+    const milestones = progressMilestones(progress);
+    const first = milestones[0];
+    const end = milestoneByKey(milestones, 'stable') || milestones.at(-1);
+    const prison = milestoneByKey(milestones, 'prison');
+    const split = prison || milestoneByKey(milestones, 'ingame');
+    const stages = split ? milestones.filter(m => m.at <= split.at) : milestones;
+    const version = progress?.modelVersion ?? portScoreApi?.MODEL_VERSION;
+    const isV5 = Number.isFinite(version) && version >= 5;
+    const localRules = version === portScoreApi?.MODEL_VERSION ? portScoreApi : undefined;
+    const weights = progress?.factorWeights ?? localRules?.FACTOR_WEIGHTS;
+    const curve = progress?.fpsCurve ?? localRules?.FPS_CURVE;
+    const fps = (Array.isArray(curve) ? curve : []).filter(pair =>
+      Array.isArray(pair) && Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+    const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
+    const versionLabel = $('portScoreDialogVersion');
+    versionLabel.hidden = !Number.isFinite(version);
+    versionLabel.textContent = versionLabel.hidden ? '' : `v${version}`;
+
+    function scoreRow(label, value) {
+      const row = node('li');
+      row.append(node('span', '', label), node('b', '', value));
+      return row;
+    }
+
+    function weightRows(weights, labels) {
+      return labels.filter(([key]) => Number.isFinite(weights?.[key]))
+        .map(([key, label]) => scoreRow(label, percent.format(weights[key])));
+    }
+
+    const factorLabels = isV5 ? [
+      ['quality', t('home.scoreRules.v5.quality', '质量分')],
+      ['stability', t('home.port.factor.stability', '稳定性')],
+    ] : Object.entries({ performance: '性能', rendering: '渲染', stability: '稳定性', completeness: '完整性' })
+      .map(([key, label]) => [key, t(`home.port.factor.${key}`, label)]);
+    const factors = weightRows(weights, factorLabels);
+    const quality = isV5 ? weightRows(progress?.qualityWeights ?? localRules?.QUALITY_WEIGHTS, [
+      ['bottleneck', t('home.scoreRules.v5.bottleneck', '画面与帧率中较低的分数')],
+      ['rendering', t('home.port.factor.renderingScore', '画面分')],
+      ['performance', t('home.port.factor.performanceScore', '帧率分')],
+    ]) : [];
+    const showFps = fps.length > 0 && (isV5 || Number.isFinite(weights?.performance));
+
+    $('portScoreStageSection').hidden = !stages.length;
+    $('portScoreStageRange').textContent = first && split ? `${first.at}–${split.at}%` : '';
+    $('portScoreStages').replaceChildren(...stages.map(m => scoreRow(m.label, `${m.at}%`)));
+    $('portScoreFactorSection').hidden = !factors.length && !quality.length && !showFps;
+    $('portScoreFactorRange').textContent = split && end ? `${split.at}–${end.at}%` : '';
+    const factorHeading = $('portScoreFactorsLabel');
+    if (factorHeading) factorHeading.textContent = isV5 ? t('home.scoreRules.v5.factors', '后半段权重')
+      : t('home.scoreRules.factors', '质量因素权重');
+    $('portScoreFactors').replaceChildren(...factors);
+    const qualitySection = $('portScoreQualitySection');
+    if (qualitySection) {
+      qualitySection.hidden = !quality.length;
+      $('portScoreQualityWeights').replaceChildren(...quality);
+    }
+
+    const fpsTable = $('portScoreFps');
+    fpsTable.hidden = !showFps;
+    const fpsCaption = $('portScoreFpsCaption');
+    if (fpsCaption) fpsCaption.textContent = isV5 ? t('home.scoreRules.v5.fps', 'FPS 换算（档间线性插值，90 FPS 起满分）')
+      : t('home.scoreRules.fps', 'FPS 换算（仅计入性能分）');
+    fpsTable.tBodies[0].replaceChildren(...fps.map(([frames, score]) => {
+      const row = node('tr');
+      const heading = node('th', '', `${frames} FPS`);
+      heading.scope = 'row';
+      row.append(heading, node('td', '', t('home.scoreRules.points', '{score} 分', { score })));
+      return row;
+    }));
+    const v5Notes = $('portScoreV5Notes');
+    if (v5Notes) v5Notes.hidden = !isV5;
+    const note = $('portScoreDialogNote');
+    note.hidden = isV5 || !prison;
+    note.textContent = note.hidden ? '' : t('home.scoreRules.noteWithThreshold', '超过 {threshold} 后，项目阶段名称只标注证据，不增加分数。内存占用不单独计分。',
+      { threshold: `${prison.at}%` });
+    $('portScoreDialogEmpty').hidden = Boolean(stages.length || factors.length || quality.length || showFps);
+  }
+
+  function scoreRulesFallback(trigger) {
+    return trigger?.closest('.hero-opening-progress') ? $('communityRatingBoardTitle') : $('gameplay-progress');
+  }
+
+  function initScoreRules() {
+    if (typeof scoreDialog?.showModal !== 'function') return;
+    const close = $('portScoreDialogClose');
+    if (!close || !scoreRuleTriggers.length) return;
+    window.SiteI18n?.apply?.(scoreDialog);
+    for (const trigger of scoreRuleTriggers) {
+      window.SiteI18n?.apply?.(trigger);
+      listen(trigger, 'click', () => {
+        if (trigger.hidden || scoreDialog.open) return;
+        renderScoreRules(scoreRulesProgress);
+        scoreRulesOpener = trigger;
+        scoreDialog.showModal();
+        close.focus({ preventScroll: true });
+        scoreDialog.querySelector('.port-score-dialog-body').scrollTop = 0;
+      });
+    }
+    listen(close, 'click', () => scoreDialog.close());
+    listen(scoreDialog, 'close', () => {
+      const opener = scoreRulesOpener;
+      scoreRulesOpener = undefined;
+      if (signal.aborted || !opener) return;
+      const target = opener.hidden ? scoreRulesFallback(opener) : opener;
+      target?.focus({ preventScroll: true });
+    });
+  }
+
+  function leaderRepoName(dashboardData, progress) {
+    const leaderId = progress?.leaderId;
+    if (!leaderId) return '';
+    const candidates = [
+      ...(Array.isArray(dashboardData?.projects) ? dashboardData.projects : []),
+      ...(Array.isArray(dashboardData?.privateRepositories) ? dashboardData.privateRepositories : []),
+      ...(dashboardData?.communityBuild ? [dashboardData.communityBuild] : []),
+    ];
+    const project = candidates.find(item => item?.id === leaderId)
+      || (leaderId === 'community-build' ? candidates.find(item => item?.id === 'private-repo-cgbj' || item?.slug === 'cgbj') : null);
+    return typeof project?.repo === 'string' ? project.repo.trim() : '';
+  }
+
+  function renderHomeProgress(progress, score, dashboardData) {
     const number = $('homeProgressScore');
     const meter = $('homeProgressMeter');
     const fill = $('homeProgressFill');
@@ -865,8 +1165,7 @@ if (typeof module === 'object' && module.exports) {
     meter.hidden = score === null;
     empty.hidden = score !== null;
 
-    const repo = (dashboardData?.projects || []).find(item => item?.id === progress?.leaderId)?.repo;
-    const projectName = score !== null && typeof repo === 'string' ? repo.trim() : '';
+    const projectName = score !== null ? leaderRepoName(dashboardData, progress) : '';
     if (score !== null) {
       const basis = projectName ? t('home.port.basisNamed', '总进度取自领先项目 {project} 的移植评分', { project: projectName })
         : t('home.port.basis', '总进度取自领先项目的移植评分');
@@ -879,22 +1178,86 @@ if (typeof module === 'object' && module.exports) {
     const hadFocus = document.activeElement === project;
     if (project.textContent !== projectName) project.textContent = projectName;
     leader.hidden = !projectName;
-    if (hadFocus && leader.hidden) $('community-self-rating')?.focus({ preventScroll: true });
+    if (hadFocus && leader.hidden) $('communityRatingBoardTitle')?.focus({ preventScroll: true });
+  }
+
+  function renderSubscore(part, score, detailText, isBottleneck) {
+    const prefix = `portProgress${part}`;
+    const track = $(prefix + 'Track');
+    const value = $(prefix + 'Value');
+    const detailId = prefix + 'Detail';
+    const detail = $(detailId);
+    const known = score !== null;
+    const formatted = known ? subscoreNumber.format(score) : '';
+    setProgressValue(track, $(prefix + 'Fill'), score);
+    value.hidden = !known;
+    value.textContent = known ? `${formatted}/100` : '';
+    detail.hidden = !detailText;
+    detail.textContent = detailText;
+    $(prefix + 'Subscore').classList.toggle('is-bottleneck', isBottleneck);
+    if (known) {
+      track.removeAttribute('aria-hidden');
+      track.setAttribute('aria-valuetext', t('home.port.subscore.value', '{score} 分，满分 100 分', { score: formatted }));
+    } else {
+      track.setAttribute('aria-hidden', 'true');
+      track.removeAttribute('aria-valuetext');
+    }
+    if (known && detailText) track.setAttribute('aria-describedby', detailId);
+    else track.removeAttribute('aria-describedby');
+  }
+
+  function renderPortSubscores(progress, ranked) {
+    if (!subscorePanel) return;
+    const leader = Number.isFinite(progress?.modelVersion) && progress.modelVersion >= 5 && progress.leaderId
+      ? ranked.find(row => row?.id === progress.leaderId) : null;
+    const reached = leader?.reached;
+    const advertisedStage = progress?.leaderReached;
+    const isPostGate = stage => stage === 'prison' || stage === 'stable';
+    if (!leader || progress.score < 50 || !isPostGate(reached ?? advertisedStage) ||
+        (advertisedStage != null && !isPostGate(advertisedStage))) {
+      subscorePanel.hidden = true;
+      subscorePanel.setAttribute('aria-hidden', 'true');
+      return;
+    }
+
+    const validScore = value => Number.isFinite(value) && value >= 0 && value <= 100;
+    const rendering = validScore(leader.factors?.rendering) ? leader.factors.rendering : null;
+    const benchmark = formatV5Benchmark(leader, subscoreNumber, t);
+    const performance = benchmark && validScore(leader.factors?.performance) ? leader.factors.performance : null;
+    const comparable = rendering !== null && performance !== null;
+    const lowerRendering = comparable && rendering < performance;
+    const lowerPerformance = comparable && performance < rendering;
+    renderSubscore('Rendering', rendering, rendering === null ? t('home.port.factor.renderingPending', '画面待核实') : '', lowerRendering);
+    renderSubscore('Performance', performance, performance === null ? t('home.port.factor.benchmarkPending', '参考机待测') : benchmark, lowerPerformance);
+
+    const note = $('portProgressSubscoreNote');
+    note.hidden = !lowerRendering && !lowerPerformance;
+    if (!note.hidden) {
+      const factor = lowerRendering ? t('home.port.factor.renderingScore', '画面分') : t('home.port.factor.performanceScore', '帧率分');
+      const tiedDisplay = subscoreNumber.format(rendering) === subscoreNumber.format(performance);
+      note.textContent = t(tiedDisplay ? 'home.port.subscore.slightBottleneck' : 'home.port.subscore.bottleneck',
+        tiedDisplay ? '{factor}略低' : '短板：{factor}', { factor });
+    }
+    subscorePanel.removeAttribute('aria-hidden');
+    subscorePanel.hidden = false;
   }
 
   function renderPortProgress(dashboardData) {
+    if (signal.aborted) return;
     const progress = dashboardData?.progress;
     const ranked = Array.isArray(progress?.ranked) ? progress.ranked : [];
     const score = ranked.length && Number.isFinite(progress.score) && progress.score >= 0 && progress.score <= 100
       ? progress.score : null;
     const hasData = score !== null;
-    renderHomeProgress(dashboardData, score);
+    scoreRulesProgress = progress;
+    if (hasData && scoreDialog?.open) renderScoreRules(progress);
+    renderHomeProgress(progress, score, dashboardData);
+    renderPortSubscores(progress, hasData ? ranked : []);
 
     const ppSection = $('gameplay-progress');
     const ppEmpty = $('portProgressEmpty');
     const ppBarWrap = $('portProgressBarWrap');
     const ppStats = $('portProgressStats');
-    const ppHistory = $('portProgressHistory');
     const ppLeader = $('portProgressLeader');
     const ppLeaderLink = $('portProgressLeaderLink');
     const ppScore = $('portProgressScore');
@@ -903,10 +1266,16 @@ if (typeof module === 'object' && module.exports) {
     const fill = $('portProgressFill');
 
     if (ppScore) ppScore.hidden = !hasData;
+    if (typeof scoreDialog?.showModal === 'function') {
+      const activeTrigger = scoreRuleTriggers.find(trigger => trigger === document.activeElement);
+      for (const trigger of scoreRuleTriggers) trigger.hidden = !hasData;
+      if (!hasData && scoreDialog.open) scoreDialog.close();
+      else if (!hasData && activeTrigger) scoreRulesFallback(activeTrigger)?.focus({ preventScroll: true });
+    }
     const headings = [
       [$('portProgressTitle'), 'home.port.title', '项目进度'],
       [ppLeader?.querySelector('.port-progress-leader-label'), 'home.port.leader', '领先项目：'],
-      [$('ppStatBoots')?.previousElementSibling, 'home.port.bootCount', '达到启动阶段'],
+      [$('ppStatBoots')?.previousElementSibling, 'home.port.bootCount', '已运行程序'],
     ];
     for (const [element, key, fallback] of headings) {
       if (!element) continue;
@@ -929,12 +1298,10 @@ if (typeof module === 'object' && module.exports) {
     }
 
     if (!hasData) {
-      if (pinBox?.contains(document.activeElement)) ppSection?.focus({ preventScroll: true });
-      latestPins = undefined;
+      if (chipBox?.contains(document.activeElement)) ppSection?.focus({ preventScroll: true });
       if (ppEmpty) ppEmpty.hidden = false;
       if (ppBarWrap) ppBarWrap.hidden = true;
       if (ppStats) ppStats.hidden = true;
-      if (ppHistory) ppHistory.hidden = true;
       return;
     }
     if (ppEmpty) ppEmpty.hidden = true;
@@ -947,7 +1314,7 @@ if (typeof module === 'object' && module.exports) {
       if (ppLeaderLink) ppLeaderLink.href = progressArchiveHref(dashboardData, progress.leaderId);
       const ms = $('portProgressLeaderMilestone');
       if (ms) ms.textContent = progress.leaderReachedLabel
-        ? builtinMilestoneLabel(progress.leaderReached, progress.leaderReachedLabel)
+        ? builtinMilestoneLabel(progress.leaderReached, progress.leaderReachedLabel, progress.modelVersion)
         : milestoneByKey(milestones, progress.leaderReached)?.label || '';
     }
 
@@ -956,7 +1323,7 @@ if (typeof module === 'object' && module.exports) {
       const setDd = (id, val) => { const el = $(id); if (el) el.textContent = val; };
       const furthestMs = milestoneByKey(milestones, progress.furthestMilestone);
       setDd('ppStatFurthest', progress.furthestMilestoneLabel
-        ? builtinMilestoneLabel(progress.furthestMilestone, progress.furthestMilestoneLabel)
+        ? builtinMilestoneLabel(progress.furthestMilestone, progress.furthestMilestoneLabel, progress.modelVersion)
         : furthestMs?.label || '—');
       setDd('ppStatTop3', progress.top3avg != null ? progress.top3avg.toFixed(1) + '%' : '—');
       setDd('ppStatBoots', (progress.bootsCount || 0) + ' / ' + (progress.rankedCount || 0));
@@ -980,141 +1347,98 @@ if (typeof module === 'object' && module.exports) {
         labels.setAttribute('aria-label', t('home.scoreRules.legend', '移植进度刻度'));
         const furthest = milestoneByKey(milestones, progress.furthestMilestone || 'groundwork');
         const furthestIdx = furthest ? milestones.indexOf(furthest) : 0;
-        const mobileKeys = mobileMilestoneKeys(milestones);
+        const primary = mobileMilestoneKeys(milestones);
         labels.replaceChildren(...milestones.map((m, i) => {
-          const mark = node('li', (i <= furthestIdx ? 'ppl-item is-reached' : 'ppl-item') + (mobileKeys.has(m.key) ? ' is-mobile-key' : ''));
+          const mark = node('li', i <= furthestIdx ? 'ppl-item is-reached' : 'ppl-item');
+          if (primary.has(m.key)) mark.classList.add('is-mobile-key');
           mark.dataset.milestoneKey = m.key;
-          mark.append(node('b', 'ppl-percent', m.at + '%'), node('span', 'ppl-label', m.label));
+          mark.dataset.milestoneAt = String(m.at);
+          const shortLabel = chartMilestoneLabel(m);
+          const label = node('span', 'ppl-label', shortLabel);
+          if (shortLabel !== m.label) label.title = m.label;
+          mark.append(node('b', 'ppl-percent', m.at + '%'), label);
           return mark;
         }));
       }
 
-      if (pinBox) {
+      if (chipBox) {
         const publicProjects = Array.isArray(dashboardData?.projects) ? dashboardData.projects : [];
         const privateProjects = Array.isArray(dashboardData?.privateRepositories) ? dashboardData.privateRepositories : [];
-        latestPins = [ranked, progress.leaderId, publicProjects,
-          dashboardData?.communityBuild ? [dashboardData.communityBuild, ...privateProjects] : privateProjects];
-        renderPortProgressAvatars(pinBox, ...latestPins);
-      }
-    }
-
-    // History chart
-    const history = Array.isArray(progress.history) ? progress.history : [];
-    if (ppHistory) {
-      const pts = history.filter(h => typeof h.leader === 'number');
-      if (pts.length >= 2) {
-        ppHistory.hidden = false;
-        const chart = $('portProgressHistoryChart');
-        if (chart) {
-          const W = 1000, H = 70;
-          const max = Math.max(30, ...pts.map(p => p.leader)) * 1.1;
-          const x = i => (i / (pts.length - 1)) * W;
-          const y = v => H - (v / max) * (H - 6) - 3;
-          const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.leader).toFixed(1)}`).join(' ');
-          chart.innerHTML = `<defs><linearGradient id="ppHG" x1="0" x2="1"><stop offset="0" stop-color="#f4a1c0"/><stop offset=".6" stop-color="#ffb4a2"/><stop offset="1" stop-color="#ffd39a"/></linearGradient><linearGradient id="ppHF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4a1c0" stop-opacity=".22"/><stop offset="1" stop-color="#f4a1c0" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#ppHF)"/><path d="${d}" fill="none" stroke="url(#ppHG)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
-        }
-      } else {
-        ppHistory.hidden = true;
+        renderPortProgressAvatars(chipBox, ranked, progress.leaderId, publicProjects,
+          dashboardData?.communityBuild ? [dashboardData.communityBuild, ...privateProjects] : privateProjects);
       }
     }
   }
 
   function renderPortProgressAvatars(box, ranked, leaderId, publicProjects, privateProjects) {
-    const W = box.clientWidth;
-    if (!W) return;
-    const GAP = W < 420 ? 34 : 48;
-    const pinInset = 24;
-    const top6 = ranked.slice(0, 6);
+    const publiclyListed = new Set(publicProjects);
     const allProjects = [...publicProjects, ...privateProjects];
-    const projectMap = new Map(allProjects.map(p => [p.id, p]));
-    const items = top6.filter(r => Number.isFinite(r.score) && r.score >= 0 && r.score <= 100).map(r => ({
-      r,
-      project: projectMap.get(r.id),
-      x: (r.score / 100) * W,
-    })).filter(it => it.project && (typeof it.project.repo === 'string' && it.project.repo.trim() || it.project.id === 'community-build' || /^private-repo-[a-z0-9-]+$/i.test(String(it.project.id || '')))).sort((a, b) => a.x - b.x);
-    const signature = JSON.stringify([W, leaderId, items.map(({ r, project: p }) => [r.id, r.score, p.id, p.repo, p.title, p.logo])]);
-    if (pinSignature === signature) return;
-    pinSignature = signature;
-    const focusedPin = box.contains(document.activeElement) ? document.activeElement.dataset.pinTarget : undefined;
-    // Spread avatars to avoid overlap
-    items.forEach((it, i) => { it.a = i ? Math.max(it.x, items[i - 1].a + GAP) : it.x; });
-    const shift = items.length ? items.reduce((s, it) => s + (it.x - it.a), 0) / items.length : 0;
-    items.forEach((it, i) => {
-      it.a += shift;
-      it.a = Math.max(pinInset, i ? Math.max(it.a, items[i - 1].a + GAP) : it.a);
-    });
-    const overflow = items.length ? items[items.length - 1].a - (W - pinInset) : 0;
-    if (overflow > 0) items.forEach(it => { it.a -= overflow; });
+    const projectMap = new Map(allProjects.map(project => [project.id, project]));
+    const items = [];
+    for (const entry of ranked.slice(0, 6)) {
+      if (!Number.isFinite(entry.score) || entry.score < 0 || entry.score > 100) continue;
+      const project = projectMap.get(entry.id) || (entry.id === 'community-build'
+        ? projectMap.get('private-repo-cgbj') || allProjects.find(item => item?.slug === 'cgbj')
+        : undefined);
+      if (!project) continue;
 
-    const H = 80;
-    const avatarY = H - 68;
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('width', String(W));
-    svg.setAttribute('height', String(H));
-    svg.style.cssText = 'position:absolute;inset:0;overflow:visible;pointer-events:none';
-    svg.setAttribute('aria-hidden', 'true');
-    for (const it of items) {
-      const y0 = avatarY + 32;
-      const isLead = it.r.id === leaderId;
-      const path = document.createElementNS(svgNS, 'path');
-      path.setAttribute('d', `M${it.a} ${y0} C ${it.a} ${y0 + 18}, ${it.x} ${H - 18}, ${it.x} ${H}`);
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', isLead ? '#f4a1c0' : 'rgba(255,222,215,.22)');
-      path.setAttribute('stroke-width', '1.5');
-      svg.append(path);
-      const dot = document.createElementNS(svgNS, 'circle');
-      dot.setAttribute('cx', String(it.x)); dot.setAttribute('cy', String(H - 1)); dot.setAttribute('r', '3');
-      dot.setAttribute('fill', isLead ? '#f4a1c0' : 'rgba(255,222,215,.35)');
-      svg.append(dot);
+      const legacy = project.id === 'community-build';
+      const isPrivate = /^private-repo-[a-z0-9-]+$/i.test(String(project.id || ''));
+      if (!legacy && !isPrivate && !(typeof project.repo === 'string' && project.repo.trim())) continue;
+      const target = legacy || isPrivate ? project.id : project.repo;
+      const name = project.title || (project.repo ? project.repo.split('/').pop() : entry.id || '?');
+      const logo = safeProjectLogoUrl(project.logo);
+      const avatarUrl = !logo && publiclyListed.has(project) ? repositoryAvatarUrl(project.repo) : '';
+      items.push({ target, name, score: entry.score.toFixed(1), logo, avatarUrl, legacy, isPrivate, isLeader: entry.id === leaderId });
     }
-    box.style.blockSize = items.length ? `${H}px` : '0';
-    box.replaceChildren(...(items.length ? [svg] : []));
+
+    const signature = JSON.stringify(items);
+    if (chipsSignature === signature) return;
+    chipsSignature = signature;
+    const focusedTarget = box.contains(document.activeElement) ? document.activeElement.dataset.pinTarget : undefined;
+    const divider = node('span', 'pp-pin-rail');
+    divider.setAttribute('aria-hidden', 'true');
+    const chips = [];
     let nextFocus;
-    for (const it of items) {
-      const isLead = it.r.id === leaderId;
-      const p = it.project;
-      const name = p?.title || (p?.repo ? p.repo.split('/').pop() : it.r.id || '?');
-      const avatar = document.createElement('button');
-      avatar.type = 'button';
-      avatar.className = 'pp-pin' + (isLead ? ' is-leader' : '');
-      avatar.dataset.pinTarget = p.id === 'community-build' ? 'community-build' : (p.id && /^private-repo-/.test(p.id) ? p.id : p.repo);
-      if (avatar.dataset.pinTarget === focusedPin) nextFocus = avatar;
-      avatar.setAttribute('aria-label', t('home.port.pinLabel', '{name}，移植进度 {score}%，跳转到工程档案', { name, score: it.r.score.toFixed(1) }));
-      avatar.style.cssText = `position:absolute;left:${it.a}px;bottom:${H - avatarY - 32}px;transform:translateX(-50%)`;
-      avatar.addEventListener('click', () => {
-        const handled = p.id === 'community-build'
-          ? typeof window.focusCommunityBuild === 'function' && window.focusCommunityBuild()
-          : /^private-repo-/.test(String(p.id || ''))
-            ? typeof window.focusPrivateRepository === 'function' && window.focusPrivateRepository(p.id)
-          : typeof window.focusProjectArchive === 'function' && window.focusProjectArchive(p.repo);
+    for (const { target, name, score, logo, avatarUrl, legacy, isPrivate, isLeader } of items) {
+      const chip = node('button', 'pp-project-chip' + (isLeader ? ' is-leader' : ''));
+      chip.type = 'button';
+      chip.dataset.pinTarget = target;
+      if (target === focusedTarget) nextFocus = chip;
+      chip.setAttribute('aria-label', t('home.port.pinLabel', '{name}，移植进度 {score}%，跳转到工程档案', { name, score }));
+      listen(chip, 'click', () => {
+        const handled = legacy ? window.focusCommunityBuild?.()
+          : isPrivate ? window.focusPrivateRepository?.(target) : window.focusProjectArchive?.(target);
         if (!handled) {
-          const anchor = document.getElementById(p.id === 'community-build' || /^private-repo-/.test(String(p.id || '')) ? p.id : projectAnchorId(p.repo));
-          anchor?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          const anchor = $(legacy || isPrivate ? target : projectAnchorId(target));
+          const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          anchor?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
         }
       });
-      const art = document.createElement('span');
-      art.className = 'pp-pin-art';
+
+      const art = node('span', 'pp-chip-art');
       art.setAttribute('aria-hidden', 'true');
-      avatar.append(art);
-      if (isLead) {
-        const labelWidth = Math.min(W, 220);
-        const labelCenter = Math.max(labelWidth / 2, Math.min(it.a, W - labelWidth / 2));
-        avatar.style.setProperty('--pp-pin-label-width', `${labelWidth}px`);
-        avatar.style.setProperty('--pp-pin-label-offset', `${labelCenter - it.a}px`);
-        const lbl = document.createElement('span');
-        lbl.className = 'pp-avatar-label';
-        lbl.textContent = name + ' · ' + it.r.score.toFixed(1) + '%';
-        avatar.append(lbl);
+      const fallback = avatarUrl || (!logo && (legacy || isPrivate)) ? icon('document', 'pp-chip-fallback-icon')
+        : node('span', 'pp-avatar-fb', name.slice(0, 2));
+      if (logo || avatarUrl) {
+        const img = node('img');
+        img.alt = '';
+        img.width = img.height = 24;
+        img.loading = 'lazy';
+        listen(img, 'error', () => img.replaceWith(fallback), { once: true });
+        img.src = logo || avatarUrl;
+        art.append(img);
+      } else {
+        art.append(fallback);
       }
-      const initial = document.createElement('span');
-      initial.className = 'pp-avatar-fb';
-      initial.setAttribute('aria-hidden', 'true');
-      initial.textContent = (name || '?').slice(0, 2);
-      art.append(initial);
-      box.append(avatar);
+      const copy = node('span', 'pp-chip-copy');
+      copy.append(node('span', 'pp-chip-name', name), node('span', 'pp-chip-score', score + '%'));
+      chip.append(art, copy);
+      chips.push(chip);
     }
-    if (focusedPin) (nextFocus || $('gameplay-progress'))?.focus({ preventScroll: true });
+    box.replaceChildren(...(chips.length ? [divider, ...chips] : []));
+    box.hidden = !chips.length;
+    if (focusedTarget) (nextFocus || $('gameplay-progress'))?.focus({ preventScroll: true });
   }
 
   function projectAnchorId(repo) {
@@ -1124,30 +1448,51 @@ if (typeof module === 'object' && module.exports) {
   }
 
   function progressArchiveHref(dashboardData, leaderId) {
-    if (leaderId === 'community-build') return '#community-build';
+    if (leaderId === 'community-build') {
+      const cgbj = Array.isArray(dashboardData?.privateRepositories)
+        ? dashboardData.privateRepositories.find(item => item?.id === 'private-repo-cgbj' || item?.slug === 'cgbj')
+        : null;
+      return cgbj ? '#' + (cgbj.id || 'private-repo-cgbj') : '#community-build';
+    }
     if (typeof leaderId === 'string' && /^private-repo-[a-z0-9-]+$/i.test(leaderId)) return '#' + leaderId;
     const project = Array.isArray(dashboardData?.projects) ? dashboardData.projects.find(item => item?.id === leaderId) : null;
     return project?.repo ? '#' + projectAnchorId(project.repo) : '#dashboard';
   }
 
+  function safeProjectLogoUrl(value) {
+    return typeof value === 'string' && /^\/assets\/logos\/[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp)$/i.test(value) ? value : '';
+  }
+
+  function repositoryAvatarUrl(repo) {
+    const match = typeof repo === 'string' && /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\/[A-Za-z0-9_.-]{1,100}$/.exec(repo);
+    return match && !repo.endsWith('/.') && !repo.endsWith('/..')
+      ? `/assets/repository-avatars/${match[1].toLowerCase()}` : '';
+  }
   // ---- end port progress renderer ----
 
   // expose renderPortProgress for app.js to call after dashboard fetch
   window.renderPortProgress = renderPortProgress;
-  if (pinBox && typeof window.ResizeObserver === 'function') {
-    new window.ResizeObserver(() => {
-      if (latestPins) renderPortProgressAvatars(pinBox, ...latestPins);
-    }).observe(pinBox);
-  }
+  if (subscorePanel) window.SiteI18n?.apply?.(subscorePanel);
+  initScoreRules();
 
   async function refresh() {
-    if (busy || document.hidden) return;
+    if (signal.aborted || busy || document.hidden) return;
     clearTimeout(timer);
     busy = true;
+    const request = new AbortController();
+    const cancelRequest = () => {
+      clearTimeout(timeout);
+      request.abort();
+    };
+    const timeout = setTimeout(cancelRequest, 9000);
+    signal.addEventListener('abort', cancelRequest, { once: true });
     try {
-      const response = await fetch(window.SiteI18n?.withLocale?.('/api/content') ?? '/api/content', { cache: 'no-cache', signal: AbortSignal.timeout(9000) });
+      const response = await fetch(window.SiteI18n?.withLocale?.('/api/content') ?? '/api/content', { cache: 'no-cache', signal: request.signal });
+      if (signal.aborted) return;
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { content, updatedAt } = await response.json();
+      if (signal.aborted) return;
+      if (request.signal.aborted) throw request.signal.reason;
       const updateDate = new Date(updatedAt);
       const stamp = $('siteUpdatedAt');
       if (!Number.isNaN(+updateDate) && stamp.dateTime !== updatedAt) {
@@ -1158,17 +1503,22 @@ if (typeof module === 'object' && module.exports) {
         const section = key === 'roadmap' ? {
           playability: content.roadmap?.playability, gameplayProgress: content.roadmap?.gameplayProgress,
         } : content[key];
+        if (key === 'community') {
+          const responseTime = Date.parse(response.headers?.get('date'));
+          render(section, Number.isFinite(responseTime) ? responseTime : Date.now());
+          continue;
+        }
         const stamp = JSON.stringify(section);
         if (stamp === rendered.get(key)) continue;
         render(section);
         rendered.set(key, stamp);
       }
     } catch {
+      if (signal.aborted) return;
       const errors = {
-        home: ['homeLatestUpdate', t('home.loadFailed', '暂时无法读取。')],
         countdown: ['cdLabel', t('home.countdown.failed', '暂时无法读取倒计时。')],
-        announcements: ['announcementNote', t('home.announcements.failed', '暂时无法读取公告。')],
         downloads: ['downloadNote', t('home.downloads.failed', '暂时无法读取下载分区。')],
+        community: ['qqGroupNote', t('home.qq.failed', '暂时无法读取群聊。')],
       };
       for (const [key, [id, message]] of Object.entries(errors)) {
         const node = $(id);
@@ -1176,14 +1526,34 @@ if (typeof module === 'object' && module.exports) {
       }
       if (!rendered.has('roadmap')) showPlayability(undefined, t('home.playability.failed', '暂时无法读取可玩情况。'));
     } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancelRequest);
       busy = false;
-      resolveInitialLayout?.();
-      resolveInitialLayout = undefined;
-      timer = setTimeout(refresh, rendered.size ? 60_000 : 10_000);
+      finishInitialLayout();
+      if (!signal.aborted) timer = setTimeout(refresh, rendered.size ? 60_000 : 10_000);
     }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); refresh(); } });
-  window.addEventListener('online', refresh);
-  alignInitialPlayabilityAnchor();
-  refresh();
-})();
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    clearTimeout(qqGroupExpiryTimer);
+    clearInterval(countdownTimer);
+    $('downloadToggle')?.removeEventListener('click', toggleDownloads);
+    downloadResizeObserver?.disconnect();
+    downloadResizeObserver = undefined;
+    countdownExit?.cancel();
+    countdownExit = undefined;
+    if (scoreDialog?.open) scoreDialog.close();
+    if (appliedCountdownMenuText !== undefined && countdownMenuLabel.textContent === appliedCountdownMenuText) {
+      countdownMenuLabel.textContent = countdownMenuText;
+    }
+    finishInitialLayout();
+    if (window.PortInitialLayout === initialLayout) delete window.PortInitialLayout;
+    if (window.renderPortProgress === renderPortProgress) delete window.renderPortProgress;
+  }, { once: true });
+  listen(document, 'visibilitychange', () => { if (!document.hidden) { tick(); void refresh(); } });
+  listen(window, 'online', refresh);
+  alignInitialHeroAnchor();
+  void refresh();
+});
+
+

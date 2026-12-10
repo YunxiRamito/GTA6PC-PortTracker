@@ -10,8 +10,7 @@ const { ContentError } = require('./_content');
 const { cleanDanmakuNickname } = require('./_danmaku-filter');
 
 const VERSION = 1;
-const MAX_ACCOUNTS = 1024;
-const MAX_FILE_BYTES = 16 * 1024 * 1024;
+const MAX_FILE_BYTES = 512 * 1024 * 1024;
 const MAX_AVATAR_BYTES = 72 * 1024;
 const AVATAR_SIZE = 128;
 const PNG_PREFIX = 'data:image/png;base64,';
@@ -83,20 +82,6 @@ function normalizeNickname(value) {
   const nickname = typeof value === 'string' && value.length <= 128 ? cleanDanmakuNickname(value) : null;
   if (nickname === null) throw new ContentError(400, '昵称不符合要求，请换一个');
   return nickname;
-}
-
-function nicknameKey(value) {
-  return value ? value.normalize('NFKC').toLocaleLowerCase('en-US') : '';
-}
-
-function assertUniqueNickname(accounts, nickname, exceptId) {
-  const key = nicknameKey(nickname);
-  if (!key) return;
-  for (const account of accounts.values()) {
-    if (account.id !== exceptId && nicknameKey(account.nickname) === key) {
-      throw new ContentError(409, '这个昵称已被使用，请换一个。');
-    }
-  }
 }
 
 function normalizeEmail(value) {
@@ -218,7 +203,7 @@ async function verifyPassword({ salt, hash }, password) {
 }
 
 function indexAccounts(accounts, nextUid) {
-  if (!Array.isArray(accounts) || accounts.length === 0 || accounts.length > MAX_ACCOUNTS) throw storageError();
+  if (!Array.isArray(accounts) || accounts.length === 0) throw storageError();
   const byId = new Map();
   const idsByUsername = new Map();
   const usedUids = new Set();
@@ -426,6 +411,14 @@ function createAdminAccounts({ filePath, bootstrap, confirmedInitialOwner, now =
     return account ? identity(account) : null;
   }
 
+  function findIdByUid(uid) {
+    if (!Number.isSafeInteger(uid) || uid < 1) return null;
+    for (const account of loaded().byId.values()) {
+      if (account.uid === uid) return account.id;
+    }
+    return null;
+  }
+
   function getProfile(id) {
     const account = loaded().byId.get(id);
     return account ? profile(account) : null;
@@ -436,6 +429,37 @@ function createAdminAccounts({ filePath, bootstrap, confirmedInitialOwner, now =
     const actor = byId.get(actorId);
     if (actor?.role !== 'owner' && actor?.role !== 'admin') throw forbidden();
     return [...byId.values()].map(identity);
+  }
+
+  async function exportSnapshot() {
+    await initialize();
+    const { byId, nextUid } = loaded();
+    const accounts = [...byId.values()]
+      .sort((left, right) => left.uid - right.uid)
+      .map(account => ({ ...account }));
+    return { version: VERSION, nextUid, accounts };
+  }
+
+  async function importSnapshot(snapshot) {
+    return serialize(async () => {
+      if (state || snapshot?.version !== VERSION || !Number.isSafeInteger(snapshot.nextUid)) {
+        throw new ContentError(409, '账号文件已存在或快照版本无效');
+      }
+      const next = indexAccounts(snapshot.accounts, snapshot.nextUid);
+      let alreadyExists = false;
+      try {
+        await fs.lstat(location);
+        alreadyExists = true;
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw storageError();
+      }
+      if (alreadyExists) throw new ContentError(409, '账号文件已存在');
+      const installed = await writeAccounts(location, next.byId.values(), next.nextUid, { bootstrap: true });
+      if (!installed) throw new ContentError(409, '账号文件已存在');
+      state = { byId: next.byId, idsByUsername: next.idsByUsername, nextUid: next.nextUid };
+      bootstrap = undefined;
+      return { imported: next.byId.size };
+    });
   }
 
   async function persist(next) {
@@ -456,11 +480,8 @@ function createAdminAccounts({ filePath, bootstrap, confirmedInitialOwner, now =
     checkNewPassword(password);
     checkRole(role);
     if (idsByUsername.has(username.toLowerCase())) throw new ContentError(409, '用户名已存在');
-    if (byId.size >= MAX_ACCOUNTS) throw new ContentError(409, '账号数量已达上限');
     if (nextUid >= Number.MAX_SAFE_INTEGER) throw storageError();
-    const fields = profileFields(input);
-    assertUniqueNickname(byId, fields.nickname);
-    const account = await newAccount(nextUid, username, password, role, fields, needsPasswordChange);
+    const account = await newAccount(nextUid, username, password, role, profileFields(input), needsPasswordChange);
     if (byId.has(account.id)) throw storageError();
     return commit(account, nextUid + 1);
   }
@@ -486,7 +507,6 @@ function createAdminAccounts({ filePath, bootstrap, confirmedInitialOwner, now =
       const account = loaded().byId.get(id);
       if (!account) throw new ContentError(401, '请先登录后台');
       const fields = profileFields({ nickname, email, avatar }, account);
-      assertUniqueNickname(loaded().byId, fields.nickname, id);
       if (fields.nickname === account.nickname && fields.email === account.email && fields.avatar === account.avatar) {
         return profile(account);
       }
@@ -567,7 +587,7 @@ function createAdminAccounts({ filePath, bootstrap, confirmedInitialOwner, now =
     });
   }
 
-  return { initialize, authenticate, get, getProfile, list, create, register, updateProfile, setRole, changePassword, resetPassword, deleteAccount };
+  return { initialize, authenticate, get, findIdByUid, getProfile, list, exportSnapshot, importSnapshot, create, register, updateProfile, setRole, changePassword, resetPassword, deleteAccount };
 }
 
 module.exports = { createAdminAccounts };

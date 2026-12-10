@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#10111f" />
+  <title data-i18n="widgets.obsConfig.title">OBS 浏览器源 · Port Tracker</title>
+  <link rel="icon" href="/assets/ui/vi-favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/assets/i18n.css" />
+  <link rel="stylesheet" href="/assets/obs-widget.css" />
+  <link rel="stylesheet" href="/assets/obs-config.css" />
+  <script defer src="/assets/vendor/opencc-cn2t-1.4.2.js"></script>
+  <script defer src="/assets/i18n.js"></script>
+  <script defer src="/assets/i18n-widgets.js"></script>
+  <script defer src="/assets/i18n-pages.js"></script>
+  <script defer src="/assets/obs-import.js"></script>
+  <script defer src="/assets/traffic.js"></script>
+  <script defer src="/assets/site-scrollbars.js"></script>
+</head>
+<body class="obs-config-page">
+  <a class="skip-link" href="#obsConfigMain" data-i18n="pages.shared.skip">跳到主要内容</a>
+  <header class="obs-config-header">
+    <div class="obs-config-shell obs-config-header-inner">
+      <a class="site-brand" href="/" data-i18n-aria-label="pages.shared.brandHome" aria-label="Port Tracker 主页">
+        <img class="brand-mark" src="/assets/ui/vi-mark.webp" alt="" width="520" height="380" />
+        <span class="brand-word"><span>PORT</span><b>TRACKER</b></span>
+      </a>
+      <div data-site-language></div>
+    </div>
+  </header>
+  <main id="obsConfigMain" class="obs-config-shell obs-config-main" tabindex="-1">
+    <div class="obs-config-intro">
+      <h1 data-i18n="widgets.obsConfig.heading">OBS 浏览器源</h1>
+      <p data-i18n="widgets.obsConfig.instructions">选择一个控件并调整设置，再将生成的链接粘贴到 OBS 的「浏览器」源中。</p>
+    </div>
+    <div class="obs-config-grid">
+      <article class="obs-config-card" aria-labelledby="obsConfigProgress">
+        <h2 id="obsConfigProgress" data-i18n="widgets.obsImport.portProgress">移植进度</h2>
+        <p data-i18n="widgets.obsConfig.progressDescription">展示总体移植评分，可选显示领先项目和最远阶段。</p>
+        <div class="obs-config-card-actions" data-obs-import-target="progress"></div>
+      </article>
+      <article class="obs-config-card" aria-labelledby="obsConfigTimeline">
+        <h2 id="obsConfigTimeline" data-i18n="widgets.obsImport.newsTimeline">新闻时间线</h2>
+        <p data-i18n="widgets.obsConfig.timelineDescription">显示新闻时间线的最新条目。</p>
+        <div class="obs-config-card-actions" data-obs-import-target="timeline"></div>
+      </article>
+      <article class="obs-config-card" aria-labelledby="obsConfigArchive">
+        <h2 id="obsConfigArchive" data-i18n="widgets.obsImport.projectArchive">工程档案</h2>
+        <p data-i18n="widgets.obsConfig.archiveDescription">展示排名靠前的项目及最新进展。</p>
+        <div class="obs-config-card-actions" data-obs-import-target="archive"></div>
+      </article>
+      <article class="obs-config-card" aria-labelledby="obsConfigDanmaku">
+        <h2 id="obsConfigDanmaku" data-i18n="widgets.obsImport.liveDanmaku">实时弹幕</h2>
+        <p data-i18n="widgets.obsConfig.danmakuDescription">实时显示站点最新的弹幕。</p>
+        <div class="obs-config-card-actions" data-obs-import-target="danmaku"></div>
+      </article>
+      <article class="obs-config-card" aria-labelledby="obsConfigOnline">
+        <h2 id="obsConfigOnline" data-i18n="widgets.obsImport.onlineUsers">在线人数</h2>
+        <p data-i18n="widgets.obsConfig.onlineDescription">显示当前在站点活跃的浏览器数量。</p>
+        <div class="obs-config-card-actions" data-obs-import-target="online"></div>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

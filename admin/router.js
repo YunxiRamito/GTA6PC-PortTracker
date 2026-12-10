@@ -18,9 +18,14 @@
     ['announcements', '站公告', 'NOTICES', 'news-archives'],
     ['projects', '工程档案', 'PROJECTS', 'news-archives'],
     ['downloads', '下载分区', 'DOWNLOADS', 'site-resources'],
+    ['file-links', '文件直链', 'FILE LINKS', 'site-resources', {
+      path: '/downloads', module: 'downloads', area: 'downloads', view: 'downloads-view', part: 'downloads',
+    }],
+    ['community', '社区群组', 'GROUPS', 'site-resources'],
   ]);
   const DANMAKU_TABS = Object.freeze([
-    ['mutes', '禁言记录', 'MUTES'], ['messages', '近期弹幕', 'RECENT'], ['history', '历史弹幕', 'HISTORY'], ['words', '违禁词', 'WORDS'],
+    ['mutes', '禁言记录', 'MUTES'], ['messages', '近期弹幕', 'RECENT'], ['history', '历史弹幕', 'HISTORY'],
+    ['review', '屏蔽词复核', 'WORD REVIEW'], ['words', '违禁词', 'WORDS'],
   ]);
   const RECORDS_INTRO = '禁言、解除禁言和词库操作会立即保存。';
 
@@ -39,6 +44,8 @@
     { path: '/danmaku/scheduled', group: 'community', module: 'danmaku', area: 'danmaku-scheduled', view: 'danmaku-view', part: 'scheduled',
       label: '自动消息', title: '自动管理员消息', eyebrow: 'DANMAKU / SCHEDULED',
       intro: '按间隔每次发送一条，按列表顺序循环。实时弹幕总开关关闭时暂停，恢复后继续。', cap: 'canEdit' },
+    { path: '/danmaku/ai-inspection', group: 'community', module: 'danmaku', area: 'danmaku-ai-inspection', view: 'danmaku-view', part: 'ai-inspection',
+      label: 'AI 巡检', eyebrow: 'DANMAKU / AI INSPECTION', intro: '配置哦鲸鲸的巡检与限时禁言规则，查看 AI 服务连接。', cap: 'canConfigureInspection' },
     { path: '/danmaku/rank-tags', group: 'community', module: 'rank-tags', area: 'rank-tags', view: 'rank-tags-view', part: 'rank-tags',
       label: '标签管理', eyebrow: 'DANMAKU / RANK TAGS', cap: 'canCreateAccounts' },
     { path: '/feedback', group: 'community', module: 'feedback', area: 'feedback', view: 'feedback-view', part: 'inbox',
@@ -74,10 +81,11 @@
 
   // 弹幕记录一项对应四个标签页；资料和改密各有独立导航入口。
   const NAV = Object.freeze([
-    ...CONTENT_SECTIONS.map(([part, , , subgroup]) => ({ path: `/content/${part}`, subgroup })),
+    ...CONTENT_SECTIONS.map(([part, , , subgroup, overrides]) => ({ path: overrides?.path || `/content/${part}`, subgroup })),
     { path: '/danmaku/mutes', subgroup: 'danmaku', label: '弹幕记录', match: DANMAKU_TABS.map(([part]) => `/danmaku/${part}`) },
     { path: '/danmaku/settings', subgroup: 'danmaku' },
     { path: '/danmaku/scheduled', subgroup: 'danmaku' },
+    { path: '/danmaku/ai-inspection', subgroup: 'danmaku' },
     { path: '/danmaku/rank-tags', subgroup: 'danmaku' },
     { path: '/feedback', subgroup: 'interaction' },
     { path: '/sponsors', subgroup: 'interaction' },
@@ -107,6 +115,7 @@
     return Object.freeze({
       accountMode: Boolean(accountMode), forced, role,
       canEdit, canModerate,
+      canConfigureInspection: !accountMode || (!forced && role === 'owner'),
       canManageAccounts: Boolean(accountMode) && !forced && (role === 'owner' || role === 'admin'),
       canCreateAccounts: Boolean(accountMode) && !forced && role === 'owner',
       hasAccount: Boolean(accountMode) && role !== null,

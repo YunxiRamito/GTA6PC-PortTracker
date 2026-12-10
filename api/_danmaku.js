@@ -3,17 +3,24 @@
 const { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual } = require('node:crypto');
 const { isIP } = require('node:net');
 const path = require('node:path');
+const { createGuestBotQuota } = require('./_danmaku-guest-bot-quota');
 const { ContentError } = require('./_content');
-const { cleanDanmakuText, cleanDanmakuNickname } = require('./_danmaku-filter');
+const { cleanDanmakuText, cleanDanmakuNickname, danmakuWordKey } = require('./_danmaku-filter');
 const { createWordStore } = require('./_danmaku-words');
 const { createMuteStore, parseMuteDuration, UUID, SUBJECT } = require('./_danmaku-mutes');
 const {
-  createDanmakuHistory, createPublicHistorySnapshot, RETENTION_DAYS, isGroupTag, isRankTag, hasValidRankTag,
+  createDanmakuHistory, createPublicHistorySnapshot, RETENTION_DAYS, isGroupTag, isRankTag,
+  hasValidRankTag, hasValidRankTags, hasMixedRankTags,
 } = require('./_danmaku-history');
 const { createCommunityMuteStore } = require('./_danmaku-community-mutes');
 const { createDanmakuSettings } = require('./_danmaku-settings');
 const { createScheduledDanmaku } = require('./_danmaku-scheduled');
 const { createDanmakuNonces } = require('./_danmaku-nonces');
+const { AI_NICKNAME, AI_COLOR, cleanAiText, validMentionUids, mentionLabel, publicRelations, MAX_PUBLIC_AI_CPS, DANMAKU_QUESTION_TTL_MS } = require('./_danmaku-relations');
+const { MAX_CANDIDATES, MAX_QUERY_LENGTH } = require('./_danmaku-presence');
+const { inspectDanmakuLinks } = require('./_danmaku-inspection');
+const { createDanmakuReviewStore, prepareDanmakuReviewDirectory } = require('./_danmaku-word-review');
+const { VICE_CITY_PINK, DANMAKU_COLORS, SPONSOR_COLORS, STAFF_COLORS, canUseColor, fallbackColor } = require('./_danmaku-appearance');
 
 const SEND_PATH = '/api/danmaku';
 const AVATAR_PATH = /^\/api\/danmaku\/avatar\/([a-f0-9]{32})\.png$/;
@@ -30,22 +37,28 @@ const STATUS_PATH = `${SEND_PATH}/status`;
 const LIKE_PATH = `${SEND_PATH}/like`;
 const NONCE_PATH = `${SEND_PATH}/nonce`;
 const COMMUNITY_VOTES_PATH = `${SEND_PATH}/community-votes`;
+const MENTIONS_PATH = `${SEND_PATH}/mentions`;
+const BOT_UNAVAILABLE_REASONS = new Set(['chat_closed', 'not_ready', 'gateway_unavailable', 'primary_unavailable']);
+const BOT_HEALTH_TTL_MS = 10_000;
+const BOT_HEALTH_TIMEOUT_MS = 2_500;
+const LINK_REVIEW_PATH = `${SEND_PATH}/review`;
+const BOT_REPLY_COOLDOWN = 'bot_reply_cooldown';
+const REVIEW_TOKEN = /^[a-f0-9]{48}$/;
+const REVIEW_CODES = new Set(['link_rejected', 'link_unavailable', 'link_busy', 'reply_unavailable', 'mention_unavailable',
+  'guest_bot_daily_limit', 'guest_bot_quota_unavailable', 'review_unavailable', 'link_rules_unavailable']);
+const REVIEW_LIFETIME = 120_000;
+const MAX_LINK_REVIEWS = 192;
 const COMMUNITY_COOLDOWN = 5 * 60_000;
 const COMMUNITY_WINDOW = 10_000;
 const COMMUNITY_MUTE = 3 * 60 * 60_000;
 const MAX_COMMUNITY_VOTES = 500;
 const COMMUNITY_MEMBER_ROLES = new Set(['owner', 'admin', 'moderator', 'user']);
+const WORD_REVIEW_ROLES = new Set(['owner', 'admin', 'moderator']);
 const NONCE_FORMAT = /^[a-f0-9]{48}$/;
 const MAX_BODY = 1024;
 const DEVICE_COOKIE = 'tracker_danmaku_device';
 const DEVICE_KEY = /^[a-f0-9]{48}$/;
-const DANMAKU_COLORS = new Set(['mint', 'sky', 'rose', 'lemon']);
-const SPONSOR_COLORS = new Set(['hatsune-green', 'gold']);
-const STAFF_COLORS = new Map([
-  ['owner', ['owner-red', 'admin-teal', 'moderator-teal', 'hatsune-green', 'gold', 'orange']],
-  ['admin', ['admin-teal', 'gold', 'orange']],
-  ['moderator', ['moderator-teal', 'orange']],
-]);
+const DISPLAY_RANK_TAGS = new Set(['owner', 'admin', 'moderator', 'sponsor', 'star-scout', 'vice-city']);
 const POST_WINDOW = 60_000;
 const REPEAT_WINDOW = 60_000;
 const COOLDOWN_HEADER = 'X-Danmaku-Cooldown';
@@ -55,6 +68,7 @@ const REPLAY_WINDOW = 15_000;
 const HISTORY_WINDOW = 5 * 60_000;
 const ARCHIVE_WINDOW = RETENTION_DAYS * 86_400_000;
 const MAX_HISTORY = 640;
+const MAX_ADMIN_RECENT = 100;
 const MAX_RECENT_BYTES = 512 * 1024;
 const MAX_ARCHIVE = 50;
 const MAX_ARCHIVE_BYTES = 64 * 1024;
@@ -71,6 +85,11 @@ const LIKE_WINDOW = 1000;
 const LIKE_WINDOW_LIMIT = 30;
 const MAX_LIKES = 1000;
 const MAX_PENDING_RELAY_LIKES = 32;
+const MAX_THINKING_MESSAGES = 8;
+const THINKING_REPLAY_MS = 60_000;
+const THINKING_CLOCK_SKEW_MS = 5000;
+const PUBLIC_AI_PHASES = new Set(['waiting', 'thinking', 'writing', 'retry', 'tool', 'skill']);
+const PUBLIC_AI_TOOLS = new Set(['site-facts', 'web-search']);
 const BUSY = '弹幕发得有点快，稍后再试';
 const HISTORY_UNAVAILABLE = '弹幕历史暂时不可用';
 const UNAVAILABLE = '弹幕暂时发不出，稍后再试';
@@ -93,6 +112,17 @@ const mediaType = response => response.headers.get('content-type')?.split(';', 1
 const digest = value => createHash('sha256').update(value).digest();
 const headerSeconds = value => /^\d{1,2}$/.test(value ?? '') ? Math.min(60, Number(value)) : undefined;
 const seconds = ms => Math.max(0, Math.ceil(ms / 1000));
+const isBotReply = message => message?.kind === 'ai' && message.uid === 0 &&
+  message.nickname === AI_NICKNAME && message.color === AI_COLOR && typeof message.replyTo === 'string';
+
+// This hint comes back to the sender only. Keep it out of message validation, history and streams.
+function publicBotReplyHint(value) {
+  if (value?.status === 'busy' || value?.status === 'unavailable') return { status: value.status };
+  if (value?.status === 'cooldown' && Number.isInteger(value.retryAfter) && value.retryAfter >= 1 && value.retryAfter <= 60) {
+    return { status: 'cooldown', retryAfter: value.retryAfter };
+  }
+  return undefined;
+}
 
 async function readLimitedBytes(response, limit) {
   const declaredLength = Number(response.headers.get('content-length'));
@@ -167,7 +197,24 @@ function verifyModerationText(text, forArchive) {
   return cleanDanmakuText(original) === original;
 }
 
+// The scheduler has used both reserved system identities, without a message kind.
+function isScheduledMessage({ kind, admin, staff, member, nickname }) {
+  return kind === undefined && admin === true && staff === 'moderator' && member !== true &&
+    (nickname === '系统' || nickname === '系统消息');
+}
+
+// Scheduled audit entries and reconnect cursors have their own allowance.
+function trimHistoryBuffer(records, isScheduled) {
+  let publicCount = 0;
+  let scheduledCount = 0;
+  for (const [id, record] of [...records].reverse()) {
+    const keep = isScheduled(record) ? ++scheduledCount <= MAX_ADMIN_RECENT : ++publicCount <= MAX_HISTORY;
+    if (!keep) records.delete(id);
+  }
+}
+
 function projectArchiveMessage(message) {
+  if (isScheduledMessage(message)) return;
   if (message.kind !== 'moderation') return message;
   const { id, text, createdAt, kind } = message;
   if (verifyModerationText(text, false)) {
@@ -183,9 +230,25 @@ function verifyLike(value) {
   }
 }
 
+function verifyAiThinking({ messageId, state, activity }, time) {
+  if (typeof messageId !== 'string' || !UUID.test(messageId) || !['pending', 'done'].includes(state)) return;
+  if (state === 'done' || activity === undefined) return { messageId, state };
+  if (!PUBLIC_AI_PHASES.has(activity?.phase)) return;
+  const { phase, turnStartedAt, phaseStartedAt, rateLimited, cps, firstThinking, toolName } = activity;
+  if (!Number.isSafeInteger(turnStartedAt) || !Number.isSafeInteger(phaseStartedAt) || turnStartedAt < 0 ||
+      turnStartedAt <= time - DANMAKU_QUESTION_TTL_MS || phaseStartedAt < turnStartedAt || phaseStartedAt > time + THINKING_CLOCK_SKEW_MS ||
+      phaseStartedAt >= turnStartedAt + DANMAKU_QUESTION_TTL_MS) return;
+  return { messageId, state, activity: { phase, turnStartedAt, phaseStartedAt,
+    ...(phase === 'thinking' && firstThinking === true && { firstThinking }),
+    ...(phase === 'tool' && PUBLIC_AI_TOOLS.has(toolName) && { toolName }),
+    ...(phase === 'retry' && typeof rateLimited === 'boolean' && { rateLimited }),
+    ...((phase === 'thinking' || phase === 'writing') && Number.isFinite(cps) && cps >= 0 && cps <= MAX_PUBLIC_AI_CPS && { cps }),
+  } };
+}
+
 function appearance(nickname, color, admin, staff, sponsor = false) {
   const staffColors = STAFF_COLORS.get(staff);
-  const allowedColor = DANMAKU_COLORS.has(color) || staffColors?.includes(color) ||
+  const allowedColor = color === VICE_CITY_PINK || DANMAKU_COLORS.has(color) || staffColors?.includes(color) ||
     (sponsor && SPONSOR_COLORS.has(color)) ||
     ((admin || staffColors) && color === 'default');
   return {
@@ -196,12 +259,28 @@ function appearance(nickname, color, admin, staff, sponsor = false) {
 }
 
 function verifyMessage(value, forArchive = false) {
+  if (value?.reviewState !== undefined) return;
   if (typeof value?.id !== 'string' || !UUID.test(value.id) || typeof value.text !== 'string' ||
       typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt))) return;
-  const { id, text, createdAt, kind, admin, nickname, color, rankTag } = value;
+  const { id, text, createdAt, kind, admin, nickname, color, rankTag, rankTags } = value;
   if (forArchive && new Date(createdAt).toISOString() !== createdAt) return;
+  if (hasMixedRankTags(value) ||
+      (rankTag !== undefined && !hasValidRankTag(value)) ||
+      (rankTags !== undefined && !hasValidRankTags(value)) ||
+      (value.sponsorTagFollowColor !== undefined && !hasValidSponsorTagFollowColor(value))) return;
+  const relations = publicRelations(value);
+  if (!relations) return;
+  if (kind === 'ai') {
+    if (nickname === AI_NICKNAME && color === AI_COLOR && cleanAiText(text) === text && !value.admin && !value.member &&
+        !value.staff && !value.anonymous) {
+      return { id, text, createdAt, kind, nickname, color,
+        ...(validLikeCount(value.likes) ? { likes: value.likes } : {}), ...relations };
+    }
+    return;
+  }
   const staff = value.staff === 'moderator' ? value.staff
     : admin === true ? (value.staff === 'owner' || value.staff === 'admin' ? value.staff : undefined) : undefined;
+  const systemNickname = admin === true && staff === 'moderator' && ['系统', '系统消息'].includes(nickname);
   if (kind === 'moderation') {
     if (admin !== true && verifyModerationText(text, forArchive)) return { id, text, createdAt, kind };
     return;
@@ -209,13 +288,16 @@ function verifyMessage(value, forArchive = false) {
   if (kind !== undefined || cleanDanmakuText(text) !== text) return;
   return {
     id, text, createdAt, ...(admin === true ? { admin: true } : {}),
-    ...appearance(admin === true && staff === 'moderator' && nickname === '系统' ? nickname : cleanDanmakuNickname(nickname), color, admin === true, staff, value.member === true && value.sponsor === true),
+    ...appearance(systemNickname ? nickname : cleanDanmakuNickname(nickname), color, admin === true, staff, value.member === true && value.sponsor === true),
     ...(value.member === true ? { member: true } : {}),
     ...(value.member === true && value.sponsor === true ? { sponsor: true } : {}),
     ...(isGroupTag(value.groupTag) ? { groupTag: value.groupTag } : {}),
     ...(hasValidRankTag(value) ? { rankTag } : {}),
+    ...(hasValidRankTags(value) ? { rankTags } : {}),
+    ...(hasValidSponsorTagFollowColor(value) ? { sponsorTagFollowColor: true } : {}),
     ...(value.member === true && typeof value.avatar === 'string' && AVATAR_TAG.test(value.avatar) ? { avatar: value.avatar } : {}),
     ...(validLikeCount(value.likes) ? { likes: value.likes } : {}),
+    ...relations,
   };
 }
 
@@ -261,9 +343,18 @@ function verifyCommunityVote(value) {
   return { messageId, votes, threshold, expiresAt, status };
 }
 
+function botCooldownResult(retryAfter) {
+  return { status: 429, error: '哦鲸鲸冷却中，请稍后发送', retryAfter, extra: { code: BOT_REPLY_COOLDOWN, retryAfter } };
+}
+
+function botUnavailable(reason, cooldown) {
+  return { status: 409, error: '哦鲸鲸暂时无法回复', cooldown,
+    extra: { code: 'bot_unavailable', reason: BOT_UNAVAILABLE_REASONS.has(reason) ? reason : 'not_ready' } };
+}
+
 function createRelay({
   origin, fetchUpstream, relayKey, publish, removeMessages, notify, onAvailability, onLike, onCommunityVote, now,
-  offlineEnabled, initiallyClosed, onPrimaryAvailability, savePrimaryArchive,
+  onAiThinking, onThinkingDisconnect, offlineEnabled, initiallyClosed, onPrimaryAvailability, savePrimaryArchive,
 }) {
   let controller;
   let retryTimer;
@@ -309,6 +400,7 @@ function createRelay({
     outageDetected = outage;
     clearInterval(archiveRefresh);
     invalidateHistoryReads();
+    if (active !== true) onThinkingDisconnect();
     if (typeof active === 'boolean') {
       lastPrimaryActive = active;
       onPrimaryAvailability?.(active);
@@ -408,10 +500,12 @@ function createRelay({
             } else if (lines.includes('event: community-vote')) {
               const vote = verifyCommunityVote(value);
               if (vote) onCommunityVote(vote);
+            } else if (lines.includes('event: ai-thinking')) {
+              if (upstreamActive === true) onAiThinking(value?.messageId, value?.state, value?.activity);
             } else if (lines.includes('event: like')) {
               const like = verifyLike(value);
               if (like && upstreamActive === true) onLike(like);
-            } else if (upstreamActive === true) {
+            } else if (upstreamActive === true && !lines.some(line => line.startsWith('event:') && line !== 'event: message')) {
               const message = verifyMessage(value);
               if (message) {
                 lastId = message.id;
@@ -507,11 +601,11 @@ function createRelay({
     return reply ? JSON.parse(reply) : null;
   }
 
-  async function send({ text, nonce, nickname, groupTag }, subject, quota, deviceSubject, clientIP) {
+  async function send({ text, nonce, nickname, groupTag, replyTo, mentions }, subject, quota, deviceSubject, clientIP) {
     // The primary consumes the nonce and runs the authoritative nickname checks.
     const bridge = controller;
     const body = {
-      text, nonce, groupTag,
+      text, nonce, groupTag, replyTo, mentions,
       nickname: nickname === undefined || typeof nickname === 'string' ? nickname : null,
     };
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json', ...privateHeaders(subject, quota, deviceSubject, undefined, undefined, clientIP) };
@@ -531,37 +625,67 @@ function createRelay({
         return { status: 503, error: UNAVAILABLE };
       }
       const cooldown = headerSeconds(response.headers.get(COOLDOWN_HEADER));
-      if (response.status === 422) return { status: 422, error: BLOCKED, cooldown };
-      if (response.status === 409) return staleRequest();
-      if (response.status === 400) {
-        const result = await readSendError(response).catch(() => null);
-        return result?.code === 'nickname' ? nicknameRejected(cooldown) : { status: 400, error: INVALID };
-      }
-      if (response.status === 403 || response.status === 429 || response.status === 503) {
-        const result = await readSendError(response).catch(() => null);
-        if (response.status === 503 && result?.code === 'closed') {
+      if (response.status !== 201 && response.status !== 202) {
+        const problem = await readSendError(response).catch(() => null);
+        if (response.status === 409 && problem?.code === 'bot_unavailable') return botUnavailable(problem.reason, cooldown);
+        if (response.status === 429 && problem?.code === BOT_REPLY_COOLDOWN) {
+          const retryAfter = headerSeconds(response.headers.get('Retry-After'));
+          return retryAfter > 0 ? botCooldownResult(retryAfter) : { status: 503, error: UNAVAILABLE };
+        }
+        if (response.status === 429 && problem?.code === 'guest_bot_daily_limit') {
+          const reset = Date.parse(problem.resetAt);
+          const retryAfter = Number(response.headers.get('Retry-After'));
+          if (Number.isSafeInteger(retryAfter) && retryAfter > 0 && retryAfter <= 86400 &&
+              typeof problem.resetAt === 'string' && Number.isFinite(reset) && new Date(reset).toISOString() === problem.resetAt) {
+            return { status: 429, error: '游客每天只能使用一次 @哦鲸鲸', retryAfter,
+              extra: { code: 'guest_bot_daily_limit', resetAt: problem.resetAt } };
+          }
+        }
+        if (response.status === 503 && problem?.code === 'guest_bot_quota_unavailable') {
+          return { status: 503, error: UNAVAILABLE, extra: { code: problem.code } };
+        }
+        if (REVIEW_CODES.has(problem?.code)) return {
+          status: response.status, error: UNAVAILABLE, cooldown, extra: { code: problem.code },
+        };
+        if (response.status === 422) return { status: 422, error: BLOCKED, cooldown };
+        if (response.status === 409) return staleRequest();
+        if (response.status === 400) {
+          return problem?.code === 'nickname' ? nicknameRejected(cooldown) : { status: 400, error: INVALID };
+        }
+        if (response.status === 503 && problem?.code === 'closed') {
           if (offlineEnabled && bridge === controller) updateAvailability(false);
           return closedResult();
         }
-        if (response.status === 403 && result?.code === 'muted') {
-          const status = verifyMuteStatus({ ...result, muted: true });
+        if (response.status === 403 && problem?.code === 'muted') {
+          const status = verifyMuteStatus({ ...problem, muted: true });
           if (status) return { status: 403, error: MUTED, extra: { code: 'muted', expiresAt: status.expiresAt, ...(status.source && { source: status.source }) } };
         }
         if (response.status === 403 && offlineEnabled) return { status: 403, error: UNAVAILABLE };
         if (response.status === 429) {
           const retryAfter = headerSeconds(response.headers.get('Retry-After')) || 5;
-          const error = typeof result?.error === 'string' ? result.error : BUSY;
-          if (result?.code === 'rate_limit') return rateLimited(retryAfter, error);
-          if (result?.code === 'duplicate') return { status: 429, error: DUPLICATE, retryAfter, extra: { code: 'duplicate' } };
+          const error = typeof problem?.error === 'string' ? problem.error : BUSY;
+          if (problem?.code === 'rate_limit') return rateLimited(retryAfter, error);
+          if (problem?.code === 'duplicate') return { status: 429, error: DUPLICATE, retryAfter, extra: { code: 'duplicate' } };
           return { status: 429, error, retryAfter };
         }
+        if (response.status >= 500) markUnreachable(bridge);
       }
-      if (response.status >= 500) markUnreachable(bridge);
+      if (response.status === 202 && mediaType(response) === 'application/json') {
+        const raw = await readLimitedText(response, 1024);
+        const value = raw && JSON.parse(raw);
+        if (value?.state === 'word_blocked' && Object.keys(value).length === 1) {
+          return { status: 202, review: { state: 'word_blocked' }, cooldown };
+        }
+        if (value?.state === 'pending' && typeof value.token === 'string' && REVIEW_TOKEN.test(value.token)) {
+          return { status: 202, review: { state: 'pending', token: value.token }, cooldown };
+        }
+      }
       if (response.status === 201 && mediaType(response) === 'application/json') {
-        const message = verifyMessage(await response.json());
+        const value = await response.json();
+        const message = verifyMessage(value);
         // This POST only relays guest sends. Member messages arrive on the upstream stream.
-        if (message && !message.member && !message.admin && !message.staff && message.kind !== 'moderation') {
-          return { status: 201, message, cooldown };
+        if (message && !message.member && !message.admin && !message.staff && message.kind === undefined) {
+          return { status: 201, message, cooldown, botReply: publicBotReplyHint(value.botReply) };
         }
       }
     } catch { /* The mirror only publishes messages accepted by the main site. */ }
@@ -570,6 +694,49 @@ function createRelay({
       attempt.abort();
     }
     return { status: 503, error: UNAVAILABLE };
+  }
+
+  async function review(token) {
+    try {
+      const response = await fetchUpstream(`${origin}${LINK_REVIEW_PATH}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ token }), signal: AbortSignal.timeout(4000), redirect: 'error',
+      });
+      if (!response.ok || mediaType(response) !== 'application/json') return;
+      const value = JSON.parse(await readLimitedText(response, 4096));
+      if (value?.state === 'pending') return { state: 'pending' };
+      if (value?.state === 'rejected' && value.code === BOT_REPLY_COOLDOWN &&
+          Number.isInteger(value.retryAfter) && value.retryAfter >= 0 && value.retryAfter <= 60) {
+        return { state: 'rejected', code: BOT_REPLY_COOLDOWN, retryAfter: value.retryAfter };
+      }
+      if (value?.state === 'rejected' && REVIEW_CODES.has(value.code)) return { state: 'rejected', code: value.code };
+      const message = value?.state === 'approved' && verifyMessage(value.message);
+      if (message?.links && !message.member && message.kind === undefined) {
+        const botReply = publicBotReplyHint(value.botReply);
+        return { state: 'approved', message, ...(botReply && { botReply }) };
+      }
+    } catch { /* The mirror cannot authorize a link independently. */ }
+  }
+
+  async function mentions(query) {
+    try {
+      const response = await fetchUpstream(`${origin}${MENTIONS_PATH}?q=${encodeURIComponent(query)}`, {
+        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3500), redirect: 'error',
+      });
+      if (!response.ok || mediaType(response) !== 'application/json') return null;
+      const value = JSON.parse(await readLimitedText(response, 4096));
+      if (Array.isArray(value?.entries) && value.entries.length <= MAX_CANDIDATES) return value.entries.flatMap(entry => {
+        const { uid, nickname, type, avatar, unavailableReason } = entry ?? {};
+        if (!validMentionUids([uid]) || uid >= Number.MAX_SAFE_INTEGER || !mentionLabel(nickname) ||
+            (uid === 0 ? type !== 'bot' || nickname !== AI_NICKNAME : type !== 'account')) return [];
+        const online = entry.online === true;
+        return [{ type, uid, nickname, online,
+          ...(type === 'account' && typeof avatar === 'string' && AVATAR_TAG.test(avatar) && { avatar }),
+          ...(uid === 0 && !online && { unavailableReason: BOT_UNAVAILABLE_REASONS.has(unavailableReason) ? unavailableReason : 'not_ready' }),
+        }];
+      });
+    } catch { /* No online suggestions during an outage. */ }
+    return null;
   }
 
   async function like(id, clientId, sender) {
@@ -614,6 +781,7 @@ function createRelay({
       if (pathname === HISTORY_PATH && payload.partial) return ARCHIVE_SUPERSEDED;
       const messages = new Map();
       for (const item of payload.messages) {
+        if (item?.reviewState !== undefined) continue;
         const message = verifyMessage(item, pathname === HISTORY_PATH);
         if (!message && pathname === HISTORY_PATH) return null;
         if (message) messages.set(message.id, message);
@@ -702,13 +870,13 @@ function createRelay({
 
   return {
     waitForAvailability, isActive, isOffline, isPrimaryActive: () => upstreamActive === true,
-    isClosed: () => lastPrimaryActive === false, stop, send, like, recent, history, status, issueNonce, communityVote,
+    isClosed: () => lastPrimaryActive === false, stop, send, like, recent, history, status, issueNonce, communityVote, review, mentions,
   };
 }
 
 function anonymousMirrorMessage(message) {
-  const { id, text, createdAt, groupTag } = message;
-  return { id, text, createdAt, anonymous: true, ...(isGroupTag(groupTag) ? { groupTag } : {}) };
+  const { id, text, createdAt, groupTag, replyTo } = message;
+  return { id, text, createdAt, anonymous: true, ...(isGroupTag(groupTag) ? { groupTag } : {}), ...(replyTo && { replyTo }) };
 }
 
 function submissionGroupTag(body) {
@@ -717,25 +885,63 @@ function submissionGroupTag(body) {
   return tag;
 }
 
-function rankTagRejection(rankTag, sender) {
-  if (rankTag === undefined) return;
-  if (!isRankTag(rankTag)) return { status: 400, error: '身份标签格式无效', extra: { code: 'rank_tag_invalid' } };
-  if (sender?.member === true) {
-    const { rankTags, staff, sponsor } = sender;
-    if (rankTag === 'none') {
-      // Hiding the tag is a built-in choice, separate from grantable badges.
-      if (staff === undefined || staff === 'owner') return;
-    } else if (rankTags === undefined) {
-      if (staff === 'owner' || rankTag === staff || (sponsor === true && rankTag === 'sponsor')) return;
-    } else if (Array.isArray(rankTags) && rankTags.includes(rankTag)) return;
+function rankTagSelection(body, sender) {
+  const hasArray = Object.hasOwn(body, 'rankTags');
+  const hasLegacy = Object.hasOwn(body, 'rankTag');
+  if (hasArray && hasLegacy) return { rejection: { status: 400, error: '身份标签格式无效', extra: { code: 'rank_tag_invalid' } } };
+  if (!hasArray && !hasLegacy) return { automatic: true, selectedTags: null };
+
+  let selectedTags;
+  if (hasArray) {
+    if (!Array.isArray(body.rankTags) || body.rankTags.length > DISPLAY_RANK_TAGS.size ||
+        new Set(body.rankTags).size !== body.rankTags.length || body.rankTags.some(tag => !DISPLAY_RANK_TAGS.has(tag))) {
+      return { rejection: { status: 400, error: '身份标签格式无效', extra: { code: 'rank_tag_invalid' } } };
+    }
+    selectedTags = body.rankTags;
+  } else {
+    if (!isRankTag(body.rankTag)) return { rejection: { status: 400, error: '身份标签格式无效', extra: { code: 'rank_tag_invalid' } } };
+    selectedTags = body.rankTag === 'none' ? [] : [body.rankTag];
   }
-  return { status: 403, error: '无法使用所选身份标签', extra: { code: 'rank_tag_forbidden' } };
+
+  if (sender?.member !== true) {
+    return { rejection: { status: 403, error: '无法使用所选身份标签', extra: { code: 'rank_tag_forbidden' } } };
+  }
+  const { rankTags, staff, sponsor } = sender;
+  const grantedTags = Array.isArray(rankTags) ? rankTags : [...DISPLAY_RANK_TAGS].filter(tag =>
+    staff === 'owner' || tag === staff || (tag === 'sponsor' && sponsor === true));
+  if (selectedTags.some(tag => !grantedTags.includes(tag)) ||
+      (!hasArray && body.rankTag === 'none' && staff !== undefined && staff !== 'owner') ||
+      (hasArray && staff !== 'owner' && (staff === 'admin' || staff === 'moderator') && !selectedTags.includes(staff))) {
+    return { rejection: { status: 403, error: '无法使用所选身份标签', extra: { code: 'rank_tag_forbidden' } } };
+  }
+
+  return {
+    automatic: false,
+    selectedTags,
+    ...(hasArray ? { rankTags: [...selectedTags] } : { rankTag: body.rankTag }),
+  };
+}
+
+function sponsorTagFollowColorRejection(value, selection, sender) {
+  if (value === undefined || value === false) return;
+  if (value !== true) return { status: 400, error: '共创标签配色无效', extra: { code: 'sponsor_color_follow_invalid' } };
+  if (sender?.member === true && (selection.automatic ? sender.sponsor === true : selection.selectedTags.includes('sponsor'))) return;
+  return { status: 403, error: '无法启用共创标签跟随配色', extra: { code: 'sponsor_color_follow_forbidden' } };
+}
+
+function hasValidSponsorTagFollowColor(value) {
+  return value?.sponsorTagFollowColor === true && value.member === true && value.anonymous !== true &&
+    value.kind === undefined && (value.rankTags !== undefined
+      ? Array.isArray(value.rankTags) && value.rankTags.includes('sponsor')
+      : value.rankTag === 'sponsor' || (value.rankTag === undefined && value.sponsor === true));
 }
 
 function createDanmaku({
   publicOrigin, getAdminOrigin, getAccountOrigin, muteFile, communityMuteFile, historyFile, wordFile, settingsFile, scheduledFile, upstreamOrigin, fallbackDir,
-  fetchUpstream = fetch, relayKey = '', deviceCookieDomain = '', readJson, sendJson, now = Date.now,
+  fetchUpstream = fetch, relayKey = '', deviceCookieDomain = '', readJson, sendJson, now = Date.now, inspection, presence, guestBotQuotaDir,
+  reviewFile, getAccountAppearance,
 }) {
+  const guestBotQuota = !upstreamOrigin && inspection && guestBotQuotaDir ? createGuestBotQuota(guestBotQuotaDir) : null;
   const fallbackHistory = upstreamOrigin && fallbackDir
     ? createDanmakuHistory({ filePath: path.join(fallbackDir, 'mirror-danmaku-history.jsonl'), now }) : null;
   const upstreamArchive = fallbackHistory && createPublicHistorySnapshot({
@@ -753,10 +959,25 @@ function createDanmaku({
   const fallbackSettings = fallbackHistory ? createDanmakuSettings({ now }) : null;
   const communityMutes = upstreamOrigin ? null : createCommunityMuteStore({ filePath: communityMuteFile, now });
   const moderationHistory = !upstreamOrigin && historyFile ? createDanmakuHistory({ filePath: historyFile, now }) : null;
+  let wordReview = null;
+  let wordReviewRestoreFailed = Boolean(!upstreamOrigin && reviewFile);
+  if (!upstreamOrigin && reviewFile) {
+    try {
+      prepareDanmakuReviewDirectory(path.dirname(reviewFile));
+      wordReview = createDanmakuReviewStore({ filePath: reviewFile, now });
+      wordReviewRestoreFailed = false;
+    } catch (error) {
+      // Keep ordinary site startup independent; blocked messages fail closed until storage recovers.
+      console.error('Cannot open word review queue:', error.code || error.name);
+    }
+  }
   const senderSecret = relayKey || mutes?.secret;
   const authorizedRelay = !upstreamOrigin && relayKey ? digest(`Bearer ${relayKey}`) : null;
   const origin = publicOrigin ? new URL(publicOrigin) : null;
   const clients = new Map();
+  // Machine clients (launcher admin SSE) subscribe here instead of the browser client map, so a
+  // bearer-authenticated stream never inherits the public session projection.
+  const wordReviewListeners = new Set();
   const eventReplay = new Map();
   const history = new Map();
   const archive = upstreamOrigin ? null : new Map();
@@ -768,15 +989,23 @@ function createDanmaku({
   const remoteLikes = upstreamOrigin ? new Map() : null;
   const avatars = new Map();
   const pendingAvatars = new Map();
+  presence?.setAvatarPublisher?.(addPublicAvatar);
   const communityVotes = new Map();
   const communityCooldowns = new Map();
   const relayedVotes = upstreamOrigin ? new Map() : null;
+  const linkReviews = new Map();
+  const thinkingMessages = new Map();
+  let closing = false;
+  let botHealth;
+  let botHealthProbe;
+  let nextBotHealthProbeAt = 0;
 
   let likeWindowStart = -Infinity;
   let likesThisWindow = 0;
   let heartbeat;
   let scheduled;
   let historyCleanup;
+  let wordReviewCleanup;
   let historyClose;
   let historyRestoreFailed = false;
   let offlineWrites = Promise.resolve();
@@ -784,10 +1013,24 @@ function createDanmaku({
   const relay = upstreamOrigin ? createRelay({
     origin: upstreamOrigin, fetchUpstream, relayKey, publish, removeMessages, notify,
     onAvailability: broadcastAvailability, onLike: receiveLike, onCommunityVote: broadcastCommunityVote, now,
+    onAiThinking: broadcastAiThinking, onThinkingDisconnect: clearAiThinking,
     offlineEnabled: Boolean(fallbackHistory), initiallyClosed: upstreamArchive?.read()?.closed,
     onPrimaryAvailability: upstreamArchive ? recordPrimaryAvailability : undefined,
     savePrimaryArchive: upstreamArchive ? savePrimaryArchive : undefined,
   }) : null;
+  if (wordReview) {
+    try {
+      const pendingReviewIds = new Set(wordReview.list({ limit: 100 }).records
+        .filter(record => record.status === 'pending').map(record => record.id));
+      // Remove any legacy or partially restored public-history copy before the stream buffer is built.
+      for (const id of pendingReviewIds) {
+        history.delete(id); archive?.delete(id); eventReplay.delete(id);
+      }
+    } catch (error) {
+      wordReviewRestoreFailed = true;
+      console.error('Cannot restore word review queue:', error.code || error.name);
+    }
+  }
   if (settings && scheduledFile) {
     scheduled = createScheduledDanmaku({ filePath: scheduledFile, now, isActive, publish, isBlocked: text => words.matches(text) });
   }
@@ -795,9 +1038,20 @@ function createDanmaku({
   const replayJournal = moderationHistory ?? fallbackHistory;
   if (replayJournal) {
     try {
-      const records = replayJournal.recentForReplay(fallbackHistory
-        ? { limit: MAX_ARCHIVE }
-        : { maxAge: HISTORY_WINDOW, limit: MAX_HISTORY });
+      const records = replayJournal.recentForReplay({
+        ...(fallbackHistory ? { limit: MAX_ARCHIVE } : { maxAge: HISTORY_WINDOW, limit: MAX_HISTORY }),
+        include: message => !isScheduledMessage(message),
+      });
+      // Keep the admin's recent list populated without using the public history quota.
+      if (moderationHistory) {
+        const scheduledRecords = replayJournal.recentForReplay({
+          maxAge: HISTORY_WINDOW, limit: MAX_ADMIN_RECENT, include: isScheduledMessage,
+        });
+        if (scheduledRecords.length) {
+          records.push(...scheduledRecords);
+          records.sort((a, b) => a.receivedAt - b.receivedAt);
+        }
+      }
       // The journal also holds moderation notices, including ones created while the feed was closed.
       const visible = records.filter(({ message, subject, deviceSubject }) =>
         message.kind !== 'moderation' && !replayMuted(subject, deviceSubject));
@@ -807,6 +1061,7 @@ function createDanmaku({
         if (fallbackHistory) offlineArchive.set(message.id, anonymousMirrorMessage(message));
         else history.set(message.id, record);
       }
+      trimHistoryBuffer(history, record => isScheduledMessage(record.message));
       if (archive) {
         const archived = replayJournal.recentForReplay({
           limit: MAX_ARCHIVE,
@@ -830,6 +1085,12 @@ function createDanmaku({
     return relay ? relay.isActive() : settings.isActive(at);
   }
 
+  function publicDanmaku(message) {
+    if (!message || message.reviewState === 'word_blocked') return undefined;
+    const { reviewState: _reviewState, reviewReason: _reviewReason, reviewTerm: _reviewTerm, ...safe } = message;
+    return safe;
+  }
+
   function write(res, frame) {
     if (res.destroyed || res.writableEnded || res.writableLength > 8192) {
       res.destroy();
@@ -849,7 +1110,8 @@ function createDanmaku({
     for (const [id, { receivedAt }] of history) {
       if (time - receivedAt >= HISTORY_WINDOW) history.delete(id);
     }
-    while (history.size > MAX_HISTORY) history.delete(history.keys().next().value);
+    // The public and scheduled allowances are enforced when records enter the buffer.
+
     if (archive) {
       for (const [id, { receivedAt }] of archive) {
         if (time - receivedAt >= ARCHIVE_WINDOW) archive.delete(id);
@@ -872,7 +1134,8 @@ function createDanmaku({
   }
 
   function addPublicAvatar(avatar) {
-    if (typeof avatar !== 'string' || !avatar.startsWith(AVATAR_PREFIX)) return;
+    if (typeof avatar !== 'string' || !avatar.startsWith(AVATAR_PREFIX) ||
+        avatar.length > AVATAR_PREFIX.length + 4 * Math.ceil(MAX_AVATAR_BYTES / 3)) return;
     const bytes = Buffer.from(avatar.slice(AVATAR_PREFIX.length), 'base64');
     if (!bytes.length || bytes.length > MAX_AVATAR_BYTES) return;
     const tag = avatarHash(bytes);
@@ -924,27 +1187,32 @@ function createDanmaku({
     if (archive.size > MAX_ARCHIVE) archive.delete(archive.keys().next().value);
   }
 
-  function publish(message, subject, time = now(), deviceSubject, clientIP) {
+  function publish(message, subject, time = now(), deviceSubject, clientIP, historyCommitted = false) {
     const active = isActive(time);
+    if (message?.reviewState === 'word_blocked') return false;
     if (!active && message.kind !== 'moderation') return false;
     pruneEventReplay(time);
     pruneHistory(time);
     if (removed.has(message.id) || eventReplay.has(message.id) || history.has(message.id)) return false;
     noteRelayAvatar(message);
     const record = { message, receivedAt: time, subject, deviceSubject };
-    if (moderationHistory) {
+    if (moderationHistory && !historyCommitted) {
       void moderationHistory.add({ ...record, ip: clientIP }).catch(error => {
         console.error('Cannot persist danmaku history:', error.code || error.name);
       });
     }
     history.set(message.id, record);
+    trimHistoryBuffer(history, record => isScheduledMessage(record.message));
     if (archive) rememberArchive(record);
     pruneHistory(time);
     // Keep moderation history even while the public feed is closed.
     if (!active) return true;
-    const frame = messageFrame(message);
-    eventReplay.set(message.id, { frame, receivedAt: time });
-    while (eventReplay.size > MAX_HISTORY) eventReplay.delete(eventReplay.keys().next().value);
+    const safeMessage = publicDanmaku(message);
+    if (!safeMessage) return true;
+    const frame = messageFrame(safeMessage);
+    // Scheduled broadcasts remain valid reconnect cursors, but have no replay frame.
+    eventReplay.set(message.id, { frame: isScheduledMessage(message) ? null : frame, receivedAt: time });
+    trimHistoryBuffer(eventReplay, entry => entry.frame === null);
     for (const res of clients.keys()) write(res, frame);
     return true;
   }
@@ -986,7 +1254,49 @@ function createDanmaku({
     for (const res of clients.keys()) write(res, frame);
   }
 
+  function broadcastAiThinking(messageId, state, activity) {
+    const time = Date.now();
+    const status = verifyAiThinking({ messageId, state, activity }, time);
+    if (!status) return;
+    const current = thinkingMessages.get(messageId);
+    if (state === 'pending') {
+      if (closing || removed.has(messageId) || !isActive()) return;
+      const next = status.activity;
+      if (current) {
+        if (!next) return;
+        const previous = current.status.activity;
+        if (previous) {
+          if (previous.turnStartedAt !== next.turnStartedAt || previous.phaseStartedAt > next.phaseStartedAt) return;
+          if (previous.phaseStartedAt === next.phaseStartedAt && previous.phase === next.phase &&
+              previous.rateLimited === next.rateLimited && previous.cps === next.cps && previous.firstThinking === next.firstThinking &&
+              previous.toolName === next.toolName) return;
+        }
+        current.status = status;
+      } else {
+        if (thinkingMessages.size >= MAX_THINKING_MESSAGES) broadcastAiThinking(thinkingMessages.keys().next().value, 'done');
+        // Activity updates and mirror reconnects cannot extend a native turn's replay window.
+        const remaining = next ? Math.min(DANMAKU_QUESTION_TTL_MS, next.turnStartedAt + DANMAKU_QUESTION_TTL_MS - time) : THINKING_REPLAY_MS;
+        const timer = setTimeout(() => broadcastAiThinking(messageId, 'done'), remaining).unref();
+        thinkingMessages.set(messageId, { timer, status });
+      }
+    } else {
+      if (!current) return;
+      clearTimeout(current.timer);
+      thinkingMessages.delete(messageId);
+    }
+    const frame = event('ai-thinking', status);
+    for (const res of clients.keys()) write(res, frame);
+  }
+
+  function clearAiThinking() {
+    for (const id of thinkingMessages.keys()) broadcastAiThinking(id, 'done');
+  }
+
   function broadcastAvailability(active) {
+    if (!active) {
+      inspection?.cancelNativeQuestions?.();
+      clearAiThinking();
+    }
     const frame = event('availability', { active });
     for (const res of clients.keys()) write(res, frame);
     scheduled?.wake();
@@ -1034,6 +1344,38 @@ function createDanmaku({
     }
   }
 
+  function wordReviewEventRecord(record) {
+    const message = record.message;
+    return {
+      id: record.id, status: record.status, receivedAt: new Date(record.receivedAt).toISOString(),
+      reason: record.reason,
+      ...(record.matchedWordKey && { matchedWordKey: record.matchedWordKey }),
+      ...(record.decidedAt !== undefined && { decidedAt: new Date(record.decidedAt).toISOString() }),
+      ...(record.sanction && { sanction: record.sanction }),
+      ...(record.publishedAt !== undefined && { publishedAt: new Date(record.publishedAt).toISOString() }),
+      message: { id: message.id, text: message.text, createdAt: message.createdAt,
+        ...(message.nickname && { nickname: message.nickname }), ...(message.groupTag && { groupTag: message.groupTag }) },
+    };
+  }
+  function readWordReviewProjection(status, limit = 100) {
+    if (!wordReview || wordReviewRestoreFailed) return undefined;
+    try { return wordReview.list({ limit, ...(status && { status }) }).records.map(wordReviewEventRecord); }
+    catch { return undefined; }
+  }
+  function broadcastWordReview(record) {
+    const payload = wordReviewEventRecord(record);
+    const frame = event('word-review', payload);
+    for (const [res, client] of clients) if (client.canReviewWords?.()) write(res, frame);
+    for (const listener of wordReviewListeners) {
+      try { listener(payload); } catch { /* one dead machine client must not drop the others */ }
+    }
+  }
+  // Launcher admin SSE: the caller owns the transport (headers, heartbeat, connection cap) and
+  // must unsubscribe on close so a dropped connection cannot keep receiving review records.
+  function subscribeWordReview(listener) {
+    wordReviewListeners.add(listener);
+    return () => wordReviewListeners.delete(listener);
+  }
   async function removeMessages(ids) {
     const committed = ids.length ? moderationHistory?.remove(ids) : undefined;
     for (const id of ids) {
@@ -1043,6 +1385,8 @@ function createDanmaku({
       eventReplay.delete(id);
       remoteLikes?.delete(id);
       removed.set(id, now());
+      inspection?.cancelQuestion?.(id);
+      broadcastAiThinking(id, 'done');
     }
     let snapshotWrite;
     const snapshot = upstreamArchive?.read();
@@ -1161,7 +1505,11 @@ function createDanmaku({
       return status.muted && status.source !== 'community';
     }) || deviceSubjects[0];
     // Raw API clients without a browser cookie retain the original fallback identity.
-    return { subject: deviceSubject || quota, quota, deviceSubject, clientIP: normalizeClientIP(address) };
+    const canReviewWords = !browserListener?.publicOnly && browserListener?.getModeratorRole ? () => {
+      try { return WORD_REVIEW_ROLES.has(browserListener.getModeratorRole()); }
+      catch { return false; }
+    } : undefined;
+    return { subject: deviceSubject || quota, quota, deviceSubject, canReviewWords, clientIP: normalizeClientIP(address) };
   }
 
   function normalizeClientIP(address) {
@@ -1230,9 +1578,9 @@ function createDanmaku({
     if (active && eventReplay.has(lastId)) {
       let pastLastId = false;
       for (const [id, { frame }] of eventReplay) {
-        if (pastLastId) {
+        if (pastLastId && frame) {
           const message = history.get(id)?.message;
-          const current = message && withLikes(message);
+          const current = message && publicDanmaku(withLikes(message));
           write(res, current ? messageFrame(current) : frame);
         }
         if (id === lastId) pastLastId = true;
@@ -1240,6 +1588,10 @@ function createDanmaku({
     }
     if (initialMute?.muted) write(res, event('mute', initialMute));
     if (active) {
+      const thinkingTime = Date.now();
+      for (const { status } of thinkingMessages.values()) {
+        if (verifyAiThinking(status, thinkingTime)) write(res, event('ai-thinking', status));
+      }
       const time = now();
       if (relayedVotes && relay.isPrimaryActive()) {
         for (const [id, vote] of [...relayedVotes].slice(-24)) {
@@ -1253,7 +1605,8 @@ function createDanmaku({
         }
       }
     }
-    clients.set(res, { subject, bridged });
+    // Recheck the session on private broadcasts; a live connection is not a permanent grant.
+    clients.set(res, { subject, bridged, canReviewWords: bridged ? undefined : sender.canReviewWords });
     res.once('close', () => {
       clients.delete(res);
       if (!clients.size) {
@@ -1269,20 +1622,22 @@ function createDanmaku({
     }
   }
 
-  async function sendRecent(req, res) {
+  async function sendRecent(req, res, sender = {}) {
     const upstreamMessages = relay?.isPrimaryActive() ? await relay.recent() : null;
     if (res.destroyed) return;
     const time = now();
     if (!isActive(time)) return sendJson(res, 200, { messages: [], partial: false }, {}, req);
     pruneHistory(time);
-    const source = relay ? [...(upstreamMessages ?? []), ...offlineArchive.values()] : [...history.values()].map(record => record.message);
+    const source = relay ? [...(upstreamMessages ?? []), ...offlineArchive.values()] : [...history.values()].map(record => record.message).filter(message => message.reviewState !== 'word_blocked');
     const cutoff = time - HISTORY_WINDOW;
     const messages = source.filter(message => {
       const createdAt = Date.parse(message.createdAt);
-      return !removed.has(message.id) && createdAt >= cutoff && createdAt <= time + 30_000;
+      return !isScheduledMessage(message) && !removed.has(message.id) && createdAt >= cutoff && createdAt <= time + 30_000;
     }).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)).map(withLikes);
     if (relay) messages.forEach(noteRelayAvatar);
-    sendJson(res, 200, { messages, partial: Boolean(relay && upstreamMessages === null) }, { 'Cache-Control': 'no-store' }, req);
+    const wordReviews = sender.canReviewWords?.() ? readWordReviewProjection('pending') : undefined;
+    sendJson(res, 200, { messages: messages.map(publicDanmaku).filter(Boolean), partial: Boolean(relay && upstreamMessages === null),
+      ...(wordReviews && { wordReviews }) }, wordReviews ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie, Accept-Encoding' } : {}, req);
   }
 
   function pruneOfflineArchive(time) {
@@ -1295,7 +1650,7 @@ function createDanmaku({
   function visibleUpstreamArchive(messages, time) {
     return messages.filter(message => {
       const timestamp = Date.parse(message.createdAt);
-      return !removed.has(message.id) && timestamp > time - ARCHIVE_WINDOW && timestamp <= time + 30_000;
+      return !isScheduledMessage(message) && !removed.has(message.id) && timestamp > time - ARCHIVE_WINDOW && timestamp <= time + 30_000;
     });
   }
 
@@ -1307,7 +1662,7 @@ function createDanmaku({
     if (!active) void upstreamArchive.write({ closed: true, messages: [] });
   }
 
-  async function sendHistory(req, res) {
+  async function sendHistory(req, res, sender = {}) {
     if (isActive()) {
       if (historyRestoreFailed) return reject(res, 503, HISTORY_UNAVAILABLE);
       try { await (moderationHistory ?? fallbackHistory)?.flush(); }
@@ -1337,10 +1692,14 @@ function createDanmaku({
     } else {
       source = [...archive.values()].reverse().map(record => record.message);
     }
-    const messages = source.filter(message => !removed.has(message.id))
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, MAX_ARCHIVE);
+    const messages = source.filter(message => message.reviewState !== 'word_blocked' && !removed.has(message.id))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, MAX_ARCHIVE).map(publicDanmaku).filter(Boolean);
     if (relay) messages.forEach(noteRelayAvatar);
-    sendJson(res, 200, { messages, partial }, {}, req);
+    // Staff history piggybacks the pending queue only, matching /recent. Resolved records stay
+    // reachable through the admin word-review endpoint (status=released|banned|all).
+    const wordReviews = sender.canReviewWords?.() ? readWordReviewProjection('pending') : undefined;
+    sendJson(res, 200, { messages, partial, ...(wordReviews && { wordReviews }) },
+      wordReviews ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie, Accept-Encoding' } : {}, req);
   }
 
   async function readBody(req) {
@@ -1356,13 +1715,190 @@ function createDanmaku({
     return text;
   }
 
+  function currentReply(id) {
+    pruneHistory(now());
+    if (removed.has(id)) return undefined;
+    const record = lookupMessage(id);
+    const message = record?.message ?? offlineArchive.get(id);
+    if (record && replayMuted(record.subject, record.deviceSubject)) return undefined;
+    return message?.kind === 'moderation' ? undefined : message;
+  }
+
+  function lookupMessage(id) {
+    return history.get(id) ?? archive?.get(id) ?? moderationHistory?.getForModeration(id);
+  }
+
+  function inspectionMessage(id) {
+    pruneHistory(now());
+    const record = !removed.has(id) && lookupMessage(id);
+    if (!record || record.message.kind !== undefined || isScheduledMessage(record.message)) return;
+    const { message, subject, deviceSubject } = record;
+    const target = message.member ? subject : deviceSubject;
+    return { text: message.text, links: message.links, protected: Boolean(message.admin || message.staff),
+      subject: target ? distinctSubject('ai-inspection', target) : undefined };
+  }
+
+  function questionContext(id) {
+    pruneHistory(now());
+    const records = [...history.values()].sort((a, b) => a.receivedAt - b.receivedAt);
+    const context = [];
+    for (let index = records.length - 1; index >= 0 && context.length < 10; index--) {
+      const record = records[index];
+      const message = record.message;
+      if (message.id === id || message.kind !== undefined || isScheduledMessage(message) ||
+          message.links?.length || typeof message.text !== 'string') continue;
+      const name = message.nickname || '游客';
+      const text = cleanDanmakuText(message.text);
+      if (!text || text.length > 400) continue;
+      context.push({ name, text });
+    }
+    return context.reverse();
+  }
+
+  function reportContext(id, replyTo) {
+    pruneHistory(now());
+    const candidates = [];
+    const seen = new Set([id]);
+    const add = record => {
+      const message = record?.message;
+      if (!message || seen.has(message.id) || message.kind !== undefined || message.admin || message.staff ||
+          isScheduledMessage(message) || message.links?.length || typeof message.text !== 'string') return;
+      const checked = inspectDanmakuLinks(message.text);
+      if (checked.links.length || checked.rejection) return;
+      const text = cleanDanmakuText(message.text);
+      if (!text) return;
+      seen.add(message.id);
+      candidates.push({ id: message.id, text: [...text].slice(0, 400).join('') });
+    };
+    if (replyTo) add(lookupMessage(replyTo));
+    const records = [...history.values()].sort((a, b) => b.receivedAt - a.receivedAt);
+    for (const record of records) {
+      if (candidates.length >= 10) break;
+      add(record);
+    }
+    return candidates;
+  }
+
+  function localBotUnavailable() {
+    if (closing || !isActive()) return 'chat_closed';
+    if (relay) return 'primary_unavailable';
+    if (inspection?.canAnswer?.() !== true) return 'not_ready';
+    return null;
+  }
+
+  function botReadiness() {
+    const unavailable = localBotUnavailable();
+    if (unavailable) {
+      botHealth = undefined;
+      return unavailable;
+    }
+    if (typeof inspection.health !== 'function') return null;
+    const time = now();
+    if (botHealth && time < botHealth.checkedAt + BOT_HEALTH_TTL_MS) return botHealth.reason;
+    if (botHealthProbe) return botHealthProbe.result;
+    if (Date.now() < nextBotHealthProbeAt) return 'gateway_unavailable';
+    const probe = Promise.resolve().then(() => inspection.health()).then(
+      result => result?.ok === true ? null : 'gateway_unavailable', () => 'gateway_unavailable',
+    );
+    let timer;
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => resolve('gateway_unavailable'), BOT_HEALTH_TIMEOUT_MS).unref();
+    });
+    // Use the existing gateway/session preflight. Share and bound the probe across public searches and sends.
+    const pending = {};
+    pending.result = Promise.race([probe, deadline]).then(reason => {
+      clearTimeout(timer);
+      pending.done = true;
+      const currentUnavailable = localBotUnavailable();
+      if (currentUnavailable) return currentUnavailable;
+      botHealth = { reason, checkedAt: now() };
+      return reason;
+    });
+    botHealthProbe = pending;
+    // Do not start more probes just because the public wait for this one timed out.
+    void Promise.all([probe, pending.result]).finally(() => {
+      botHealthProbe = undefined;
+      nextBotHealthProbeAt = Date.now() + 1500;
+    });
+    return pending.result;
+  }
+
+  function submissionRelations(body, text, checkedBot) {
+    const relations = {};
+    let botQuoteId;
+    if (body.replyTo !== undefined) {
+      const quoted = typeof body.replyTo === 'string' && UUID.test(body.replyTo) && currentReply(body.replyTo);
+      if (!quoted) return { error: { status: 409, error: '原弹幕已过期或已下架', extra: { code: 'reply_unavailable' } } };
+      relations.replyTo = quoted.id;
+      if (isBotReply(quoted)) botQuoteId = quoted.id;
+    }
+    const ids = body.mentions !== undefined ? body.mentions : (text.includes(`@${AI_NICKNAME}`) ? [0] : undefined);
+    if (ids !== undefined && !validMentionUids(ids)) {
+      return { error: { status: 400, error: '@ 对象格式无效', extra: { code: 'mention_unavailable' } } };
+    }
+    const bound = ids?.length ? presence?.bindMentions(text, ids) ?? [] : [];
+    if (relay && (ids?.includes(0) || botQuoteId)) {
+      return body.mentions === undefined && !botQuoteId ? { relations } : { error: botUnavailable('primary_unavailable') };
+    }
+    if (body.mentions !== undefined && bound.length !== ids.length) {
+      return { error: { status: 409, error: '@ 对象已离线或已更名', extra: { code: 'mention_unavailable' } } };
+    }
+    const result = recipients => {
+      if (recipients.length) relations.mentions = recipients.map(({ uid, nickname }) => ({ uid, name: nickname }));
+      const bot = recipients.find(({ uid }) => uid === 0);
+      return { relations, question: bot?.question ?? (botQuoteId ? text : undefined),
+        mentioned: Boolean(bot || botQuoteId), botQuoteId };
+    };
+    if (!botQuoteId && !bound.some(({ uid }) => uid === 0)) return result(bound);
+    const acceptBot = reason => {
+      if (reason === null) return result(bound);
+      // A bot quote is as explicit as UID 0. Only legacy unbound @ text may still be posted.
+      if (body.mentions === undefined && !botQuoteId) return result([]);
+      return { error: botUnavailable(reason) };
+    };
+    if (checkedBot !== undefined) return acceptBot(localBotUnavailable() ?? checkedBot);
+    const readiness = botReadiness();
+    return typeof readiness?.then === 'function'
+      ? readiness.then(reason => reason === null ? submissionRelations(body, text, reason) : acceptBot(reason))
+      : acceptBot(readiness);
+  }
+
+  function pruneReviews(time) {
+    for (const [token, review] of linkReviews) if (review.expiresAt <= time) linkReviews.delete(token);
+  }
+
+  async function showReview(req, res, replyHeaders = {}) {
+    const body = await readBody(req);
+    if (res.destroyed) return;
+    const token = body?.token;
+    const headers = { ...replyHeaders, 'Cache-Control': 'private, no-store' };
+    if (typeof token !== 'string' || !REVIEW_TOKEN.test(token)) return reject(res, 404, '未找到链接审核', headers);
+    if (relay) {
+      const review = relay.isPrimaryActive() ? await relay.review(token) : null;
+      return review ? sendJson(res, 200, review, headers) : reject(res, 404, '未找到链接审核', headers);
+    }
+    pruneReviews(now());
+    const review = linkReviews.get(token);
+    if (!review) return reject(res, 404, '未找到链接审核', headers);
+    const { state, message, code, botReply, retryAt } = review;
+    if (state === 'rejected' && code === BOT_REPLY_COOLDOWN) {
+      return sendJson(res, 200, { state, code, retryAfter: Math.min(60, seconds(retryAt - now())) }, headers);
+    }
+    if (state === 'approved' && !currentReply(message.id)) {
+      return sendJson(res, 200, { state: 'rejected', code: 'link_unavailable' }, headers);
+    }
+    return sendJson(res, 200, { state, ...(message && { message }), ...(code && { code }), ...(botReply && { botReply }) }, headers);
+  }
+
   function countLike(id, clientId) {
     const time = now();
     if (!isActive(time)) return closedResult();
     pruneHistory(time);
     const record = history.get(id) ?? archive.get(id);
     if (!record) return { status: 404, error: LIKE_MISSING };
-    if (record.message.kind === 'moderation') return { status: 403, error: LIKE_BLOCKED };
+    const ai = record.message.kind === 'ai' && record.message.uid === 0 &&
+      record.message.nickname === AI_NICKNAME && record.message.color === AI_COLOR;
+    if (record.message.kind !== undefined && !ai) return { status: 403, error: LIKE_BLOCKED };
     const likers = record.likers ??= new Set();
     if (likers.has(clientId)) return { like: { id, count: likers.size } };
     if (time < likeWindowStart || time - likeWindowStart >= LIKE_WINDOW) {
@@ -1551,20 +2087,16 @@ function createDanmaku({
     return Math.max(minIntervalSeconds, quotaWait(subject, time, perMinute));
   }
 
-  function makeMessage(text, time, { nickname, color, admin = false, staff, member, sponsor, avatar, groupTag, rankTag }) {
+  function makeMessage(text, time, { nickname, color, admin = false, staff, member, sponsor, avatar, groupTag, rankTag, rankTags, sponsorTagFollowColor }) {
     return {
       id: randomUUID(), text, createdAt: new Date(time).toISOString(),
       ...(admin ? { admin: true } : {}), ...appearance(nickname, color, admin, staff, member && sponsor),
       ...(member ? { member: true } : {}), ...(member && sponsor ? { sponsor: true } : {}), ...(avatar ? { avatar } : {}),
       ...(isGroupTag(groupTag) ? { groupTag } : {}),
       ...(rankTag === undefined ? {} : { rankTag }),
+      ...(rankTags === undefined ? {} : { rankTags }),
+      ...(sponsorTagFollowColor === true ? { sponsorTagFollowColor: true } : {}),
     };
-  }
-
-  function publishText(text, time, subject, options) {
-    const message = makeMessage(text, time, options);
-    publish(message, subject, time, options.deviceSubject, options.ip);
-    return message;
   }
 
   function publishModeration(original, action) {
@@ -1572,6 +2104,263 @@ function createDanmaku({
     const text = original ? `弹幕“${original}”${action}` : `弹幕${action}`;
     const message = { id: randomUUID(), text, createdAt: new Date(time).toISOString(), kind: 'moderation' };
     publish(message, undefined, time);
+  }
+
+  function publishAi(text, replyTo, { page, citations } = {}, onPublished) {
+    text = cleanAiText(text);
+    if (closing || !text || !isActive() || words?.matches(text) || (replyTo && !currentReply(replyTo))) return false;
+    const time = now();
+    const message = { id: randomUUID(), kind: 'ai', nickname: AI_NICKNAME, color: AI_COLOR, text, createdAt: new Date(time).toISOString() };
+    const relations = publicRelations({ ...message, uid: 0, replyTo, page, citations });
+    const published = Boolean(relations) && publish({ ...message, ...relations }, undefined, time);
+    if (published) onPublished?.(message.id);
+    return published;
+  }
+
+  async function applyAiAction(id, { action, muteMinutes } = {}) {
+    if (closing || (action !== 'remove' && action !== 'mute')) return false;
+    if (action === 'mute' && (!Number.isInteger(muteMinutes) || muteMinutes < 1 || muteMinutes > 1440)) return false;
+    pruneHistory(now());
+    const target = lookupMessage(id);
+    if (!target || removed.has(id) || target.message.kind !== undefined || target.message.admin || target.message.staff) return false;
+    // AI only removes the reviewed message, not the rest of the sender's history.
+    const subject = target.message.member ? target.subject : target.deviceSubject;
+    let muteApplied = false;
+    if (action === 'mute' && subject && !muteStatus(subject).muted) {
+      try { await mutes.muteAi(subject, muteMinutes, { ...target.message, text: 'AI 巡检违规弹幕' }); }
+      catch (error) { if (error.status !== 409) throw error; }
+      muteApplied = Boolean(muteStatus(subject).muted);
+    }
+    await removeMessages([id]);
+    if (subject && muteStatus(subject).muted) {
+      const status = muteStatus(subject);
+      broadcastMute(subject, { muted: true, expiresAt: status.expiresAt });
+    }
+    if (muteApplied) {
+      publishAi(`已下架一条违规弹幕，并暂时禁言 ${muteMinutes} 分钟。`);
+      return { applied: true, action: 'mute', muteMinutes };
+    }
+    publishAi('已下架一条违规弹幕。');
+    return { applied: true, action: 'remove' };
+  }
+
+  async function submitWordReview(message, { subject, deviceSubject, clientIP, receivedAt = now(), matchedWordKey } = {}) {
+    if (!wordReview || wordReviewRestoreFailed || !message?.id) return null;
+    const record = await wordReview.addWordBlocked({ id: message.id, message, receivedAt,
+      ...(subject && { subject }), ...(deviceSubject && { deviceSubject }), ...(clientIP && { ip: clientIP }), reason: 'blocked_word', matchedWordKey });
+    if (record.status === 'pending') broadcastWordReview(record);
+    return { status: 202, review: { state: 'word_blocked' } };
+  }
+
+  async function verifyWordReviewRelease(message) {
+    if (message.replyTo && !currentReply(message.replyTo)) throw new ContentError(409, '引用的弹幕已不可用');
+    const { links, rejection } = inspectDanmakuLinks(message.text);
+    if (!links.length && !rejection) return message;
+    // Human word review cannot override URL safety or an unknown/denied domain.
+    if (rejection || (await inspection?.linkPolicy?.(message.text))?.decision !== 'allow') {
+      throw new ContentError(409, '链接尚未获准；请先在链接规则中核对域名');
+    }
+    const relation = publicRelations({ ...message, links: links.map(({ start, end, href: url }) => ({ start, end, url })) });
+    if (!relation?.links) throw new ContentError(409, '链接未通过验证');
+    return { ...message, ...relation };
+  }
+
+  function wordReviewDecisionResult(record) {
+    const sanction = record.sanction;
+    return { record, muted: sanction?.muted === true, expiresAt: sanction?.expiresAt };
+  }
+
+  const wordReviewActions = new Set();
+  async function decideWordReview(id, action, duration) {
+    if (!wordReview || wordReviewRestoreFailed) throw new ContentError(503, '屏蔽词复核暂时不可用');
+    if (typeof id !== 'string' || !UUID.test(id) || !['release', 'ban'].includes(action)) {
+      throw new ContentError(400, '屏蔽词复核请求无效');
+    }
+    // Keep '30m' as the default for old callers; every documented tier (10m/30m/24h/3d/7d/30d/180d,
+    // 1-4320h, 1-180d and permanent) is passed through to the mute store unchanged.
+    const requestedDuration = duration === undefined || duration === '' ? '30m' : duration;
+    if (action === 'ban' && parseMuteDuration(requestedDuration) === undefined) {
+      throw new ContentError(400, '封禁时长无效');
+    }
+    id = id.toLowerCase();
+    if (wordReviewActions.has(id)) throw new ContentError(409, '这条弹幕正在处理中');
+    wordReviewActions.add(id);
+    try {
+      const current = wordReview.get(id);
+      if (!current) throw new ContentError(404, '这条待复核弹幕已过期或不存在');
+      if (current.status !== 'pending' && current.status !== (action === 'release' ? 'released' : 'banned')) {
+        throw new ContentError(409, '这条弹幕已由其他操作处理');
+      }
+      if (action === 'release') {
+        if (current.publishedAt !== undefined) return { record: current, muted: false };
+        const existing = (current.status === 'released' &&
+          (removed.has(id) || history.has(id) || archive.has(id) || moderationHistory?.getForModeration(id)));
+        if (existing) return { record: await wordReview.markPublished(id), muted: false };
+        if (!isActive() || closing) throw new ContentError(503, '站点当前无法公开弹幕');
+        if (history.has(id) || removed.has(id)) throw new ContentError(409, '这条弹幕已被其他操作处理');
+        const message = await verifyWordReviewRelease(current.message);
+        if (!isActive() || closing) throw new ContentError(503, '站点当前无法公开弹幕');
+        const accepted = await wordReview.decide(id, 'release');
+        if (accepted?.status !== 'released') throw new ContentError(409, '这条弹幕已由其他操作处理');
+        const at = now();
+        // Commit public history before broadcasting. The live replay buffer cannot publish the same ID twice.
+        if (moderationHistory) await moderationHistory.add({ message, receivedAt: at,
+          subject: accepted.subject, deviceSubject: accepted.deviceSubject, ip: accepted.ip });
+        publish(message, accepted.subject, at, accepted.deviceSubject, accepted.ip, Boolean(moderationHistory));
+        const record = await wordReview.markPublished(id);
+        broadcastWordReview(record);
+        return { record, muted: false };
+      }
+      if (current.status === 'banned') return wordReviewDecisionResult(current);
+      const targets = [...new Set([current.subject, current.deviceSubject].filter(Boolean))];
+      const prior = targets.map(subject => mutes.get(subject)).filter(Boolean);
+      const protectedSender = current.message.admin || current.message.staff;
+      let mute = protectedSender ? undefined : prior.find(entry => entry.message.id === id);
+      const alreadyMuted = prior.length > 0;
+      if (!protectedSender && targets.length && !alreadyMuted) mute = await mutes.muteMany(targets, requestedDuration, current.message);
+      // A permanent mute stores { duration: 'permanent', expiresAt: null }; the response keeps
+      // expiresAt === null so clients can tell "muted forever" apart from "not muted".
+      const sanction = mute ? { muted: true, duration: mute.duration, expiresAt: mute.expiresAt ?? null }
+        : { muted: false, reason: protectedSender ? 'protected_sender' : alreadyMuted ? 'already_muted' : 'no_subject' };
+      const record = await wordReview.decide(id, 'ban', sanction);
+      if (record?.status !== 'banned') throw new ContentError(409, '这条弹幕已由其他操作处理');
+      if (mute) for (const subject of targets) {
+        const applied = mutes.get(subject);
+        if (applied?.message.id === id) broadcastMute(subject, { muted: true, expiresAt: applied.expiresAt });
+      }
+      broadcastWordReview(record);
+      return wordReviewDecisionResult(record);
+    } finally { wordReviewActions.delete(id); }
+  }
+
+  function prepareBotPublish({ mentioned, guestBotSubject, cooldownSubject, signedIn, question, botQuoteId }, replyTo) {
+    if (!mentioned || guestBotSubject || !cooldownSubject || !inspection) return {};
+    // The durable daily allowance already gates guests on the live site, including at midnight.
+    const gate = inspection.botSendCooldown({ mentioned, subject: cooldownSubject, signedIn, question, botQuoteId, replyTo });
+    if (gate.retryAt) return { ...gate, failure: botCooldownResult(Math.max(1, Math.min(60, seconds(gate.retryAt - now())))) };
+    if (gate.busy) return { failure: botUnavailable('not_ready') };
+    return gate;
+  }
+
+  function observeMessage(message, subject, question, mentioned = false, botQuoteId) {
+    if (!inspection || message?.kind !== undefined || isScheduledMessage(message)) return;
+    const admission = inspection.observe({ id: message.id, text: message.text,
+      subject: subject ? distinctSubject('ai-inspection', subject) : undefined,
+      question, mentioned: mentioned === true, botQuoteId, replyTo: message.replyTo,
+      context: mentioned || question ? questionContext(message.id) : undefined,
+      reportCandidates: mentioned && !botQuoteId ? reportContext(message.id, message.replyTo) : undefined },
+      { variantMatch: () => words.variantMatches(message.text) });
+    // Regular chat stays fire and forget. Bot sends wait only for local admission, never for a model turn.
+    if (mentioned) return admission;
+  }
+
+  function isLink(text) {
+    const { links, rejection } = inspectDanmakuLinks(text);
+    return Boolean(rejection || links.length);
+  }
+
+  const invalidLink = { status: 403, error: '链接未通过验证', extra: { code: 'link_rejected' } };
+
+  async function linkReview(res, result, sender, headers) {
+    const { message, cooldown } = result;
+    const { links, rejection } = inspectDanmakuLinks(message.text);
+    if (!links.length && !rejection) return false;
+    if (rejection) {
+      inspection?.recordLinkRejection(message);
+      sendResult(res, { ...invalidLink, cooldown }, headers);
+      return true;
+    }
+    let policy = { decision: 'review' };
+    if (typeof inspection?.linkPolicy === 'function') {
+      try { policy = await inspection.linkPolicy(message.text); }
+      catch { policy = { decision: 'unavailable' }; }
+    }
+    if (res.destroyed) return true;
+    if (policy?.decision === 'deny') {
+      inspection?.recordLinkRejection(message);
+      sendResult(res, { ...invalidLink, cooldown }, headers);
+      return true;
+    }
+    if (policy?.decision === 'unavailable') {
+      inspection?.recordLinkRejection(message, 'link_rules_unavailable');
+      sendResult(res, { status: 503, error: '链接规则暂不可用', extra: { code: 'link_rules_unavailable' }, cooldown }, headers);
+      return true;
+    }
+
+    const publishable = { ...message, links: links.map(({ start, end, href: url }) => ({ start, end, url })) };
+    const relation = publicRelations(publishable);
+    if (!relation?.links) {
+      inspection?.recordLinkRejection(message);
+      sendResult(res, { status: 403, error: '链接未通过验证', extra: { code: 'link_rejected' }, cooldown }, headers);
+      return true;
+    }
+    Object.assign(publishable, relation);
+
+    // A previously approved domain still passes the full local URL preflight. It
+    // skips the model, but not sender, site, mute, quote, or guest-quota checks.
+    if (policy?.decision === 'allow') {
+      if (!isActive() || (sender.subject && sendMuteStatus(sender.subject).muted) ||
+          (sender.deviceSubject && sendMuteStatus(sender.deviceSubject).muted)) {
+        sendResult(res, closedResult(), headers);
+        return true;
+      }
+      if (message.replyTo && !currentReply(message.replyTo)) {
+        sendResult(res, { status: 409, error: '引用的弹幕已不可用', extra: { code: 'reply_unavailable' }, cooldown }, headers);
+        return true;
+      }
+      if (sender.guestBotSubject) {
+        const denied = await guestBotDenial(sender.guestBotSubject, now());
+        if (denied) { sendResult(res, { ...denied, cooldown }, headers); return true; }
+      }
+      const gate = prepareBotPublish(sender, message.replyTo);
+      if (gate.failure) { sendResult(res, { ...gate.failure, cooldown }, headers); return true; }
+      if (!publish(publishable, sender.subject, now(), sender.deviceSubject, sender.clientIP)) {
+        sendResult(res, closedResult(), headers);
+        return true;
+      }
+      gate.recordPublished?.();
+      const botReply = await observeMessage(publishable, sender.inspectionSubject, sender.question, sender.mentioned, sender.botQuoteId);
+      sendResult(res, { status: 201, message: publishable, botReply, cooldown }, headers);
+      return true;
+    }
+    if (!inspection?.canReviewLink()) {
+      inspection?.recordLinkRejection(message, 'not_configured');
+      sendResult(res, { status: 503, error: '链接验证暂不可用', extra: { code: 'link_unavailable' }, cooldown }, headers);
+      return true;
+    }
+    pruneReviews(now());
+    if (linkReviews.size >= MAX_LINK_REVIEWS || [...linkReviews.values()].some(review => review.state === 'pending' && review.owner === sender.reviewOwner)) {
+      sendResult(res, { status: 429, error: '链接正在排队验证', extra: { code: 'link_busy' }, cooldown }, headers);
+      return true;
+    }
+    const token = randomBytes(24).toString('hex');
+    const review = { state: 'pending', owner: sender.reviewOwner, expiresAt: now() + REVIEW_LIFETIME };
+    const decline = (code, retryAt) => Object.assign(review, { state: 'rejected', code, retryAt });
+    linkReviews.set(token, review);
+    sendResult(res, { status: 202, review: { state: 'pending', token }, cooldown }, headers);
+    void Promise.resolve().then(async () => {
+      const decision = await inspection.review({ id: message.id, text: message.text, links: relation.links });
+      if (closing || now() >= review.expiresAt || linkReviews.get(token) !== review) return;
+      if (decision !== 'approved') return decline(decision === 'rejected' ? 'link_rejected' : 'link_unavailable');
+      if (message.replyTo && !currentReply(message.replyTo)) return decline('reply_unavailable');
+      if (!isActive() || (sender.subject && sendMuteStatus(sender.subject).muted) ||
+          (sender.deviceSubject && sendMuteStatus(sender.deviceSubject).muted)) return decline('link_unavailable');
+      const time = now();
+      if (sender.guestBotSubject) {
+        const denied = await guestBotDenial(sender.guestBotSubject, time);
+        if (denied) return decline(denied.extra.code);
+        if (closing || now() >= review.expiresAt || !isActive() || linkReviews.get(token) !== review ||
+            sendMuteStatus(sender.subject).muted || (message.replyTo && !currentReply(message.replyTo))) return decline('link_unavailable');
+      }
+      const gate = prepareBotPublish(sender, message.replyTo);
+      if (gate.failure) return gate.retryAt ? decline(BOT_REPLY_COOLDOWN, gate.retryAt) : decline('link_unavailable');
+      publishable.createdAt = new Date(now()).toISOString();
+      if (!publish(publishable, sender.subject, now(), sender.deviceSubject, sender.clientIP)) return decline('link_unavailable');
+      gate.recordPublished?.();
+      const botReply = await observeMessage(publishable, sender.inspectionSubject, sender.question, sender.mentioned, sender.botQuoteId);
+      Object.assign(review, { state: 'approved', message: publishable, botReply });
+    }).catch(() => decline('link_unavailable'));
+    return true;
   }
 
   function accept(text, quota, rawNickname, time, rateLimit, groupTag) {
@@ -1591,13 +2380,16 @@ function createDanmaku({
     }
     while (accepted.length && time - accepted[0] >= 10_000) accepted.shift();
     if (accepted.length >= 20) return { status: 429, error: BUSY, retryAfter: 5 };
-    const blocked = words.matches(text);
-    const blockedNickname = nickname && words.matches(nickname);
+    const blockedWord = words.matchKey(text);
+    const blockedNickname = nickname && (words.matches(nickname) || isAiName(nickname));
     accepted.push(time);
     lastRepeat.set(repeatKey, time);
     const cooldown = recordSubmission(quota, time, rateLimit);
     if (blockedNickname) return nicknameRejected(cooldown);
-    if (blocked) return { status: 422, error: BLOCKED, cooldown };
+    if (blockedWord) {
+      if (!reviewFile) return { status: 422, error: BLOCKED, cooldown };
+      return { status: 201, message: makeMessage(text, time, { nickname, groupTag }), cooldown, blockedWord };
+    }
     return { status: 201, message: makeMessage(text, time, { nickname, groupTag }), cooldown };
   }
 
@@ -1606,8 +2398,12 @@ function createDanmaku({
     if (nickname === null || (required && !nickname)) {
       throw new ContentError(400, '昵称须为 1–6 个汉字或 1–12 个英文字符');
     }
-    if (nickname && words.matches(nickname)) throw new ContentError(400, '这个昵称不能使用，请换一个');
+    if (nickname && (words.matches(nickname) || isAiName(nickname))) throw new ContentError(400, '这个昵称不能使用，请换一个');
     return nickname;
+  }
+
+  function isAiName(nickname) {
+    return /^(?:哦鲸鲸|哦鯨鯨)$/u.test(danmakuWordKey(nickname));
   }
 
   function enqueueOfflineWrite(work) {
@@ -1616,19 +2412,62 @@ function createDanmaku({
     return result;
   }
 
+  async function guestBotDenial(subject, time) {
+    const claim = await guestBotQuota.claim(subject, time);
+    if (claim.status === 'used') return { status: 429, error: '游客每天只能使用一次 @哦鲸鲸', retryAfter: claim.retryAfter,
+      extra: { code: 'guest_bot_daily_limit', resetAt: claim.resetAt } };
+    if (claim.status !== 'allowed') return { status: 503, error: UNAVAILABLE, extra: { code: 'guest_bot_quota_unavailable' } };
+  }
+
   async function sendVisitor(res, body, { subject, quota, deviceSubject, clientIP }) {
     if (res.destroyed) return;
     if (fallbackHistory && !relay.isOffline()) return sendResult(res, staleRequest());
-    const time = now();
+    let time = now();
     if (!isActive(time)) return sendResult(res, closedResult());
     const mute = sendMuteStatus(subject);
     if (mute.muted) return reject(res, 403, MUTED, {}, { code: 'muted', expiresAt: mute.expiresAt, ...(mute.source && { source: mute.source }) });
     const rateLimit = (settings ?? fallbackSettings).rateLimit();
     const limit = limitPosting(quota, time, rateLimit, lastAttempt.get(quota)) ?? trackAttempt(quota, time);
     if (limit) return sendResult(res, limit);
-    const result = accept(submissionText(body), quota, fallbackHistory ? undefined : body.nickname, time, rateLimit, body.groupTag);
+    const text = submissionText(body);
+    let relation = submissionRelations(body, text);
+    if (typeof relation?.then === 'function') {
+      relation = await relation;
+      if (res.destroyed) return;
+      time = now();
+      if (!isActive(time)) return sendResult(res, closedResult());
+      const currentMute = sendMuteStatus(subject);
+      if (currentMute.muted) return reject(res, 403, MUTED, {}, { code: 'muted', expiresAt: currentMute.expiresAt,
+        ...(currentMute.source && { source: currentMute.source }) });
+    }
+    const { relations, question, mentioned, botQuoteId, error } = relation;
+    if (error) {
+      const wait = intervalWait(lastAttempt.get(quota), time, rateLimit.minIntervalSeconds);
+      return sendResult(res, { ...error, ...(wait && { cooldown: wait }) });
+    }
+    const sender = { subject, deviceSubject, clientIP, reviewOwner: deviceSubject ?? subject,
+      guestBotSubject: mentioned && guestBotQuota ? deviceSubject ?? quota : undefined,
+      inspectionSubject: deviceSubject, cooldownSubject: deviceSubject ?? quota, question, mentioned, botQuoteId };
+    const gate = prepareBotPublish(sender, relations.replyTo);
+    if (gate.failure) return sendResult(res, gate.failure);
+    const result = accept(text, quota, fallbackHistory ? undefined : body.nickname, time, rateLimit, body.groupTag);
     if (fallbackHistory && result.status === 422) result.extra = { ...result.extra, anonymous: true };
     if (result.message) {
+      Object.assign(result.message, relations);
+      if (result.blockedWord) {
+        try {
+          const pending = await submitWordReview(result.message, { subject, deviceSubject, clientIP, receivedAt: time, matchedWordKey: result.blockedWord });
+          if (pending) return sendResult(res, { ...pending, cooldown: result.cooldown });
+        } catch { return reject(res, 503, '弹幕复核暂时不可用', {}, { code: 'review_unavailable' }); }
+        return reject(res, 503, '弹幕复核暂时不可用', {}, { code: 'review_unavailable' });
+      }
+      // Guest link submissions are counted only when ready to publish inside linkReview.
+      if (sender.guestBotSubject && !isLink(text)) {
+        const denied = await guestBotDenial(sender.guestBotSubject, time);
+        if (denied) return sendResult(res, denied);
+        if (!isActive() || sendMuteStatus(subject).muted || res.destroyed) return sendResult(res, closedResult());
+      }
+      if (await linkReview(res, result, sender, {})) return;
       if (fallbackHistory) {
         // Commit locally before acknowledging the send. This journal is never uploaded.
         if (!relayKey && deviceSubject) await mutes.ensurePersisted();
@@ -1637,7 +2476,9 @@ function createDanmaku({
         offlineArchive.set(result.message.id, result.message);
         if (offlineArchive.size > MAX_ARCHIVE) offlineArchive.delete(offlineArchive.keys().next().value);
       }
-      publish(result.message, subject, time, deviceSubject, clientIP);
+      if (!publish(result.message, subject, time, deviceSubject, clientIP)) return sendResult(res, closedResult());
+      gate.recordPublished?.();
+      result.botReply = await observeMessage(result.message, deviceSubject, question, mentioned, botQuoteId);
     }
     return sendResult(res, result);
   }
@@ -1647,17 +2488,31 @@ function createDanmaku({
     const responseHeaders = { ...headers };
     if (result.cooldown !== undefined) responseHeaders[COOLDOWN_HEADER] = String(result.cooldown);
     if (result.retryAfter) responseHeaders['Retry-After'] = String(result.retryAfter);
-    if (result.message) return sendJson(res, 201, result.message, responseHeaders);
+    if (result.review) return sendJson(res, 202, result.review, { ...responseHeaders, 'Cache-Control': 'private, no-store' });
+    if (result.message) return result.botReply
+      ? sendJson(res, 201, { ...result.message, botReply: result.botReply }, { ...responseHeaders, 'Cache-Control': 'private, no-store' })
+      : sendJson(res, 201, result.message, responseHeaders);
     return reject(res, result.status, result.error, responseHeaders, result.extra);
   }
 
   async function handle(req, res, pathname, browserListener) {
-    const method = pathname === SEND_PATH || pathname === LIKE_PATH ? 'POST' : pathname === COMMUNITY_VOTES_PATH ? req.method : 'GET';
+    const method = pathname === SEND_PATH || pathname === LIKE_PATH || pathname === LINK_REVIEW_PATH ? 'POST' : pathname === COMMUNITY_VOTES_PATH ? req.method : 'GET';
     if (req.method !== method) return reject(res, 405, `只支持 ${method}`, { Allow: method });
     if (!checkOrigin(req, browserListener?.origin)) return reject(res, 403, '请从本站使用弹幕');
     try {
       const avatar = AVATAR_PATH.exec(pathname);
       if (avatar) return await serveAvatar(req, res, pathname, avatar[1]);
+      if (pathname === LINK_REVIEW_PATH) return await showReview(req, res);
+      if (pathname === MENTIONS_PATH) {
+        const query = new URL(req.url, 'http://localhost').searchParams.get('q') ?? '';
+        if (query.length > MAX_QUERY_LENGTH) return sendJson(res, 200, { entries: [] }, { 'Cache-Control': 'no-store' });
+        const entries = relay ? await relay.mentions(query) : presence?.search(query,
+          presence.matchesBot?.(query) ? await botReadiness() : 'not_ready');
+        if (res.destroyed) return;
+        if (entries === null) return reject(res, 503, '提及候选暂时不可用', { 'Cache-Control': 'no-store' });
+        if (relay) entries.forEach(noteRelayAvatar);
+        return sendJson(res, 200, { entries: entries ?? [] }, { 'Cache-Control': 'no-store' });
+      }
       if (fallbackHistory && pathname !== COMMUNITY_VOTES_PATH) {
         await relay.waitForAvailability();
         if (res.destroyed) return;
@@ -1677,8 +2532,8 @@ function createDanmaku({
       }
       if (pathname === LIKE_PATH) return await handleLike(req, res, sender);
       if (pathname === STREAM_PATH) return open(req, res, sender, browserListener);
-      if (pathname === RECENT_PATH) return await sendRecent(req, res);
-      if (pathname === HISTORY_PATH) return await sendHistory(req, res);
+      if (pathname === RECENT_PATH) return await sendRecent(req, res, sender);
+      if (pathname === HISTORY_PATH) return await sendHistory(req, res, sender);
       if (pathname === CONFIG_PATH) {
         const adminOrigin = browserListener ? browserListener.adminOrigin : (getAdminOrigin?.(req) || null);
         const accountOrigin = adminOrigin && getAccountOrigin?.();
@@ -1708,12 +2563,17 @@ function createDanmaku({
       }
       const body = await readBody(req);
       if (res.destroyed) return;
+      if (fallbackHistory && typeof body?.text === 'string' && /^↑↑↓↓←→←→BABA_RAMIRINKO$/iu.test(body.text.normalize('NFKC').replace(/\s/gu, ''))) {
+        return reject(res, 400, '应急管理请通过备用机执行', {}, { code: 'mirror_control_only' });
+      }
       const nonce = body?.nonce;
       if (typeof nonce !== 'string' || !NONCE_FORMAT.test(nonce)) return sendResult(res, staleRequest());
       submissionGroupTag(body);
       // Public sends are visitor sends, even on the authenticated mirror relay.
-      const tagRejection = rankTagRejection(body?.rankTag);
-      if (tagRejection) return sendResult(res, tagRejection);
+      const selection = rankTagSelection(body ?? {}, sender);
+      if (selection.rejection) return sendResult(res, selection.rejection);
+      const followColorRejection = sponsorTagFollowColorRejection(body?.sponsorTagFollowColor, selection, sender);
+      if (followColorRejection) return sendResult(res, followColorRejection);
       if (relay && !relay.isOffline()) {
         if (offlineNonces.has(nonce)) {
           nonces.consume(binding, nonce);
@@ -1742,11 +2602,15 @@ function createDanmaku({
     if (res.destroyed) return;
     const member = await authenticateNonce(body?.nonce);
     if (!member) return sendResult(res, staleRequest(), headers);
+    const accountAppearance = (body.color === undefined || body.color === VICE_CITY_PINK ||
+      (body.rankTag === undefined && body.rankTags === undefined))
+      ? await getAccountAppearance?.(member.id) : undefined;
     const admin = member.staff === 'owner' || member.staff === 'admin';
     const subject = admin ? undefined : distinctSubject('account', member.id);
     return publishSignedIn(res, body, headers, {
       nickname: member.nickname, avatar: member.avatar, staff: member.staff, admin, subject,
       deviceSubject: member.deviceSubject, member: true, sponsor: member.sponsor === true, rankTags: member.rankTags,
+      reviewOwner: distinctSubject('account', member.id), accountAppearance,
     });
   }
 
@@ -1757,34 +2621,78 @@ function createDanmaku({
     return publishSignedIn(res, body, headers, { nickname: body.nickname, admin: true });
   }
 
-  function publishSignedIn(res, body, headers, sender) {
+  async function publishSignedIn(res, body, headers, sender) {
     const { nickname: rawNickname, avatar, staff, admin, subject, deviceSubject, member, sponsor = false } = sender;
-    const time = now();
-    if (!isActive(time)) return sendResult(res, closedResult(), headers);
-    if (subject) {
-      const mute = sendMuteStatus(subject);
-      if (mute.muted) return reject(res, 403, MUTED, headers, { code: 'muted', expiresAt: mute.expiresAt, ...(mute.source && { source: mute.source }) });
-    }
+    let time = now();
+    const blocked = () => {
+      if (!isActive(time)) return closedResult();
+      const mute = subject && sendMuteStatus(subject);
+      if (mute?.muted) return { status: 403, error: MUTED, extra: { code: 'muted', expiresAt: mute.expiresAt,
+        ...(mute.source && { source: mute.source }) } };
+    };
+    let failure = blocked();
+    if (failure) return sendResult(res, failure, headers);
     const text = submissionText(body);
+    let relation = submissionRelations(body, text);
+    if (typeof relation?.then === 'function') {
+      relation = await relation;
+      if (res.destroyed) return;
+      time = now();
+      failure = blocked();
+      if (failure) return sendResult(res, failure, headers);
+    }
+    const { relations, question, mentioned, botQuoteId, error } = relation;
+    if (error) return sendResult(res, error, headers);
     const groupTag = submissionGroupTag(body);
-    const rankTag = body.rankTag;
-    const tagRejection = rankTagRejection(rankTag, sender);
-    if (tagRejection) return sendResult(res, tagRejection, headers);
+    const selection = rankTagSelection(body, sender);
+    if (selection.rejection) return sendResult(res, selection.rejection, headers);
+    if (selection.automatic && member) {
+      if (Array.isArray(sender.accountAppearance?.rankTags)) {
+        const grantedTags = Array.isArray(sender.rankTags) ? sender.rankTags : [...DISPLAY_RANK_TAGS].filter(tag =>
+          staff === 'owner' || tag === staff || (tag === 'sponsor' && sponsor === true));
+        const preferredTags = [...new Set(sender.accountAppearance.rankTags.filter(tag =>
+          DISPLAY_RANK_TAGS.has(tag) && grantedTags.includes(tag)))];
+        selection.automatic = false;
+        selection.selectedTags = preferredTags;
+        selection.rankTags = preferredTags;
+      } else if (Array.isArray(sender.rankTags) && sender.rankTags.includes('vice-city')) {
+        selection.rankTags = [...new Set([...(staff ? [staff] : []), ...(sponsor ? ['sponsor'] : []), 'vice-city'])];
+      }
+    }
+    const followColorRejection = sponsorTagFollowColorRejection(body.sponsorTagFollowColor, selection, sender);
+    if (followColorRejection) return sendResult(res, followColorRejection, headers);
     const nickname = cleanDanmakuNickname(rawNickname);
-    if (nickname === null || (nickname && words.matches(nickname))) return sendResult(res, nicknameRejected(), headers);
-    if (words.matches(text)) return sendResult(res, { status: 422, error: BLOCKED }, headers);
-    const staffColors = STAFF_COLORS.get(staff);
-    const requestedColor = body.color;
-    const unlocked = DANMAKU_COLORS.has(requestedColor) || requestedColor === 'default' ||
-      (staffColors && (staff === 'owner' ? staffColors.includes(requestedColor) : requestedColor === staffColors[0])) ||
-      (sponsor && SPONSOR_COLORS.has(requestedColor));
-    const color = unlocked ? requestedColor : staffColors?.[0] ?? (sponsor ? 'gold' : undefined);
+    if (nickname === null || (nickname && (words.matches(nickname) || isAiName(nickname)))) return sendResult(res, nicknameRejected(), headers);
+    const blockedWord = words.matchKey(text);
+    const requestedColor = body.color === undefined ? sender.accountAppearance?.active : body.color;
+    const eligibility = { staff, sponsor, starScout: member && Array.isArray(sender.rankTags) && sender.rankTags.includes('star-scout'),
+      ownsViceCityPink: member && sender.accountAppearance?.ownsViceCityPink };
+    const color = canUseColor(requestedColor, eligibility) ? requestedColor : fallbackColor(eligibility);
     const deviceMute = deviceSubject ? sendMuteStatus(deviceSubject) : null;
     if (deviceMute?.muted) return reject(res, 403, MUTED, headers, { code: 'muted', expiresAt: deviceMute.expiresAt, ...(deviceMute.source && { source: deviceMute.source }) });
-    const message = publishText(text, time, subject, {
-      nickname, color, admin, staff, member, sponsor: member && sponsor, avatar: addPublicAvatar(avatar), deviceSubject, groupTag, rankTag,
+    const message = makeMessage(text, time, {
+      nickname, color, admin, staff, member, sponsor: member && sponsor, avatar: addPublicAvatar(avatar), deviceSubject, groupTag,
+      rankTag: selection.rankTag, rankTags: selection.rankTags,
+      sponsorTagFollowColor: body.sponsorTagFollowColor === true,
     });
-    return sendResult(res, { status: 201, message }, headers);
+    Object.assign(message, relations);
+    if (blockedWord) {
+      if (!reviewFile) return sendResult(res, { status: 422, error: BLOCKED }, headers);
+      try {
+        const pending = await submitWordReview(message, { subject, deviceSubject, receivedAt: time, matchedWordKey: blockedWord });
+        if (pending) return sendResult(res, pending, headers);
+      } catch { return reject(res, 503, '弹幕复核暂时不可用', headers, { code: 'review_unavailable' }); }
+      return reject(res, 503, '弹幕复核暂时不可用', headers, { code: 'review_unavailable' });
+    }
+    const botSender = { subject, deviceSubject, reviewOwner: sender.reviewOwner, inspectionSubject: sender.reviewOwner,
+      cooldownSubject: sender.reviewOwner, signedIn: member === true, question, mentioned, botQuoteId };
+    const gate = prepareBotPublish(botSender, relations.replyTo);
+    if (gate.failure) return sendResult(res, gate.failure, headers);
+    if (await linkReview(res, { message }, botSender, headers)) return;
+    if (!publish(message, subject, time, deviceSubject)) return sendResult(res, closedResult(), headers);
+    gate.recordPublished?.();
+    const botReply = await observeMessage(message, sender.reviewOwner, question, mentioned, botQuoteId);
+    return sendResult(res, { status: 201, message, botReply }, headers);
   }
 
   function requireOfflineModeration() {
@@ -1844,7 +2752,7 @@ function createDanmaku({
       target = moderationHistory.getForModeration(messageId);
     }
     if (!target) throw new ContentError(404, '这条弹幕已过期或已下架');
-    if (target.message.admin || target.message.kind === 'moderation' || !target.subject) throw new ContentError(403, '这条弹幕无法封禁');
+    if (target.message.admin || target.message.kind !== undefined || !target.subject) throw new ContentError(403, '这条弹幕无法封禁');
     if (!target.message.member && !target.deviceSubject) throw new ContentError(403, '访客尚无设备标识，无法单独封禁；请先让其打开网站');
     const subjects = [...new Set([target.subject, target.deviceSubject].filter(Boolean))];
     const mute = await mutes.muteMany(subjects, duration, target.message);
@@ -1873,7 +2781,14 @@ function createDanmaku({
   function start() {
     settings?.start();
     scheduled?.start();
+    inspection?.start({ getMessage: inspectionMessage, getPublicReply: currentReply, isActive, apply: applyAiAction, answer: publishAi,
+      thinking: broadcastAiThinking,
+      persistSubjectKey: () => mutes.ensurePersisted() });
     const journal = moderationHistory ?? fallbackHistory;
+    if (wordReview && !wordReviewCleanup) {
+      void wordReview.purgeExpired().catch(() => {});
+      wordReviewCleanup = setInterval(() => void wordReview.purgeExpired().catch(() => {}), 60 * 60_000).unref();
+    }
     if (journal && !historyCleanup) {
       const prune = () => {
         void journal.purgeExpired().catch(error => {
@@ -1890,6 +2805,12 @@ function createDanmaku({
   }
 
   function close() {
+    closing = true;
+    linkReviews.clear();
+    wordReviewListeners.clear();
+    const closeInspection = inspection?.close();
+    clearAiThinking();
+    presence?.close();
     disconnectClients();
     scheduled?.stop();
     settings?.stop();
@@ -1897,11 +2818,13 @@ function createDanmaku({
     for (const vote of communityVotes.values()) clearTimeout(vote.timer);
     clearInterval(historyCleanup);
     historyCleanup = undefined;
+    clearInterval(wordReviewCleanup);
+    wordReviewCleanup = undefined;
     relay?.stop();
     const closeHistory = fallbackHistory
       ? () => offlineWrites.then(() => fallbackHistory.close()).finally(() => upstreamArchive.flush())
       : () => moderationHistory?.close();
-    historyClose ??= closeHistory()?.catch(error => {
+    historyClose ??= Promise.all([closeInspection, closeHistory(), wordReview?.flush()]).catch(error => {
       console.error('Cannot flush danmaku history:', error.code || error.name);
     });
     return historyClose;
@@ -1909,7 +2832,7 @@ function createDanmaku({
 
   function listMessages() {
     pruneHistory(now());
-    return [...history.values()].slice(-100).reverse().map(({ message }) => withLikes(message));
+    return [...history.values()].filter(({ message }) => message.reviewState !== 'word_blocked').slice(-MAX_ADMIN_RECENT).reverse().map(({ message }) => withLikes(message));
   }
 
   async function listModerationHistory(cursor) {
@@ -1926,7 +2849,34 @@ function createDanmaku({
   }
 
   return {
+    harnessPublicMessage(id) {
+      if (relay || !isActive() || typeof id !== 'string' || !UUID.test(id) || removed.has(id)) return undefined;
+      // Public reply/question history may link only to messages still in the public
+      // live/archive projections. Never use moderation-only retained text here.
+      const record = history.get(id) ?? archive?.get(id);
+      const message = record?.message;
+      return message && !isScheduledMessage(message) && verifyMessage(message, true);
+    },
+    listWordReviews(options) {
+      if (!wordReview || wordReviewRestoreFailed) throw new ContentError(503, '屏蔽词复核暂时不可用');
+      const page = wordReview.list(options);
+      return { ...page, records: page.records.map(wordReviewEventRecord) };
+    },
+    recentWordReviews: () => readWordReviewProjection('pending', 30)?.filter(record =>
+      now() - Date.parse(record.receivedAt) < HISTORY_WINDOW),
+    decideWordReview,
+    subscribeWordReview,
+    harnessModerationMessage(id) {
+      // Called only by the owner-authenticated Harness history endpoint. This lookup
+      // reuses the existing moderation record and returns no identity or network data;
+      // the raw message is never copied into the Harness run ledger.
+      if (relay || !isActive() || typeof id !== 'string' || !UUID.test(id)) return undefined;
+      const message = moderationHistory?.getForModeration(id)?.message;
+      if (!message || message.kind !== undefined || isScheduledMessage(message) || !verifyMessage(message, true)) return undefined;
+      return { id: message.id, text: message.text };
+    },
     handle, start, close, disconnectClients, sendAdmin, sendMember, validateNickname, muteMessage, liftMute, listMessages, listModerationHistory, issueBrowserDevice,
+    showReview, isActiveNow: () => isActive(),
     listOfflineMessages, muteOfflineMessage, removeOfflineMessage,
     accountDeviceSubject(req) { const device = browserDevice(req); return device && senderSecret ? distinctSubject('device', device) : undefined; },
     isDeviceMuted(req) { return browserDevices(req).some(device => mutes?.get(distinctSubject('device', device))); },
@@ -1963,4 +2913,4 @@ function createDanmaku({
   };
 }
 
-module.exports = { SEND_PATH, STREAM_PATH, RECENT_PATH, HISTORY_PATH, CONFIG_PATH, STATUS_PATH, LIKE_PATH, NONCE_PATH, COMMUNITY_VOTES_PATH, AVATAR_PATH, createDanmaku };
+module.exports = { SEND_PATH, STREAM_PATH, RECENT_PATH, HISTORY_PATH, CONFIG_PATH, STATUS_PATH, LIKE_PATH, NONCE_PATH, COMMUNITY_VOTES_PATH, MENTIONS_PATH, LINK_REVIEW_PATH, AVATAR_PATH, createDanmaku };

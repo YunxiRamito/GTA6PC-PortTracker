@@ -11,7 +11,7 @@
   if (access.capabilities?.canCreateAccounts !== true) return;
 
   const endpoint = '/api/admin/danmaku/rank-tags';
-  const tags = Object.freeze({ owner: '站长', admin: '管理', moderator: '纪委', sponsor: '共创' });
+  const tags = Object.freeze({ owner: '站长', admin: '管理', moderator: '纪委', sponsor: '共创', 'star-scout': '星探' });
   const roles = Object.freeze({ owner: '最高级别管理员', admin: '普通管理员', moderator: '弹幕风纪委员', user: '普通用户' });
   const search = byId('rank-tags-search');
   const input = byId('rank-tags-query');

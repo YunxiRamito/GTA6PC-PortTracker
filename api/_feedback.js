@@ -17,7 +17,7 @@ const MAX_TEXT = 1000;
 const MAX_POPUP_TITLE = 80;
 const MAX_LINK_LABEL = 80;
 const MAX_LINK_URL = 2048;
-const LINK_ORIGIN = 'http://127.0.0.1';
+const LINK_ORIGIN = 'https://site-notice.invalid';
 const MAX_READ_IDS = 1000;
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_FEEDBACK = 2000;
@@ -408,7 +408,7 @@ function createFeedback({ filePath, now = Date.now, readJson, sendJson } = {}) {
 
     if (pathname === PUBLIC_NOTICES) {
       if (req.method !== 'GET') return methodNotAllowed(res, {}, 'GET');
-      return dispatch(res, {}, async () => ({ payload: noticesView(await snapshot()) }));
+      return dispatch(res, {}, async () => ({ payload: await readPublicNotices() }));
     }
 
     return send(res, 404, { error: '没有这个反馈接口' });
@@ -491,7 +491,9 @@ function createFeedback({ filePath, now = Date.now, readJson, sendJson } = {}) {
     return send(res, 404, { error: '没有这个后台反馈接口' }, commonHeaders);
   }
 
-  return { handlePublic, handleAdmin };
+  async function readPublicNotices() { return noticesView(await snapshot()); }
+
+  return { handlePublic, handleAdmin, readPublicNotices };
 }
 
 module.exports = { createFeedback };

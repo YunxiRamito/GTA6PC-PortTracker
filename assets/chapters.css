@@ -41,7 +41,7 @@
   margin-block-start: clamp(20px, 3vw, 36px);
 }
 
-#downloads .download-entry { min-inline-size: 0; align-self: start; }
+#downloads .download-entry { min-inline-size: 0; align-self: start; content-visibility: auto; contain-intrinsic-size: auto 10rem; }
 
 #downloads .download-card {
   cursor: pointer;

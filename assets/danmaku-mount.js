@@ -3,6 +3,14 @@
 
   const t = (key, fallback, params) => window.SiteI18n?.t(key, fallback, params) ??
     (params ? fallback.replace(/\{(\w+)\}/g, (token, name) => params[name] ?? token) : fallback);
+  window.SiteI18n?.register?.({
+    'widgets.danmaku.rankTag': ['Identity badge', '識別バッジ'],
+    'widgets.danmaku.rankAuto': ['Automatic', '自動'],
+    'widgets.danmaku.rankNone': ['Hide badge', '表示しない'],
+    'widgets.danmaku.roleStarScout': ['Star Scout', 'スター・スカウト', '星探'],
+    'widgets.danmaku.rankHint': ['Choose any combination of badges. This changes display only, not account permissions.', 'バッジは複数選択できます。表示のみが変わり、アカウントの権限は変わりません。'],
+    'widgets.danmaku.colorViceCityPink': ['Vice City Pink', 'バイスシティピンク', '罪城粉'],
+  });
   // Catalog strings are plain text, including when used as attributes.
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const html = (...args) => t(...args).replace(/[&<>"']/g, character => entities[character]);
@@ -19,6 +27,7 @@
       <span id="danmakuToggleText">${html('widgets.danmaku.chat', '弹')}</span>
     </button>
     <button class="danmaku-history-toggle" id="danmakuHistoryToggle" type="button" aria-label="${html('widgets.danmaku.history', '历史弹幕')}" aria-expanded="false" aria-controls="danmakuHistory" title="${html('widgets.danmaku.historyToggle', '展开或收起历史弹幕')}" inert>
+      <span class="danmaku-history-badge" id="danmakuHistoryToggleBadge" aria-hidden="true" hidden></span>
       <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/assets/ui/fluent.svg#chevron-down" /></svg>
     </button>
     <div class="danmaku-composer" id="danmakuComposer" hidden inert data-lenis-prevent>
@@ -88,25 +97,20 @@
               <span class="danmaku-color-swatch danmaku-color-swatch-lemon" aria-hidden="true"></span>
               <span>${html('widgets.danmaku.colorLemon', '柠檬')}</span>
             </label>
-            <label class="danmaku-color-option" data-staff-color hidden>
-              <input type="radio" name="color" value="owner-red" disabled />
-              <span class="danmaku-color-swatch danmaku-color-swatch-owner-red" aria-hidden="true"></span>
-              <span>${html('widgets.danmaku.colorOwnerRed', '站长红')}</span>
-            </label>
-            <label class="danmaku-color-option" data-staff-color hidden>
-              <input type="radio" name="color" value="admin-teal" disabled />
-              <span class="danmaku-color-swatch danmaku-color-swatch-admin-teal" aria-hidden="true"></span>
-              <span>${html('widgets.danmaku.colorAdminTeal', '管理青')}</span>
-            </label>
-            <label class="danmaku-color-option" data-staff-color hidden>
-              <input type="radio" name="color" value="moderator-teal" disabled />
-              <span class="danmaku-color-swatch danmaku-color-swatch-moderator-teal" aria-hidden="true"></span>
-              <span>${html('widgets.danmaku.colorModeratorTeal', '纪委青')}</span>
+            <label class="danmaku-color-option" data-star-scout-color hidden>
+              <input type="radio" name="color" value="star-scout" />
+              <span class="danmaku-color-swatch danmaku-color-swatch-star-scout" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorStarScout', '星探紫')}</span>
             </label>
             <label class="danmaku-color-option" data-sponsor-color hidden>
               <input type="radio" name="color" value="gold" disabled />
               <span class="danmaku-color-swatch danmaku-color-swatch-gold" aria-hidden="true"></span>
               <span>${html('widgets.danmaku.colorSponsorGold', '赞助金')}</span>
+            </label>
+            <label class="danmaku-color-option" data-sponsor-color hidden>
+              <input type="radio" name="color" value="kotori-red" disabled />
+              <span class="danmaku-color-swatch danmaku-color-swatch-kotori-red" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorKotoriRed', '琴里红')}</span>
             </label>
             <label class="danmaku-color-option" data-sponsor-color hidden>
               <input type="radio" name="color" value="hatsune-green" disabled />
@@ -118,40 +122,89 @@
               <span class="danmaku-color-swatch danmaku-color-swatch-orange" aria-hidden="true"></span>
               <span>${html('widgets.danmaku.colorOrange', '暖橙')}</span>
             </label>
+            <label class="danmaku-color-option" data-staff-color hidden>
+              <input type="radio" name="color" value="moderator-teal" disabled />
+              <span class="danmaku-color-swatch danmaku-color-swatch-moderator-teal" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorModeratorTeal', '纪委紫')}</span>
+            </label>
+            <label class="danmaku-color-option" data-staff-color hidden>
+              <input type="radio" name="color" value="admin-teal" disabled />
+              <span class="danmaku-color-swatch danmaku-color-swatch-admin-teal" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorAdminTeal', '管理蓝')}</span>
+            </label>
+            <label class="danmaku-color-option" data-staff-color hidden>
+              <input type="radio" name="color" value="owner-red" disabled />
+              <span class="danmaku-color-swatch danmaku-color-swatch-owner-red" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorOwnerRed', '站长红')}</span>
+            </label>
+            <label class="danmaku-color-option" data-limited-style="vice-city-pink" hidden>
+              <input type="radio" name="color" value="vice-city-pink" disabled />
+              <span class="danmaku-color-swatch danmaku-color-swatch-vice-city-pink" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.colorViceCityPink', '罪城粉')}</span>
+            </label>
           </div>
         </fieldset>
-        <div class="danmaku-appearance-field" id="danmakuRankTagField" hidden>
-          <div class="danmaku-appearance-label-row">
-            <label for="danmakuRankTag">${html('widgets.danmaku.rankTag', '身份标签')}</label>
-            <span class="danmaku-rank-preview" id="danmakuRankPreview" aria-hidden="true"></span>
+        <div class="danmaku-appearance-pair">
+          <div class="danmaku-appearance-field" id="danmakuRankTagField" hidden>
+            <div class="danmaku-appearance-label-row">
+              <span id="danmakuRankTagLabel">${html('widgets.danmaku.rankTag', '身份标签')}</span>
+              <span class="danmaku-rank-preview" id="danmakuRankPreview" aria-hidden="true"></span>
+            </div>
+            <div class="danmaku-rank-options" id="danmakuRankTagOptions" role="group" aria-labelledby="danmakuRankTagLabel" aria-describedby="danmakuRankTagHint">
+              <label class="danmaku-rank-option" data-rank-auto>
+                <input id="danmakuRankAuto" type="checkbox" />
+                <span>${html('widgets.danmaku.rankAuto', '自动')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="owner" hidden>
+                <input type="checkbox" value="owner" />
+                <span>${html('widgets.danmaku.roleOwner', '站长')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="admin" hidden>
+                <input type="checkbox" value="admin" />
+                <span>${html('widgets.danmaku.roleAdmin', '管理')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="moderator" hidden>
+                <input type="checkbox" value="moderator" />
+                <span>${html('widgets.danmaku.roleModerator', '纪委')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="sponsor" hidden>
+                <input type="checkbox" value="sponsor" />
+                <span>${html('widgets.danmaku.roleContributor', '共创')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="star-scout" hidden>
+                <input type="checkbox" value="star-scout" />
+                <span>${html('widgets.danmaku.roleStarScout', '星探')}</span>
+              </label>
+              <label class="danmaku-rank-option" data-rank-option="vice-city" hidden>
+                <input type="checkbox" value="vice-city" />
+                <span>${html('widgets.danmaku.roleViceCity', '罪都')}</span>
+              </label>
+            </div>
+            <p class="danmaku-appearance-hint" id="danmakuRankTagHint">${html('widgets.danmaku.rankHint', '只影响标签显示，不改变账号权限。')}</p>
+            <label class="danmaku-sponsor-tag-follow" id="danmakuSponsorTagFollowField" hidden>
+              <input id="danmakuSponsorTagFollowColor" name="sponsorTagFollowColor" type="checkbox" checked />
+              <span class="danmaku-sponsor-tag-follow-switch" aria-hidden="true"></span>
+              <span>${html('widgets.danmaku.sponsorTagFollowColor', '共创标签跟随弹幕颜色')}</span>
+            </label>
           </div>
-          <select id="danmakuRankTag" name="rankTag" aria-describedby="danmakuRankTagHint" disabled>
-            <option value="">${html('widgets.danmaku.rankAuto', '自动')}</option>
-            <option value="owner" hidden disabled>${html('widgets.danmaku.roleOwner', '站长')}</option>
-            <option value="admin" hidden disabled>${html('widgets.danmaku.roleAdmin', '管理')}</option>
-            <option value="moderator" hidden disabled>${html('widgets.danmaku.roleModerator', '纪委')}</option>
-            <option value="sponsor" hidden disabled>${html('widgets.danmaku.roleContributor', '共创')}</option>
-            <option value="none">${html('widgets.danmaku.rankNone', '不显示')}</option>
-          </select>
-          <p class="danmaku-appearance-hint" id="danmakuRankTagHint">${html('widgets.danmaku.rankHint', '只影响标签显示，不改变账号权限。')}</p>
-        </div>
-        <div class="danmaku-appearance-field">
-          <div class="danmaku-appearance-label-row">
-            <label for="danmakuGroupTag">${html('widgets.danmaku.groupTag', '群标签')}</label>
-            <span class="danmaku-group-preview" aria-hidden="true"><span class="danmaku-group-tag" id="danmakuGroupPreview"></span></span>
+          <div class="danmaku-appearance-field">
+            <div class="danmaku-appearance-label-row">
+              <label for="danmakuGroupTag">${html('widgets.danmaku.groupTag', '群标签')}</label>
+              <span class="danmaku-group-preview" aria-hidden="true"><span class="danmaku-group-tag" id="danmakuGroupPreview"></span></span>
+            </div>
+            <select id="danmakuGroupTag" name="groupTag" aria-describedby="danmakuGroupHint">
+              <option value="">${html('widgets.danmaku.noGroup', '不显示')}</option>
+              <option value="1">${html('widgets.danmaku.groupNumber', '{group}群', { group: 1 })}</option>
+              <option value="2">${html('widgets.danmaku.groupNumber', '{group}群', { group: 2 })}</option>
+              <option value="3">${html('widgets.danmaku.groupNumber', '{group}群', { group: 3 })}</option>
+              <option value="4">${html('widgets.danmaku.groupNumber', '{group}群', { group: 4 })}</option>
+              <option value="5">${html('widgets.danmaku.groupNumber', '{group}群', { group: 5 })}</option>
+              <option value="6">${html('widgets.danmaku.groupNumber', '{group}群', { group: 6 })}</option>
+              <option value="7">${html('widgets.danmaku.groupNumber', '{group}群', { group: 7 })}</option>
+              <option value="8">${html('widgets.danmaku.groupNumber', '{group}群', { group: 8 })}</option>
+            </select>
+            <p class="danmaku-appearance-hint" id="danmakuGroupHint">${html('widgets.danmaku.groupHint', '自选标签，不代表群成员身份。')}</p>
           </div>
-          <select id="danmakuGroupTag" name="groupTag" aria-describedby="danmakuGroupHint">
-            <option value="">${html('widgets.danmaku.noGroup', '不显示')}</option>
-            <option value="1">${html('widgets.danmaku.groupNumber', '{group}群', { group: 1 })}</option>
-            <option value="2">${html('widgets.danmaku.groupNumber', '{group}群', { group: 2 })}</option>
-            <option value="3">${html('widgets.danmaku.groupNumber', '{group}群', { group: 3 })}</option>
-            <option value="4">${html('widgets.danmaku.groupNumber', '{group}群', { group: 4 })}</option>
-            <option value="5">${html('widgets.danmaku.groupNumber', '{group}群', { group: 5 })}</option>
-            <option value="6">${html('widgets.danmaku.groupNumber', '{group}群', { group: 6 })}</option>
-            <option value="7">${html('widgets.danmaku.groupNumber', '{group}群', { group: 7 })}</option>
-            <option value="8">${html('widgets.danmaku.groupNumber', '{group}群', { group: 8 })}</option>
-          </select>
-          <p class="danmaku-appearance-hint" id="danmakuGroupHint">${html('widgets.danmaku.groupHint', '自选标签，不代表群成员身份。')}</p>
         </div>
         <p class="danmaku-appearance-status" id="danmakuAppearanceStatus" role="status" aria-live="polite" aria-atomic="true"></p>
         <button class="danmaku-appearance-save" type="submit">${html('widgets.danmaku.save', '保存并关闭')}</button>
@@ -161,6 +214,10 @@
     <section class="danmaku-history" id="danmakuHistory" aria-labelledby="danmakuHistoryTitle" data-open="false" hidden inert data-lenis-prevent>
       <header class="danmaku-history-head">
         <div class="danmaku-history-heading">
+          <div class="danmaku-history-tabs" id="danmakuHistoryTabs" role="tablist" aria-label="${html('widgets.danmaku.history', '历史弹幕')}" hidden>
+            <button class="danmaku-history-tab" id="danmakuHistoryTabHistory" type="button" role="tab" aria-selected="true" aria-controls="danmakuHistoryList" tabindex="0"><span>${html('widgets.danmaku.history', '历史弹幕')}</span></button>
+            <button class="danmaku-history-tab" id="danmakuHistoryTabReview" type="button" role="tab" aria-selected="false" tabindex="-1" hidden><span>${html('widgets.danmaku.wordReviewTab', '人工复核')}</span><span class="danmaku-history-badge" id="danmakuWordReviewBadge" aria-hidden="true" hidden></span></button>
+          </div>
           <h2 id="danmakuHistoryTitle">${html('widgets.danmaku.history', '历史弹幕')}</h2>
           <p class="danmaku-history-moderation-hint"><span>${html('widgets.danmaku.rightClickMute', '右键禁言')}</span><span>${html('widgets.danmaku.longPressMute', '长按禁言')}</span></p>
         </div>
@@ -178,6 +235,7 @@
   </header>
   <div class="danmaku-moderation-actions" id="danmakuModerationActions" hidden>
     <p class="danmaku-moderation-quote" id="danmakuModerationQuote"></p>
+    <p class="danmaku-moderation-note" id="danmakuModerationNote" hidden></p>
     <div class="danmaku-duration-options" role="group" aria-label="${html('widgets.danmaku.banDuration', '封禁时长')}">
       <button type="button" data-duration="10m" aria-pressed="false">${html('widgets.danmaku.durationMinutes', '{duration} 分钟', { duration: 10 })}</button>
       <button type="button" data-duration="30m" aria-pressed="false">${html('widgets.danmaku.durationMinutes', '{duration} 分钟', { duration: 30 })}</button>

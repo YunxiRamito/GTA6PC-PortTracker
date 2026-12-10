@@ -35,13 +35,14 @@
   let stale = false;
   let projectQuery = '';
   let savedPrivateIds = new Set();
+  const avatarJobs = new Map();
 
   const format = (content) => JSON.stringify(content, null, 2);
   const draftText = () => mode === 'json' ? raw.value : format(draft);
   const isDirty = () => draft !== null && draftText() !== baseline;
   const text = (value) => typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-  const MAX_PRIVATE_REPOSITORIES = 160;
+  const MAX_PRIVATE_REPOSITORIES = 32;
   const PRIVATE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
   function element(tag, className, value) {
@@ -67,9 +68,9 @@
     const dirty = isDirty();
     const busy = pending !== '';
     workspace.inert = busy;
-    reload.disabled = busy;
+    reload.disabled = busy || avatarJobs.size > 0;
     logout.disabled = busy;
-    save.disabled = busy || !dirty || stale;
+    save.disabled = busy || avatarJobs.size > 0 || !dirty || stale;
     formMode.disabled = jsonMode.disabled = busy || !draft;
     conflict.hidden = !stale;
 
@@ -106,9 +107,6 @@
     ];
     for (const [name, items] of lists) {
       if (!Array.isArray(items) || !items.every(object)) throw new Error(`${name} 必须是对象列表。`);
-    }
-    if (Object.keys(content.community).length !== 1 || content.community.groups.length !== 0) {
-      throw new Error('community.groups 必须为空列表。');
     }
     return content;
   }
@@ -186,6 +184,7 @@
   }
 
   function showMode(next) {
+    if (next === 'json') avatarJobs.clear();
     mode = next;
     form.hidden = form.inert = next !== 'form';
     jsonView.hidden = jsonView.inert = next !== 'json';
@@ -243,7 +242,7 @@
   }
 
   async function loadContent() {
-    if (pending) return;
+    if (pending || avatarJobs.size) return;
     const backup = stale && isDirty() ? draftText() : null;
     if (backup === null && isDirty() && !window.confirm('重新读取会放弃本页未保存的修改。继续吗？')) return;
     pending = '正在读取';
@@ -284,7 +283,7 @@
   }
 
   async function saveContent() {
-    if (!draft || pending || stale || !isDirty()) return;
+    if (!draft || pending || avatarJobs.size || stale || !isDirty()) return;
     const content = mode === 'json' ? readRaw() : canonicalizePrivateRepositories(draft);
     if (!content) return;
     const repositoryErrors = validatePrivateRepositories(content.roadmap);
@@ -331,7 +330,7 @@
 
   let fieldId = 0;
 
-  function fields(record, definitions, onEdit) {
+  function fields(record, definitions, onEdit, { lang, write } = {}) {
     const grid = element('div', 'field-grid');
     for (const [key, name, options = {}] of definitions) {
       const { kind = 'text', hint, placeholder, wide, optional, choices, maxLength, defaultChecked = false,
@@ -343,6 +342,7 @@
       const multiline = kind === 'area' || kind === 'tags';
       const input = element(choices ? 'select' : multiline ? 'textarea' : 'input');
       input.id = id;
+      if (lang) input.lang = lang;
       if (placeholder) input.placeholder = placeholder;
       if (choices) {
         const initial = text(record[key]);
@@ -373,7 +373,9 @@
       }
       input.addEventListener(choices || kind === 'check' || kind === 'date' ? 'change' : 'input', () => {
         if (readOnly) return;
-        if (kind === 'check') record[key] = input.checked;
+        if (write) {
+          if (write(key, input.value) === false) return;
+        } else if (kind === 'check') record[key] = input.checked;
         else if (valueType === 'number') {
           if (input.value === '') delete record[key];
           else record[key] = input.valueAsNumber;
@@ -393,6 +395,66 @@
       }
       grid.append(wrapper);
     }
+    return grid;
+  }
+
+  function writeTranslation(record, locale, key, value) {
+    const translated = value.trim();
+    let translations = record.translations;
+    const entries = translations?.[locale];
+    if (translated) {
+      if (isRecord(entries) && entries[key] === translated) return false;
+      if (!isRecord(translations)) record.translations = translations = {};
+      if (!isRecord(entries)) translations[locale] = {};
+      translations[locale][key] = translated;
+    } else {
+      if (!isRecord(entries) || !Object.hasOwn(entries, key)) return false;
+      delete entries[key];
+    }
+    for (const language of ['en', 'ja']) {
+      const fields = translations[language];
+      if (isRecord(fields) && !Object.keys(fields).length) delete translations[language];
+    }
+    if (!Object.keys(translations).length) delete record.translations;
+    return true;
+  }
+
+  function translationEditor(record, definitions, onEdit, { showOriginal = false } = {}) {
+    // A field's translate value is the API's length limit for either locale.
+    const translatedFields = definitions.filter(([, , options]) => options?.translate)
+      .map(([key, label, { kind, translate }]) => [key, label, { kind, maxLength: translate }]);
+    if (!translatedFields.length) return null;
+
+    const details = element('details', 'translation-editor');
+    const body = element('div', 'translation-editor-body');
+    const languages = element('div', 'field-grid');
+    const hint = element('p', 'hint', '译文留空时使用中文。');
+    hint.id = `translation-help-${++fieldId}`;
+    if (showOriginal) {
+      const original = element('fieldset', 'translation-language field-wide');
+      original.append(element('legend', '', '中文原文'), fields(record, translatedFields.map(([key, label, options]) =>
+        [key, label, { ...options, readOnly: true }])));
+      languages.append(original);
+    }
+    for (const [lang, label] of [['en', '英文'], ['ja', '日文']]) {
+      const group = element('fieldset', 'translation-language');
+      group.setAttribute('aria-describedby', hint.id);
+      const values = record.translations?.[lang];
+      group.append(element('legend', '', label), fields(isRecord(values) ? values : {}, translatedFields, onEdit, {
+        lang,
+        write: (key, value) => writeTranslation(record, lang, key, value),
+      }));
+      languages.append(group);
+    }
+    body.append(hint, languages);
+    details.append(element('summary', '', '英文 / 日文译文'), body);
+    return details;
+  }
+
+  function fieldsWithTranslations(record, definitions, onEdit) {
+    const grid = fields(record, definitions, onEdit);
+    const translations = translationEditor(record, definitions, onEdit);
+    if (translations) grid.append(translations);
     return grid;
   }
 
@@ -424,7 +486,7 @@
     let value = record[key] && typeof record[key] === 'object' && !Array.isArray(record[key]) ? record[key] : null;
     let panel;
     const mount = () => {
-      panel = fields(value, definitions, onEdit);
+      panel = fieldsWithTranslations(value, definitions, onEdit);
       panel.id = id + '-fields';
       panel.classList.add('section-content');
       group.append(panel);
@@ -569,6 +631,8 @@
         };
         const definitions = typeof config.fields === 'function' ? config.fields(item) : config.fields;
         body.append(fields(item, definitions, onEdit));
+        const translations = translationEditor(item, [...definitions, ...(config.extra ?? [])], onEdit);
+        if (translations) body.append(translations);
         if (config.buildExtra) body.append(config.buildExtra(item, onEdit));
         if (config.extra) {
           const extra = element('details', 'extra');
@@ -661,7 +725,7 @@
     const initial = Array.isArray(record[key]) ? record[key] : config.legacy ? [config.legacy] : [];
     const min = config.min ?? 0;
     const commit = () => {
-      record[key] = rows.map(({ value }) => ({ ...value, label: text(value.label).trim(), url: text(value.url).trim() }));
+      record[key] = rows.map(({ value }) => value);
       onEdit?.();
     };
 
@@ -677,10 +741,13 @@
 
     function addRow(value) {
       const node = element('div', 'link-editor-row');
-      const inputs = fields(value, [
-        ['label', '按钮文字', { maxLength: config.maxLabel, placeholder: config.placeholder }],
+      const definitions = [
+        ['label', '按钮文字', { maxLength: config.maxLabel, placeholder: config.placeholder, translate: config.maxTranslation }],
         ['url', '链接', { ...link, maxLength: 2048, placeholder: config.urlPlaceholder ?? 'https://…' }],
-      ], commit);
+      ];
+      const inputs = fields(value, definitions, commit, {
+        write(key, input) { value[key] = input.trim(); },
+      });
       const remove = button('移除', 'button danger');
       const row = { node, value, remove, input: inputs.querySelector('input') };
       remove.addEventListener('click', () => {
@@ -705,12 +772,13 @@
         actions.append(row.order.group, remove);
         node.append(inputs, actions);
       } else node.append(inputs, remove);
+      node.append(translationEditor(value, definitions, commit));
       entries.append(node);
       rows.push(row);
       return row;
     }
 
-    for (const value of initial) addRow({ ...value });
+    for (const value of initial) addRow(value);
     refresh();
     add.addEventListener('click', () => {
       if (rows.length >= config.max) return;
@@ -722,6 +790,131 @@
     });
     return editor;
   }
+
+  const avatarSize = 128;
+  const avatarByteLimit = 24 * 1024;
+  const avatarFileLimit = 8 * 1024 * 1024;
+  const avatarPrefix = 'data:image/webp;base64,';
+
+  async function prepareGroupAvatar(file) {
+    if (!file.size) throw new Error('图片文件是空的，请重新选择。');
+    if (file.size > avatarFileLimit) throw new Error('图片超过 8 MB，请选择小一些的文件。');
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => header[index] === byte);
+    const jpeg = header[0] === 255 && header[1] === 216 && header[2] === 255;
+    const webp = String.fromCharCode(...header.slice(0, 4)) === 'RIFF' && String.fromCharCode(...header.slice(8)) === 'WEBP';
+    if (!png && !jpeg && !webp) throw new Error('请选择 JPG、PNG 或 WebP 图片。');
+
+    if (typeof createImageBitmap !== 'function') throw new Error('当前浏览器无法处理图片，请试试新版 Chrome 或 Edge。');
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw new Error('打不开这张图片，请换一张再试。');
+    }
+    const canvas = element('canvas');
+    try {
+      const scale = Math.min(1, avatarSize / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('当前浏览器无法处理图片，请试试新版 Chrome 或 Edge。');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    } finally {
+      bitmap.close();
+    }
+    for (const quality of [0.86, 0.7, 0.5, 0.3, 0.18]) {
+      const data = canvas.toDataURL('image/webp', quality);
+      if (!data.startsWith(avatarPrefix)) throw new Error('当前浏览器无法生成 WebP 图片，请试试新版 Chrome 或 Edge。');
+      if (atob(data.slice(avatarPrefix.length)).length <= avatarByteLimit) return data;
+    }
+    throw new Error('压缩后仍超过 24 KiB，请换一张图片。');
+  }
+
+  function groupAvatarEditor(group, onEdit) {
+    const panel = element('div', 'group-avatar-editor');
+    const preview = element('div', 'group-avatar-preview');
+    const image = element('img', 'group-avatar-image');
+    image.alt = '';
+    image.width = image.height = 42;
+    const current = element('span', 'hint');
+    preview.append(image, current);
+    const upload = element('div', 'field group-avatar-upload');
+    const input = element('input');
+    input.id = `field-${++fieldId}`;
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png,image/webp';
+    const label = element('label', '', '上传群头像');
+    label.htmlFor = input.id;
+    const hint = element('p', 'hint', '支持 JPG、PNG、WebP，原图不超过 8 MB。上传后自动缩小，保存后生效。');
+    hint.id = `${input.id}-help`;
+    const message = element('p', 'group-avatar-message');
+    message.id = `${input.id}-status`;
+    message.setAttribute('role', 'status');
+    message.hidden = true;
+    input.setAttribute('aria-describedby', `${hint.id} ${message.id}`);
+    upload.append(label, input, hint, message);
+    const reset = button('恢复自动头像');
+    panel.append(preview, upload, reset);
+
+    function refresh() {
+      const custom = typeof group.avatar === 'string' && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(group.avatar);
+      image.hidden = !custom;
+      if (custom && image.getAttribute('src') !== group.avatar) image.src = group.avatar;
+      if (!custom) image.removeAttribute('src');
+      current.textContent = custom ? '自定义头像预览' : '前台按群号自动获取头像';
+      reset.disabled = !Object.hasOwn(group, 'avatar') && !avatarJobs.has(group);
+    }
+
+    function tell(tone, value) {
+      message.dataset.tone = tone;
+      message.textContent = value;
+      message.hidden = false;
+    }
+
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      input.value = '';
+      const job = {};
+      avatarJobs.set(group, job);
+      const isCurrent = () => avatarJobs.get(group) === job && panel.isConnected && draft?.community.groups.includes(group);
+      tell('neutral', '正在处理图片…');
+      refresh();
+      updateControls();
+      try {
+        const result = await prepareGroupAvatar(file);
+        if (!isCurrent()) return;
+        group.avatar = result;
+        onEdit?.();
+        tell('success', '已更新草稿头像，请保存全部。');
+      } catch (error) {
+        if (isCurrent()) tell('error', error.message || '处理图片失败，请换一张再试。');
+      } finally {
+        if (avatarJobs.get(group) === job) {
+          avatarJobs.delete(group);
+          refresh();
+          updateControls();
+        }
+      }
+    });
+
+    reset.addEventListener('click', () => {
+      avatarJobs.delete(group);
+      const removed = Object.hasOwn(group, 'avatar');
+      delete group.avatar;
+      tell('neutral', removed ? '草稿已恢复自动头像，请保存全部。' : '已取消图片处理。');
+      refresh();
+      onEdit?.();
+      updateControls();
+      input.focus({ preventScroll: true });
+    });
+
+    refresh();
+    return panel;
+  }
+
 
   const projectTypes = { runner: '运行器 / 兼容层', tool: '工具层', resource: '配套资源', adjacent: '其他代际（参考）' };
   const projectStatuses = { progress: '活跃开发中', early: '早期 / 停滞', tool: '工具（不运行游戏）', reference: '资料 / 参考' };
@@ -846,9 +1039,9 @@
         return;
       }
 
-      content.append(fields(progress, [
-        ['title', '进度标题', { optional: true, maxLength: 24, hint: '最多 24 个字符。' }],
-        ['note', '进度说明', { kind: 'area', optional: true, wide: true, maxLength: 240, hint: '最多 240 个字符。' }],
+      content.append(fieldsWithTranslations(progress, [
+        ['title', '进度标题', { optional: true, maxLength: 24, hint: '最多 24 个字符。', translate: 64 }],
+        ['note', '进度说明', { kind: 'area', optional: true, wide: true, maxLength: 240, hint: '最多 240 个字符。', translate: 600 }],
       ]));
       content.append(list(progress.milestones, {
         label: '游戏进度里程碑',
@@ -860,11 +1053,11 @@
         extraLabel: '依据与来源',
         fields: [
           ['id', '稳定 ID', { kind: 'literal', wide: true, hint: '仅在需要时修改；必须唯一并使用小写字母、数字和连字符。' }],
-          ['label', '显示名称', { maxLength: 24 }],
+          ['label', '显示名称', { maxLength: 24, translate: 64 }],
           ['status', '状态', { choices: gameplayStatuses, hint: '「项目方自述」和「已核实」需补充依据及 HTTPS 链接。' }],
         ],
         extra: [
-          ['evidence', '依据说明', { optional: true, maxLength: 160, wide: true, hint: '自述和已核实的阶段必填，最多 160 字。' }],
+          ['evidence', '依据说明', { optional: true, maxLength: 160, wide: true, hint: '自述和已核实的阶段必填，最多 160 字。', translate: 400 }],
           ['sourceUrl', 'HTTPS 来源', { kind: 'url', optional: true, maxLength: 2048, wide: true, placeholder: 'https://…', hint: '自述和已核实的阶段必填。' }],
         ],
         blank: () => ({ id: `milestone-${crypto.randomUUID()}`, label: '', status: '' }),
@@ -907,9 +1100,10 @@
         // Omitting the list while editing another field is not a request to clear it.
         route.privateRepositories = draftEntries;
       } else if (isRecord(legacy)) {
-        const { title, summary, sourceLabel, sourceUrl, portProgress } = legacy;
-        const id = 'legacy';
-        route.privateRepositories = [{ id, title, summary, sourceLabel, sourceUrl, portProgress }];
+        const { title, summary, sourceLabel, sourceUrl, portProgress, translations } = legacy;
+        const id = text(title).trim().toLowerCase() === 'cgbj' ? 'cgbj' : 'legacy';
+        route.privateRepositories = [{ id, title, summary, sourceLabel, sourceUrl, portProgress,
+          ...(translations !== undefined && { translations }) }];
       }
     }
     if (Array.isArray(route.privateRepositories)) delete route.communityBuild;
@@ -917,10 +1111,16 @@
   }
 
   const privateRepositoryTextFields = [
-    ['title', '公开标题', { maxLength: 120 }],
-    ['summary', '项目简介', { kind: 'area', wide: true, maxLength: 800 }],
-    ['sourceLabel', '公开依据名称', { maxLength: 80 }],
+    ['title', '公开标题', { maxLength: 120, translate: 240 }],
+    ['summary', '项目简介', { kind: 'area', wide: true, maxLength: 800, translate: 1800 }],
+    ['sourceLabel', '公开依据名称', { maxLength: 80, translate: 160 }],
   ];
+
+  function externalProgressEditor(item) {
+    const group = element('section', 'external-progress-editor');
+    group.append(element('h3', '', '历史外部进度'), translationEditor(item, privateRepositoryTextFields, undefined, { showOriginal: true }));
+    return group;
+  }
 
   function validatePrivateRepositories(route) {
     if (!Object.hasOwn(route, 'privateRepositories')) return [];
@@ -972,7 +1172,7 @@
       fields: item => {
         const readOnly = savedPrivateIds.has(item.id) && entries.find(entry => entry.id === item.id) === item;
         return [
-          ['id', '稳定标识', { kind: 'literal', maxLength: 48, readOnly, placeholder: '例如 sample-launch',
+          ['id', '稳定标识', { kind: 'literal', maxLength: 48, readOnly, placeholder: '例如 cgbj',
             hint: readOnly ? undefined : '小写字母、数字与短横线。保存后固定。' }],
           ...privateRepositoryTextFields,
           ['sourceUrl', '公开 HTTPS 依据', { ...link, maxLength: 2048, placeholder: 'https://…',
@@ -984,7 +1184,9 @@
       onChange: () => { route.privateRepositories = entries; },
       buildExtra: item => {
         const progress = element('details', 'private-repository-progress');
-        const summary = '移植评分';
+        const saved = item.portProgress?.gta;
+        const summary = isRecord(saved?.qualityV5) ? '移植评分 · 已有 V5 证据' :
+          isRecord(saved?.quality) ? '移植评分 · 有旧版记录' : '移植评分';
         progress.append(element('summary', '', summary), portProgressEditor(item, undefined, { required: true }));
         return progress;
       },
@@ -1046,7 +1248,14 @@
       gtaHead.id = id + '-gta-help';
       panel.append(gtaHead);
       const gtaGrid = element('div', 'field-grid');
-      for (const [k, lbl] of [['loads','程序运行'],['boots','首帧画面'],['menu','主菜单'],['ingame','进入游戏']]) {
+      const stages = [
+        ['loads', '加载启动（15%）'],
+        ['boots', '首帧画面（30%）'],
+        ['menu', '进入菜单（35%）'],
+        ['ingame', '进入游戏（40%）'],
+        ['prison', '进入监狱序章（50%）'],
+      ];
+      for (const [k, lbl] of stages) {
         const fid = 'field-' + ++fieldId;
         const fwrap = element('div', 'field');
         const flabel = element('label', '', lbl); flabel.htmlFor = fid;
@@ -1067,7 +1276,43 @@
         });
         fwrap.append(flabel, input); gtaGrid.append(fwrap);
       }
-      // fps and stability
+
+      const milestoneId = `field-${++fieldId}`;
+      const milestoneField = element('div', 'field');
+      const milestoneLabel = element('label', '', '阶段展示名（可选）');
+      milestoneLabel.htmlFor = milestoneId;
+      const milestoneInput = element('input');
+      milestoneInput.type = 'text';
+      milestoneInput.id = milestoneId;
+      milestoneInput.spellcheck = false;
+      milestoneInput.autocapitalize = 'off';
+      milestoneInput.placeholder = '例如 到达30帧';
+      milestoneInput.value = text(gta.milestoneLabel);
+      const milestoneHint = element('p', 'hint', '填写 2–8 个汉字、字母或十进制数字。超过 50% 后仅作展示，达到 100% 时使用固定阶段。');
+      milestoneHint.id = `${milestoneId}-help`;
+      milestoneInput.setAttribute('aria-describedby', milestoneHint.id);
+      milestoneInput.addEventListener('input', () => {
+        if (milestoneInput.value === '') delete gta.milestoneLabel;
+        else gta.milestoneLabel = milestoneInput.value;
+        pp.gta = gta;
+        edited();
+      });
+      milestoneField.append(milestoneLabel, milestoneInput, milestoneHint);
+      gtaGrid.append(milestoneField);
+
+      panel.append(gtaGrid);
+      const evidence = element('details', 'private-repository-progress');
+      const state = isRecord(gta.qualityV5) ? '已有证据' : '未录入';
+      evidence.append(element('summary', '', `V5 画面、帧率与稳定性 · ${state}`),
+        element('p', 'hint', '在「原始 JSON」里填写 portProgress.gta.qualityV5。画面和帧率须对应同一构建、画质和路线，两项都有证据才可超过 50%。两种方式均须内部原生 1080p，关闭动态分辨率、超分、补帧和 DLSS 5 等 AI 画面增强。'),
+        element('p', 'hint', '二选一：参考机实测填 benchmark，固定路线每段跑三遍。其他机器实测填 normalizedBenchmark，逐段附原始帧率来源、换算比值范围及依据来源。旧记录不会自动计入 V5。'),
+        element('p', 'hint', '参考机估算按范围下限计帧率分。固定路线全程配对实测的估算总分上限为 95%，CPU 或 GPU 性能对照或实际游玩片段为 85%。只有参考机实测才有资格达到 100%。'));
+      panel.append(evidence);
+
+      // Archive-only fields are preserved for rollback; they do not affect V5 scores.
+      const legacy = element('details', 'private-repository-progress');
+      legacy.append(element('summary', '', '旧版帧率与稳定性'));
+      const legacyGrid = element('div', 'field-grid');
       const fpsFid = 'field-' + ++fieldId;
       const fpsWrap = element('div', 'field'); const fpsLabel = element('label', '', '帧率（旧记录）'); fpsLabel.htmlFor = fpsFid;
       const fpsInput = element('input'); fpsInput.id = fpsFid; fpsInput.type = 'text'; fpsInput.inputMode = 'numeric';
@@ -1079,7 +1324,7 @@
         pp.gta = gta;
         edited();
       });
-      fpsWrap.append(fpsLabel, fpsInput); gtaGrid.append(fpsWrap);
+      fpsWrap.append(fpsLabel, fpsInput); legacyGrid.append(fpsWrap);
 
       const stabFid = 'field-' + ++fieldId;
       const stabWrap = element('div', 'field'); const stabLabel = element('label', '', '稳定性（旧记录）'); stabLabel.htmlFor = stabFid;
@@ -1092,8 +1337,9 @@
         pp.gta = gta;
         edited();
       });
-      stabWrap.append(stabLabel, stabSel); gtaGrid.append(stabWrap);
-      panel.append(gtaGrid);
+      stabWrap.append(stabLabel, stabSel); legacyGrid.append(stabWrap);
+      legacy.append(legacyGrid);
+      if (gta.fps !== undefined || gta.stability !== undefined) panel.append(legacy);
 
       // other fields
       panel.append(fields(pp, [
@@ -1145,7 +1391,8 @@
       intro: '写一句话放在「即将进入雷奥奈达」下面。社区说法请注明是谁说的。',
       build() {
         const body = element('div', 'section-body');
-        body.append(fields(draft.home, [['latestUpdate', '最新动态', { wide: true, maxLength: 130 }]]), homeNewsFields(draft.home, draft.news));
+        body.append(fieldsWithTranslations(draft.home, [['latestUpdate', '最新动态', { wide: true, maxLength: 130, translate: 300 }]]),
+          homeNewsFields(draft.home, draft.news));
         return body;
       },
     },
@@ -1155,16 +1402,16 @@
       build() {
         const countdown = draft.countdown;
         const body = element('div', 'section-body');
-        body.append(fields(countdown, [
+        body.append(fieldsWithTranslations(countdown, [
           ['enabled', '在首页显示倒计时', { kind: 'check', wide: true, defaultChecked: true }],
-          ['label', '倒计时标题', { wide: true, hint: '倒计时结束前显示在首页。' }],
+          ['label', '倒计时标题', { wide: true, hint: '倒计时结束前显示在首页。', translate: 200 }],
           ['target', '目标时间（含时区）', { kind: 'literal', wide: true, hint: '保留时区偏移，例如 2026-11-24T01:00:00+08:00。' }],
-          ['source', '时间来源', { wide: true }],
+          ['source', '时间来源', { wide: true, translate: 800 }],
         ]), linkListEditor(countdown, 'buttons', {
-          title: '倒计时按钮', noun: '按钮', max: 3, maxLabel: 25,
+          title: '倒计时按钮', noun: '按钮', max: 3, maxLabel: 25, maxTranslation: 70,
           hint: '使用 HTTPS 链接。移除所有按钮后，首页只显示倒计时信息。',
           placeholder: '例如 查看公告',
-          legacy: countdown.officialUrl ? { label: '活动来源', url: countdown.officialUrl } : null,
+          legacy: countdown.officialUrl ? { label: 'Cyberleek 官网', url: countdown.officialUrl } : null,
         }));
         return body;
       },
@@ -1178,7 +1425,7 @@
             unstable: '黄·能进入游戏，运行不稳定',
             playable: '绿·可以畅玩',
           }, optional: true, wide: true }],
-          ['summary', '当前结论', { wide: true, maxLength: 110 }],
+          ['summary', '当前结论', { wide: true, maxLength: 110, translate: 240 }],
           ['sourceUrl', '依据链接（可选）', { ...link, optional: true, wide: true }],
         ], { summary: '' }, '只填写能核对的运行结果。未填写时，前台仍会显示默认判断。');
       },
@@ -1193,7 +1440,7 @@
       build: () => list(draft.news, {
         label: '时间线条目', noun: '新闻',
         fields: [
-          ['title', '新闻标题', { wide: true }], ['date', '日期 / 时间', dateHelp],
+          ['title', '新闻标题', { wide: true, translate: 400 }], ['date', '日期 / 时间', dateHelp],
           ['repo', '关联仓库（可选）', { kind: 'literal', placeholder: 'owner/name' }],
           ['sourceUrl', '原文链接（可选）', { ...link, optional: true, wide: true }],
           ['correction', '标记为更正', { kind: 'check', wide: true }],
@@ -1210,9 +1457,12 @@
         body.append(fields(draft.announcements, [['source', '公告原文链接', link], ['checkedOn', '最后核对日期', { kind: 'date' }]]));
         body.append(list(draft.announcements.items, {
           label: '公告条目', noun: '公告',
-          fields: [['title', '公告标题'], ['datetime', '公告日期 / 时间', dateHelp], ['summary', '中文摘要', paragraph]],
+          fields: [
+            ['title', '公告标题', { translate: 240 }], ['datetime', '公告日期 / 时间', dateHelp],
+            ['summary', '公告摘要', { ...paragraph, translate: 2800 }],
+          ],
           buildExtra: (item, onEdit) => linkListEditor(item, 'buttons', {
-            title: '跳转按钮', noun: '按钮', max: 3, maxLabel: 35,
+            title: '跳转按钮', noun: '按钮', max: 3, maxLabel: 35, maxTranslation: 80,
             hint: '站内可填 #downloads（下载分区）或 #timeline（新闻时间线）。外站填写完整网址。',
             placeholder: '例如 前往下载分区', urlPlaceholder: '#downloads 或 https://…',
           }, onEdit),
@@ -1227,15 +1477,18 @@
       intro: '说明条目的用途及限制。本页不会打开链接或下载文件。',
       build() {
         const body = element('div', 'section-body');
-        body.append(fields(draft.downloads, [['note', '分区说明', paragraph]]));
+        body.append(fieldsWithTranslations(draft.downloads, [['note', '分区说明', { ...paragraph, translate: 600 }]]));
         body.append(list(draft.downloads.items, {
           label: '下载条目', noun: '下载项', reorder: true,
-          fields: [['title', '下载项名称', { wide: true }], ['description', '用途说明', paragraph]],
+          fields: [
+            ['title', '下载项名称', { wide: true, translate: 200 }],
+            ['description', '用途说明', { ...paragraph, translate: 560 }],
+          ],
           buildExtra: (item, onEdit) => linkListEditor(item, 'channels', {
-            title: '下载渠道', noun: '渠道', min: 1, max: 12, maxLabel: 35, reorder: true,
-            hint: '支持 HTTPS 链接。每个下载项至少保留一个渠道。下架时请移除整个下载项。',
-            placeholder: '例如 项目文档',
-            legacy: { label: '下载资源', url: text(item.url) },
+            title: '下载渠道', noun: '渠道', min: 1, max: 12, maxLabel: 35, maxTranslation: 80, reorder: true,
+            hint: '支持 HTTPS 或磁力链接。每个下载项至少保留一个渠道。下架时请移除整个下载项。',
+            placeholder: '例如 磁力链接',
+            legacy: { label: /^magnet:/i.test(text(item.url)) ? '磁力链接' : '下载资源', url: text(item.url) },
           }, onEdit),
           blank: () => ({ title: '', description: '', channels: [{ label: '', url: '' }] }),
         }));
@@ -1250,18 +1503,18 @@
         const publicRepositories = list(draft.projects, {
           label: '公开仓库', noun: '公开仓库',
           fields: [
-            ['title', '公开标题'], ['repo', 'GitHub 仓库', { kind: 'literal', placeholder: 'owner/name' }],
+            ['title', '公开标题', { translate: 180 }], ['repo', 'GitHub 仓库', { kind: 'literal', placeholder: 'owner/name' }],
             ['type', '类型', { choices: projectTypes }], ['status', '状态', { choices: projectStatuses }],
-            ['progress', '最新进度', { wide: true, maxLength: 250, hint: '一句话说明最新进展，最多 250 个字符。' }],
-            ['summary', '简短摘要', paragraph],
+            ['progress', '最新进度', { wide: true, maxLength: 250, hint: '一句话说明最新进展，最多 250 个字符。', translate: 600 }],
+            ['summary', '简短摘要', { ...paragraph, translate: 800 }],
           ],
           buildExtra: (item, onEdit) => {
             const extras = document.createDocumentFragment();
             extras.append(optionalFields(item, 'evidence', '显示测试记录', [
-              ['tested', '测试了什么，结果如何', { wide: true, maxLength: 80, placeholder: '例如：自带的示例程序已显示画面' }],
+              ['tested', '测试了什么，结果如何', { wide: true, maxLength: 80, placeholder: '例如：自带的示例程序已显示画面', translate: 180 }],
               ['level', '证据级别', { choices: evidenceLevels }],
               ['sourceUrl', '依据链接', { ...link, optional: true, hint: '公开演示或独立复现必须有 HTTPS 链接。' }],
-              ['blocker', '还卡在哪（可选）', { wide: true, optional: true, maxLength: 150 }],
+              ['blocker', '还卡在哪（可选）', { wide: true, optional: true, maxLength: 150, translate: 360 }],
             ], { tested: '', level: 'unverified' }, '写清测试对象和结果。关闭后清除测试记录。', onEdit),
             portProgressEditor(item, onEdit));
             return extras;
@@ -1269,10 +1522,12 @@
           extra: [
             ['url', '项目原文链接', { ...link, optional: true, wide: true }],
             ['id', '项目标识', { kind: 'literal', optional: true }], ['logo', '图标路径（不加载预览）', { ...link, optional: true }],
-            ['game', '涉及游戏', { optional: true }], ['highlight', '亮点标签', { optional: true }],
+            ['game', '涉及游戏', { optional: true, translate: 6400 }],
+            ['highlight', '亮点标签', { optional: true, translate: 6400 }],
             ['tags', '标签', { kind: 'tags', hint: '每行一个标签。', optional: true, wide: true }],
             ['headline', '项目进展标题', { optional: true, wide: true }],
-            ['state', '详细进展', { ...paragraph, optional: true }], ['approach', '实现方式', { ...paragraph, optional: true }],
+            ['state', '详细进展', { ...paragraph, optional: true, translate: 6400 }],
+            ['approach', '实现方式', { ...paragraph, optional: true, translate: 6400 }],
             ['licenseNote', '许可说明', { optional: true }], ['authorNote', '作者说明', { ...paragraph, optional: true }],
           ],
           blank: () => ({ title: '', repo: '', type: '', status: '', progress: '', summary: '' }),
@@ -1281,9 +1536,25 @@
             caption(projectTypes, item.type), caption(projectStatuses, item.status), ...(Array.isArray(item.tags) ? item.tags : [])]
             .map(text).join(' ').toLowerCase(),
         });
-        body.append(privateRepositoriesEditor(draft.roadmap), publicRepositories);
+        body.append(privateRepositoriesEditor(draft.roadmap));
+        if (isRecord(draft.roadmap.externalProgress)) body.append(externalProgressEditor(draft.roadmap.externalProgress));
+        body.append(publicRepositories);
         return body;
       },
+    },
+    community: {
+      title: '社区群组',
+      intro: '管理群号、加入链接和群容量。网站从腾讯邀请页读取当前人数。',
+      build: () => list(draft.community.groups, {
+        label: '群组列表', noun: '群组', titleKey: 'name',
+        fields: [['name', '群组名称', { translate: 100 }], ['number', '群号', { kind: 'number' }],
+          ['capacity', '群容量', { kind: 'number', valueType: 'number', min: 1, max: 100000, step: 1, optional: true }],
+          ['url', '入群链接', { ...link, wide: true }]],
+        buildExtra: groupAvatarEditor,
+        onRemove: (_, group) => avatarJobs.delete(group),
+        blank: () => ({ name: '', number: '', full: false, url: '' }),
+        meta: item => [text(item.number), Number.isSafeInteger(item.capacity) ? `容量 ${item.capacity} 人` : ''].filter(Boolean).join(' · '),
+      }),
     },
   };
 
@@ -1293,6 +1564,7 @@
     intro.textContent = editor.intro;
     const panel = element('div', 'section-content');
     panel.append(editor.build());
+    avatarJobs.clear();
     form.replaceChildren(panel);
     if (focus) byId('editorial-title').focus({ preventScroll: true });
   }

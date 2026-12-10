@@ -7,15 +7,19 @@ const RSS_PATH = '/rss.xml';
 const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 const COPY = {
   'zh-CN': {
-    title: 'GTA VI 移植观测站 · 新闻时间线', description: 'GTA VI 移植观测站源码演示。随附的新闻均为虚构数据。',
+    title: 'GTA VI 移植观测站 · 新闻时间线', description: '非官方 GTA VI 移植观测站的社区新闻与工程动态。',
     language: 'zh-cn', community: '社区新闻', untitled: '收录了一条项目动态',
   },
   en: {
-    title: 'GTA VI PC Port Tracker · News Timeline', description: 'GTA VI PC Port Tracker demo. All bundled news is fictional.',
+    title: 'GTA VI PC Port Tracker · News Timeline', description: 'Community news and project updates from the unofficial GTA VI PC Port Tracker.',
     language: 'en', community: 'Community news', untitled: 'A project update was added',
   },
+  'zh-Hant': {
+    title: 'GTA VI PC 移植觀測站・新聞時間軸', description: '非官方 GTA VI PC 移植觀測站的社群新聞與工程動態。',
+    language: 'zh-Hant', community: '社群新聞', untitled: '收錄了一則專案動態',
+  },
   ja: {
-    title: 'GTA VI PC移植トラッカー · ニュースタイムライン', description: 'GTA VI PC 移植トラッカーのデモです。付属のニュースはすべて架空です。',
+    title: 'GTA VI PC移植トラッカー · ニュースタイムライン', description: '非公式の GTA VI PC移植トラッカーによるコミュニティニュースと開発動向。',
     language: 'ja', community: 'コミュニティニュース', untitled: 'プロジェクトの動向を追加しました',
   },
 };
@@ -42,7 +46,6 @@ function buildNewsFeed(timeline, origin, language) {
   const self = new URL(RSS_PATH, origin);
   if (locale !== DEFAULT_LOCALE) {
     page.searchParams.set('lang', locale);
-    itemFallback.searchParams.set('lang', locale);
     self.searchParams.set('lang', locale);
   }
   const seen = new Set();

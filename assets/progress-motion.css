@@ -9,7 +9,9 @@
 
 /* Override the component width only for the starting style. */
 @starting-style {
-  .progress-motion-fill { width: var(--progress-from, 0%) !important; }
+  /* Dynamically-rendered archive bars must keep their --w width. Chromium can
+     retain this starting-style !important rule after innerHTML insertion. */
+  .progress-motion-fill:not(.card-port-fill):not(.card-port-gw-fill) { width: var(--progress-from, 0%) !important; }
 }
 
 .progress-motion-fill:not(.progress-motion-static)::after {
@@ -58,4 +60,20 @@
 @keyframes progress-motion-stage-shimmer {
   from { transform: translate(calc(-1 * var(--stage-shimmer-x, 100%)), calc(-1 * var(--stage-shimmer-y, 0%))); }
   to { transform: translate(var(--stage-shimmer-x, 100%), var(--stage-shimmer-y, 0%)); }
+}
+
+/* Archive card bars: reveal their real --w value with a clip animation rather
+   than the generic starting-style width override. */
+#dashboard :is(.card-port-fill, .card-port-gw-fill).progress-motion-fill:not(.progress-motion-static) {
+  animation: progress-motion-card-fill-in 900ms cubic-bezier(.22,1,.36,1) both;
+}
+/* A direct important width wins over stale @starting-style implementations in
+   browsers that retain the old generic width rule for dynamically inserted cards. */
+#dashboard :is(.card-port-fill, .card-port-gw-fill).progress-motion-fill {
+  width: calc(attr(data-progress-width type(<number>)) * 1%) !important;
+}
+
+@keyframes progress-motion-card-fill-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
